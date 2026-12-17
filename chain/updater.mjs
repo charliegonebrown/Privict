@@ -1,4 +1,4 @@
-// Runs every 10 minutes on Render. Deploys Privict the first time, then lists new
+// One update. server.mjs runs it every 5 minutes. Deploys Privict the first time, then lists new
 // markets, stops betting when an answer is known, posts results and settles markets.
 // It keeps no files: everything it needs to remember is on Starknet.
 import { Chain, DAY, STRK, tx } from '../docs/starknet.js';

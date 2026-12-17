@@ -31,15 +31,15 @@ Bets and wallet addresses on public markets are **visible on Starknet**. Group p
 | `contracts/` | The Cairo contracts and their tests |
 | `chain/` | The updater, compiled contracts and the full product test |
 
-The **updater** runs every 10 minutes on Render. It deploys the contracts the first time, then lists questions, stops betting when an answer is known, posts results and settles markets. It keeps no files: questions, categories and results all live on Starknet.
+The **updater** runs every 5 minutes on a free Render web service. It deploys the contracts the first time, then lists questions, stops betting when an answer is known, posts results and settles markets. It keeps no files: questions, categories and results all live on Starknet.
 
 Question ideas, guide odds and results come from Polymarket. Privict is not affiliated with Polymarket. Check their terms before any paid or real-money use. Bets on people being killed or hurt, or on their bodies, sex lives or private medical matters, are never listed.
 
 ## Running it
 
 1. In Render, choose **New > Blueprint** and pick this repository. Enter your wallet's public address as `ADMIN_ADDRESS`. Render creates `PRIVICT_SECRET` itself. Keep a copy and never change it.
-2. Open **privict-updater** and look at its logs. They show an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io).
-3. After funding it, press **Trigger Run**. The contracts go live and the logs show their addresses. Save them in `docs/chain.json`.
+2. Open the service's web address. It shows an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io). A few minutes after funding, it shows the contract addresses. Save them in `docs/chain.json`.
+3. In an uptime monitor such as UptimeRobot, add an HTTP check on the same address every 5 minutes. Without it, Render puts the free service to sleep and markets stop updating.
 4. Import the repository in Vercel. `vercel.json` already holds the settings.
 5. Open the site with your wallet, go to the **Admin page** from the wallet menu, and tap **Accept**.
 

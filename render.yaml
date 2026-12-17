@@ -1,13 +1,14 @@
-# Privict's updater. Deploys the contracts on its first funded run, then keeps markets up to date.
+# Privict's updater, as a free web service. Deploys the contracts once it has test STRK,
+# then keeps markets up to date. An uptime monitor must open it every 5 minutes.
 services:
-  - type: cron
+  - type: web
     name: privict-updater
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     branch: main
-    schedule: "*/10 * * * *"
     buildCommand: cd chain && npm install --omit=dev --ignore-scripts --no-audit --no-fund
-    startCommand: node chain/updater.mjs
+    startCommand: node chain/server.mjs
+    healthCheckPath: /healthz
     buildFilter:
       paths:
         - chain/**

@@ -34,7 +34,7 @@ export async function contracts(provider, me) {
   if (!(await exists(provider, config.market))) {
     const funds = await balance(me.address);
     if (funds < NEEDED) {
-      box(['SEND TEST STRK TO THIS ADDRESS, THEN RUN AGAIN', '', me.address, '', `It has ${strk(funds)} and needs at least ${strk(NEEDED)}.`, 'Get it at https://faucet.starknet.io (choose Sepolia). Never send real STRK.']);
+      box(['SEND TEST STRK TO THIS ADDRESS', '', me.address, '', `It has ${strk(funds)} and needs at least ${strk(NEEDED)}.`, 'Get it at https://faucet.starknet.io (choose Sepolia). Never send real STRK.', 'The next update will carry on by itself, within about 5 minutes.']);
       return null;
     }
     await me.ensureDeployed();
