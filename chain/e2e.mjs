@@ -13,7 +13,6 @@ process.env.NEW_PER_RUN = '50';
 const lib = await import('./lib.mjs');
 const { deploy } = await import('./deploy.mjs');
 const { keep } = await import('./keeper.mjs');
-const { admin } = await import('./admin.mjs');
 
 const originalFeed = lib.readJson(lib.FEED_FILE);
 const step = name => console.log('\n== ' + name);
@@ -23,6 +22,11 @@ const rpc = (method, params) => fetch(process.env.RPC_URL, { method: 'POST', hea
 try {
   const provider = await lib.connect();
   const owner = lib.account(provider, 'owner');
+  const people = (await rpc('devnet_getPredeployedAccounts', {})).map(p => new Account({ provider, address: p.address, signer: p.private_key }));
+  assert.ok(people.length >= 10);
+  const [alice, bob, judge, boss, friend] = people;
+  await assert.rejects(deploy(), /public Starknet address/);
+  process.env.ADMIN_ADDRESS = boss.address;
   step('asks for funds first');
   assert.equal(await deploy(), false);
   await rpc('devnet_mint', { address: owner.address, amount: 2000 * 1e18, unit: 'FRI' });
@@ -43,10 +47,6 @@ try {
   assert.ok(question > 0);
   await keep();
   assert.equal((await chain.markets()).length, 12, 'running twice adds nothing');
-
-  const people = (await rpc('devnet_getPredeployedAccounts', {})).map(p => new Account({ provider, address: p.address, signer: p.private_key }));
-  assert.ok(people.length >= 10);
-  const [alice, bob, judge] = people;
 
   // ---- browser
   const types = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
@@ -89,15 +89,27 @@ try {
   await laptop.screenshot({ path: 'shots/laptop.png' });
   assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
 
+  step('the admin wallet accepts control');
+  assert.equal(await phone.evaluate(() => { location.hash = 'admin'; return document.querySelector('#v-admin').hidden; }), true, 'others cannot open the admin page');
+  const office = await visit(boss, { width: 390, height: 844 });
+  await office.click('#wal'); await office.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
+  await office.click('#wal'); await office.click('dialog [data-a=admin]');
+  await office.click('[data-a=accept]'); await done(office, 'You now run Privict');
+  let roles = await chain.roles();
+  assert.ok(BigInt(roles.owner) === BigInt(boss.address) && BigInt(roles.pitchOwner) === BigInt(boss.address) && BigInt(roles.operator) === BigInt(owner.address) && BigInt(roles.arbiter) === BigInt(boss.address));
+  const adminPage = async () => { await office.goto('http://127.0.0.1:8080/#admin'); await office.reload(); await office.waitForSelector('#v-admin:not([hidden]) .card'); };
+
   step('pitch, votes and approval');
   await tab(phone, 'pitch'); await phone.click('[data-a=newpitch] >> nth=0');
   await phone.fill('#p-q', 'Will a chess game between champions be drawn?'); await phone.fill('#p-s', 'FIDE result'); await phone.click('dialog form .main'); await done(phone, 'Pitch is open');
   await laptop.reload(); await laptop.waitForSelector('#markets article'); await tab(laptop, 'pitch'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
-  await admin('approve-pitch', 1);
-  config = lib.readJson(lib.CHAIN_FILE);
-  assert.equal(config.markets[13].q, 'Will a chess game between champions be drawn?');
+  await adminPage(); await office.screenshot({ path: 'shots/admin.png' });
+  await office.click('[data-a=approve]'); await done(office, 'Pitch is live');
+  await phone.reload(); await phone.fill('#q', 'chess'); await tab(phone, 'markets'); await phone.waitForSelector('#markets article');
+  assert.match(await phone.innerText('#markets article'), /Will a chess game between champions be drawn/);
+  await lib.send(alice, tx.bet(config, 13, true, STRK)); await lib.send(bob, tx.bet(config, 13, false, STRK));
   assert.equal((await chain.pitches())[0].marketId, 13);
 
   step('group bet');
@@ -123,7 +135,7 @@ try {
   assert.equal(markets.filter(m => m.status === 'open' && m.close <= markets[betOn.id - 1].stageAt).length, 1, 'locked market stopped betting');
   await laptop.goto('http://127.0.0.1:8080/#bets'); await laptop.reload(); await laptop.waitForSelector('#bets [data-a=dispute]');
   await laptop.click('#bets [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
-  await admin('rule-dispute', betOn.id, 'yes');
+  await adminPage(); await office.click('[data-a=rule][data-s=yes]'); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
   await phone.goto('http://127.0.0.1:8080/#bets'); await phone.reload(); await phone.waitForSelector('#bets [data-a=claim]'); await phone.screenshot({ path: 'shots/phone-win.png' });
   // Pool 12, fee 0.24, plus Bob's lost 5 STRK deposit.
   assert.match(await phone.innerText('#bets [data-a=claim]'), /16\.76/);
@@ -138,11 +150,24 @@ try {
   await phone.click('[data-a=gclaim]'); await done(phone, 'Collected');
   assert.equal(await seal(alice.address, true, 5n) === await seal(alice.address, false, 5n), false);
 
+  step('the admin settles a pitched market, takes fees and hands over');
+  await skip(12 * DAY); await adminPage();
+  await office.click('[data-a=post][data-id="13"][data-s=no]'); await office.click('[data-a=postyes]'); await done(office, 'Result posted');
+  await skip(DAY + 60); await keep();
+  assert.equal((await chain.markets())[12].status, 'settled');
+  await adminPage(); await office.click('[data-a=fees]'); await done(office, 'Fees collected');
+  assert.equal((await chain.roles()).fees, 0n);
+  await office.fill('#a-arbiter', friend.address); await office.click('form[data-f=arbiter] button'); await done(office, 'Arbiter changed');
+  await office.fill('#a-owner', alice.address); await office.click('form[data-f=handover] button'); await done(office, 'Invitation sent');
+  await adminPage(); await office.click('[data-a=uninvite]'); await done(office, 'Invitation withdrawn');
+  roles = await chain.roles();
+  assert.ok(BigInt(roles.arbiter) === BigInt(friend.address) && BigInt(roles.invited) === 0n && BigInt(roles.owner) === BigInt(boss.address));
+
   step('a missing question is called off');
   feed.markets = feed.markets.filter(m => m !== feed.markets.at(-1)); lib.saveJson(lib.FEED_FILE, feed); await keep();
   assert.ok((await chain.markets()).some(m => m.status === 'cancelled'));
 
-  for (const page of [phone, laptop]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+  for (const page of [phone, laptop, office]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
   console.log('\nEverything works.');

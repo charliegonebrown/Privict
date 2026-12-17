@@ -1,4 +1,4 @@
-// Accounts and sending for the deployment, the keeper and admin actions.
+// Accounts and sending for the deployment and the keeper.
 import { scryptSync } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Account, RpcProvider, ec, hash } from 'starknet';

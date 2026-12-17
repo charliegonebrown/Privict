@@ -16,6 +16,7 @@ const ENV = '<svg viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect 
 
 // ---- state
 let chain = null, feed = new Map(), wallet = null, me = null, clock = 0;
+let roles = null;
 let markets = [], positions = [], pitches = [], votes = [], groups = [], balance = null, target = 10;
 let tab = 'markets', cat = 'All', day = null, slip = null, ready = false, failed = false, busy = false, toastTimer;
 const now = () => Math.floor(Date.now() / 1000) + clock;
@@ -51,7 +52,7 @@ async function useWallet(w, silent) {
   if (!accounts?.length) { if (silent) return; throw new Error('No account was shared.'); }
   if (!silent) await rightNetwork(w);
   wallet = w; me = hex(accounts[0]); store.set('privict-wallet', w.id || 'default');
-  w.on?.('accountsChanged', a => { if (wallet === w) { me = a?.length ? hex(a[0]) : null; balance = null; positions = []; groups = []; votes = []; load(); } });
+  w.on?.('accountsChanged', a => { if (wallet === w) { me = a?.length ? hex(a[0]) : null; balance = null; positions = []; groups = []; votes = []; roles = null; load(); } });
   draw(); await load();
 }
 async function rightNetwork(w) {
@@ -74,7 +75,7 @@ async function connect() {
 }
 
 // ---- transactions
-const REASONS = { BETTING_CLOSED: 'Betting has closed.', NOT_OPEN: 'This market is no longer open.', ALREADY_VOTED: 'You already voted.', ALREADY_JOINED: 'You already joined this group.', JUDGE_IS_BETTING: "The judge can't be one of the people betting.", WINDOW_CLOSED: 'The time to dispute has passed.', WRONG_PICK: "That doesn't match the pick you sealed.", TOO_LATE: 'The time for this has passed.', STILL_BETTING: 'Wait until betting closes.', NOTHING_TO_CLAIM: 'There is nothing to collect yet.', VOTING_CLOSED: 'Voting has closed.', GROUP_FULL: 'This group is full.', NOT_PROPOSED: 'This result was already disputed or settled.', 'u256_sub Overflow': 'You need more test STRK.', 'insufficient balance': 'You need more test STRK.' };
+const REASONS = { OWN_RESULT: "You posted this result, so someone else has to rule on it.", NOT_OPERATOR: "This wallet isn't the admin.", NOT_OWNER: "This wallet isn't the admin.", NOT_ARBITER: "This wallet isn't the arbiter.", ARBITER_IS_OPERATOR: "The arbiter can't be the updater account.", ID_TAKEN: 'Another market was listed at the same moment. Try again.', NOT_ENOUGH_VOTES: "This pitch doesn't have enough votes.", BETTING_CLOSED: 'Betting has closed.', NOT_OPEN: 'This market is no longer open.', ALREADY_VOTED: 'You already voted.', ALREADY_JOINED: 'You already joined this group.', JUDGE_IS_BETTING: "The judge can't be one of the people betting.", WINDOW_CLOSED: 'The time to dispute has passed.', WRONG_PICK: "That doesn't match the pick you sealed.", TOO_LATE: 'The time for this has passed.', STILL_BETTING: 'Wait until betting closes.', NOTHING_TO_CLAIM: 'There is nothing to collect yet.', VOTING_CLOSED: 'Voting has closed.', GROUP_FULL: 'This group is full.', NOT_PROPOSED: 'This result was already disputed or settled.', 'u256_sub Overflow': 'You need more test STRK.', 'insufficient balance': 'You need more test STRK.' };
 function reason(error) {
   const raw = [error?.message, error?.data && JSON.stringify(error.data), typeof error === 'string' ? error : ''].join(' ');
   for (const [code, words] of Object.entries(REASONS)) if (raw.includes(code) || raw.includes([...code].map(c => c.charCodeAt(0).toString(16)).join(''))) return words;
@@ -143,15 +144,16 @@ async function refresh() {
     clock = Math.abs(gap) > 120 ? gap : 0;
     const [list, ideas, goal] = await Promise.all([chain.markets(), chain.pitches(), chain.voteTarget()]);
     target = goal;
-    markets = list.filter(m => c.markets[m.id]).map(m => {
-      const meta = c.markets[m.id], source = meta.pm && feed.get(meta.pm);
-      return { ...m, q: meta.q, e: meta.e, c: cleanCat(meta.c), s: meta.s, by: meta.by, guide: source?.p ?? 50 };
+    const pitched = new Map(ideas.filter(p => p.marketId).map(p => [p.marketId, p])), label = m => c.markets[m.id] || pitched.get(m.id);
+    markets = list.filter(label).map(m => {
+      const meta = label(m), source = meta.pm && feed.get(meta.pm);
+      return { ...m, q: meta.q, e: meta.e, c: cleanCat(meta.c), s: meta.s, by: meta.author, guide: source?.p ?? 50 };
     });
     pitches = ideas;
     if (me) {
       const account = me;
-      const [b, pos, v, g] = await Promise.all([chain.balance(account), chain.positions(account, list.length), chain.votes(account, ideas.length), chain.groupsOf(account)]);
-      if (account === me) { balance = b; positions = pos; votes = v; groups = g; }
+      const [b, pos, v, g, who] = await Promise.all([chain.balance(account), chain.positions(account, list.length), chain.votes(account, ideas.length), chain.groupsOf(account), chain.roles()]);
+      if (account === me) { balance = b; positions = pos; votes = v; groups = g; roles = who; }
     }
     ready = true; failed = false;
   } catch (error) { console.error(error); failed = true; }
@@ -235,12 +237,42 @@ function betCard(m) {
 }
 const myMarkets = () => markets.filter(m => { const b = mine(m); return b.yes || b.no || b.claimable; }).reverse();
 
+// ---- admin. The contracts check every one of these again.
+const isOwner = () => !!roles && same(roles.owner, me);
+const isArbiter = () => !!roles && same(roles.arbiter, me);
+const isInvited = () => !!roles && BigInt(roles.invited) !== 0n && same(roles.invited, me);
+const canAdmin = () => !!me && (isOwner() || isArbiter() || isInvited());
+const toReview = () => (isOwner() ? pitches.map(p => ({ ...p })).filter(p => p.status === 'voting' && (p.votes >= target || (now() < p.voteBy && BLOCKED.test(p.q)))) : []);
+const toPost = () => (isOwner() ? markets.filter(m => m.by && m.status === 'open' && m.close <= now()) : []);
+const toRule = () => (isArbiter() ? markets.filter(m => m.status === 'disputed') : []);
+const waiting = () => toReview().length + toPost().length + toRule().length + (isInvited() ? 1 : 0);
+const yesNo = (a, id) => button(a, id, 'YES', 'y', 'data-s="yes"') + button(a, id, 'NO', 'n', 'data-s="no"');
+function adminHTML() {
+  const part = (title, list, none) => `<h2 style="margin-top:26px">${title}</h2><div class="list">${list.join('') || `<p class="dim">${none}</p>`}</div>`;
+  const item = (id, q, info, acts) => `<article class="card"><div><p class="sm dim">${id}</p><h3>${esc(q)}</h3></div><p class="sm dim">${info}</p><div class="acts">${acts}</div></article>`;
+  let out = '<h1 style="font-size:28px">Admin</h1><p class="dim">Only you can see this page. Every action is signed by your wallet.</p>';
+  if (isInvited()) out += `<div class="card" style="margin-top:16px"><h3>You've been invited to run Privict</h3><p class="dim">Accept to take control from this wallet. Keep its recovery phrase safe, because it can't be replaced by anyone else.</p>${button('accept', '', 'Accept', 'main')}</div>`;
+  if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id} · result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
+  if (!isOwner()) return out;
+  const live = markets.filter(isOpen);
+  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id} · ${p.votes} votes · ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed, so it can only be rejected.</b>' : ''}`, `${p.votes >= target && p.close > now() + 3600 ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
+  out += part('Results to post', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${yesNo('post', m.id)}${button('call', m.id, 'Call off')}`)), 'Pitched markets appear here after betting closes. Other results are posted automatically.');
+  out += `<h2 style="margin-top:26px">Fees</h2><div class="card" style="margin-top:14px"><p class="big">${strk(roles.fees)} <span style="font-size:16px">STRK</span></p>${button('fees', '', 'Collect fees', 'main', roles.fees ? '' : 'disabled')}</div>`;
+  out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. Choose someone else if you post results yourself.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
+  out += `<details style="margin-top:26px"><summary style="cursor:pointer;min-height:44px;font-weight:600;font-size:18px">Call off an open market (${live.length})</summary><div class="mini sm">${live.map(m => `<div class="row sp"><span style="flex:1 1 200px"><b>${esc(m.q)}</b><br><span class="dim">Market ${m.id} · ${strk(pot(m))} STRK in pool</span></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
+  return out;
+}
+
 function draw() {
   const W = wide.matches, bets = myMarkets(), signIn = empty('Connect your wallet', 'Your bets and groups are stored on Starknet.', button('wallet', '', 'Connect', 'main'));
   $('net').hidden = !chain;
   $('wal').innerHTML = me ? `${balance === null ? '' : strk(balance) + ' STRK'}` || short(me) : 'Connect'; $('wal').className = me ? '' : 'main';
   $('wal').setAttribute('aria-label', me ? `Wallet ${short(me)}` : 'Connect wallet');
-  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, ic(k) + v, '', k === tab ? 'aria-current="page"' : '')).join('');
+  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, ic(k) + v, '', k === tab ? 'aria-current="page"' : '')).join('') + (W && canAdmin() ? button('admin', '', `Admin${waiting() ? ` (${waiting()})` : ''}`, '', tab === 'admin' ? 'aria-current="page"' : '') : '');
+  if (tab === 'admin' && roles && !canAdmin()) tab = 'markets';
+  $('v-admin').hidden = tab !== 'admin' || !canAdmin();
+  const typing = $('v-admin').contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value;
+  if (!$('v-admin').hidden && !typing) $('v-admin').innerHTML = adminHTML()
   for (const k in TABS) $('v-' + k).hidden = k !== tab;
   $('mt').hidden = !W; $('right').hidden = !W; $('left').hidden = !W && !(tab === 'bets' && me);
   const live = bets.filter(m => ['open', 'proposed', 'disputed'].includes(m.status)), collect = bets.reduce((sum, m) => sum + (mine(m).claimed ? 0n : mine(m).claimable), 0n) + groups.reduce((sum, g) => sum + g.claimable, 0n), openGroups = groups.filter(g => g.status === 'open');
@@ -295,16 +327,16 @@ async function joinSheet(id) {
 const words = s => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
 const duplicate = q => { const a = words(q); return [...markets.filter(isOpen), ...pitches.filter(p => p.status === 'voting')].find(x => { const b = words(x.q), both = [...a].filter(w => b.has(w)).length; return both / Math.max(a.size, b.size, 1) >= 0.75; }); };
 const groupOf = id => groups.find(g => g.id === Number(id));
-const go = name => { tab = TABS[name] ? name : 'markets'; draw(); scrollTo(0, 0); };
+const go = name => { tab = TABS[name] || (name === 'admin' && canAdmin()) ? name : 'markets'; draw(); scrollTo(0, 0); };
 const ACTIONS = {
   tab: id => { location.hash = id; go(id); },
   cat: id => { cat = id; day = null; $('feat').scrollLeft = 0; draw(); },
   day: id => { day = day === id ? null : id; drawList(); },
   slide: i => { const el = $('feat'); el.scrollTo({ left: el.children[i].offsetLeft - el.children[0].offsetLeft, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   shut, retry: () => { failed = false; draw(); load(); },
-  wallet: () => { if (!me) return connect(); open(`<div class="st"><h2>Your wallet</h2><p style="overflow-wrap:anywhere">${me}</p><p class="dim">${balance === null ? '' : strk(balance) + ' test STRK'}</p><p><a href="https://faucet.starknet.io" target="_blank" rel="noopener">Get free test STRK</a></p><div class="two">${button('copy', me, 'Copy address')}${button('disconnect', '', 'Disconnect')}</div><button class="main" data-a="shut">Done</button></div>`); },
+  wallet: () => { if (!me) return connect(); open(`<div class="st"><h2>Your wallet</h2><p style="overflow-wrap:anywhere">${me}</p><p class="dim">${balance === null ? '' : strk(balance) + ' test STRK'}</p><p><a href="https://faucet.starknet.io" target="_blank" rel="noopener">Get free test STRK</a></p>${canAdmin() ? button('admin', '', `Admin page${waiting() ? ` (${waiting()} waiting)` : ''}`) : ''}<div class="two">${button('copy', me, 'Copy address')}${button('disconnect', '', 'Disconnect')}</div><button class="main" data-a="shut">Done</button></div>`); },
   pick: async i => { shut(); try { await useWallet(injected()[i], false); } catch (error) { toast(esc(reason(error))); } },
-  disconnect: () => { wallet = me = balance = null; positions = []; votes = []; groups = []; store.set('privict-wallet', ''); shut(); draw(); },
+  disconnect: () => { wallet = me = balance = roles = null; if (tab === 'admin') tab = 'markets'; positions = []; votes = []; groups = []; store.set('privict-wallet', ''); shut(); draw(); },
   copy: async value => { try { await navigator.clipboard.writeText(value); toast('Copied'); } catch { open(`<div class="st"><h2>Copy this</h2><textarea readonly>${esc(value)}</textarea><button class="main" data-a="shut">Done</button></div>`); } },
   bet: (id, s) => { slip = { id: Number(id), yes: s === 'yes', amount: slip?.amount || STAKES[0] }; if (wide.matches) draw(); else open(slipHTML()); },
   side: (_, s) => { slip.yes = s === 'yes'; reslip(); },
@@ -314,6 +346,19 @@ const ACTIONS = {
   claim: id => send(tx.claim(chain.config, id), 'Collected.'),
   dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>If the result changes, you get it back. If not, it goes to the winners.</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
   disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
+  admin: () => { shut(); location.hash = 'admin'; go('admin'); },
+  accept: () => send(tx.becomeAdmin(chain.config), 'You now run Privict.'),
+  approve: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, p.q, p.s, p.close, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
+  reject: id => confirm('Reject this pitch?', pitches[id - 1].q, 'rejectyes', id, 'Reject'),
+  rejectyes: id => send([tx.review(chain.config, id, 0)], 'Pitch rejected.'),
+  post: (id, s) => confirm(`Post ${s.toUpperCase()} as the result?`, `${find(id).q} Bettors get 24 hours to dispute it.${isArbiter() ? " You're also the arbiter, so if someone disputes it you can't rule, and everyone may be refunded." : ''}`, 'postyes', id, `Post ${s.toUpperCase()}`, s),
+  postyes: (id, s) => send([tx.market(chain.config, 'propose_result', [id, s === 'yes' ? 1 : 0])], 'Result posted.'),
+  rule: (id, s) => confirm(`Make ${s.toUpperCase()} the final result?`, `${find(id).q} This can't be changed.`, 'ruleyes', id, `Rule ${s.toUpperCase()}`, s),
+  ruleyes: (id, s) => send([tx.market(chain.config, 'rule', [id, s === 'yes' ? 1 : 0])], 'Final result saved.'),
+  call: id => confirm('Call off this market?', `${find(id).q} Everyone gets their stake back. This can't be undone.`, 'callyes', id, 'Call off'),
+  callyes: id => send([tx.market(chain.config, 'cancel', [id])], 'Market called off.'),
+  fees: () => send([tx.market(chain.config, 'withdraw_fees', [me])], 'Fees collected.'),
+  uninvite: () => send(tx.inviteAdmin(chain.config, 0), 'Invitation withdrawn.'),
   judge: (id, s) => { open(`<div class="st"><h2>Enter ${s.toUpperCase()} as the result?</h2><p>You can't change it afterwards.</p><div class="two"><button data-a="shut">Cancel</button>${button('judgeyes', id, 'Confirm', 'main', `data-s="${s}"`)}</div></div>`); },
   judgeyes: (id, s) => send(tx.group(chain.config, 'judge', [id, s === 'yes' ? 1 : 0]), 'Result entered.'),
   gdispute: id => send(tx.group(chain.config, 'dispute', [id]), 'Dispute counted. Two thirds of the group must agree for a refund.'),
@@ -322,6 +367,8 @@ const ACTIONS = {
   openpick: id => { const p = savedPick(groupOf(id)); if (p) return openPick(id, p[0], p[1]); open(`<form data-f="restore" data-id="${id}"><h2>Open your pick</h2><p>This pick was sealed on another device. Paste its backup code.</p><label>Backup code<input id="r-code" required autocomplete="off" placeholder="privict-…"></label>${foot('Open pick')}</form>`); },
   backup: id => open(`<div class="st"><h2>Back up your pick</h2><p>You need this code to open your pick if you clear this browser or change phone. <b>Anyone who sees it knows your pick.</b></p><textarea readonly>${esc(backup(groupOf(id)))}</textarea><div class="two"><button data-a="shut">Done</button>${button('copy', esc(backup(groupOf(id))), 'Copy code', 'main')}</div></div>`),
 };
+const confirm = (title, body, a, id, label, s = '') => open(`<div class="st"><h2>${esc(title)}</h2><p>${esc(body)}</p><div class="two"><button data-a="shut">Cancel</button>${button(a, id, esc(label), 'main', `data-s="${s}"`)}</div></div>`);
+const isAddress = v => /^0x[0-9a-f]{50,64}$/i.test(v);
 const openPick = (id, pick, salt) => send(tx.group(chain.config, 'open_pick', [id, pick, BigInt(salt) & ((1n << 128n) - 1n), BigInt(salt) >> 128n]), 'Pick opened.');
 
 const FORMS = {
@@ -336,7 +383,7 @@ const FORMS = {
     const q = $('g-q').value.trim(), name = $('g-name').value.trim(), judge = $('g-j').value.trim(), stake = BigInt($('g-st').value) * STRK;
     if (q.length < 5 || !name) return 'Fill in every field.';
     if (BLOCKED.test(q)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
-    if (!/^0x[0-9a-f]{50,64}$/i.test(judge)) return "Enter the judge's full Starknet address. It starts with 0x.";
+    if (!isAddress(judge)) return "Enter the judge's full Starknet address. It starts with 0x.";
     if (same(judge, me)) return "The judge can't be you, because you're betting.";
     if (new TextEncoder().encode(q).length > 140 || new TextEncoder().encode(name).length > 40) return 'Use a shorter question or name.';
     const close = now() + Number($('g-c').value), judgeBy = close + Number($('g-b').value) * DAY;
@@ -359,6 +406,19 @@ const FORMS = {
     if (new TextEncoder().encode(q).length > 140 || new TextEncoder().encode(s).length > 80) return 'Use fewer words.';
     const d = duplicate(q); if (d) return 'This looks like an existing one: ' + d.q;
     await send(tx.pitch(chain.config, q, s, $('p-c').value, now() + days * DAY), 'Pitch is open for votes.');
+  },
+  async arbiter() {
+    const to = $('a-arbiter').value.trim();
+    if (!isAddress(to)) return 'Enter a full Starknet address. It starts with 0x.';
+    $('a-arbiter').value = '';
+    await send([tx.market(chain.config, 'set_arbiter', [to])], 'Arbiter changed.');
+  },
+  async handover() {
+    const to = $('a-owner').value.trim();
+    if (!isAddress(to)) return 'Enter a full Starknet address. It starts with 0x.';
+    if (same(to, me)) return "That's already your wallet.";
+    $('a-owner').value = '';
+    await send(tx.inviteAdmin(chain.config, to), 'Invitation sent. The other wallet has to accept it.');
   },
   async restore(form) {
     const parts = $('r-code').value.trim().match(/^privict-([01])-(0x[0-9a-f]+)$/i), g = groupOf(form.dataset.id);

@@ -29,7 +29,7 @@ export async function keep() {
     } else if (m.status === 'proposed' && now >= m.stageAt + DAY) add(`settle ${m.id}`, act('finalize', m.id));
     else if (m.status === 'disputed') {
       if (now > m.stageAt + 7 * DAY) add(`refund ${m.id}`, act('expire', m.id));
-      else say(`**Market ${m.id} is disputed.** Run Admin > rule-dispute before ${new Date((m.stageAt + 7 * DAY) * 1000).toUTCString()}. Question: ${meta?.q}`);
+      else say(`**Market ${m.id} is disputed.** Open the Admin page before ${new Date((m.stageAt + 7 * DAY) * 1000).toUTCString()}. Question: ${meta?.q}`);
     }
   }
 
@@ -47,7 +47,7 @@ export async function keep() {
   for (let i = 0; i < fresh.length; i += BATCH) {
     const group = fresh.slice(i, i + BATCH), first = (await chain.call(config.market, 'market_count')).num() + 1;
     const close = m => Math.floor(Date.parse(m.close) / 1000);
-    try { await send(owner, group.map(m => tx.createMarket(config, m.q, m.s, close(m), close(m) + 45 * DAY))); } catch (error) {
+    try { await send(owner, group.map((m, n) => tx.createMarket(config, m.q, m.s, close(m), first + n))); } catch (error) {
       say(`Could not list new markets: ${String(error.message).slice(0, 300)}`); break;
     }
     group.forEach((m, n) => { config.markets[first + n] = { pm: m.id, q: m.q, e: m.e, c: m.c, s: m.s }; });

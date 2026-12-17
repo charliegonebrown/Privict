@@ -15,6 +15,9 @@ export const SELECTORS = {
   claimable: '0x1261a436e7327a572711c5f0f8d807b8482285b3805e342566a434fcb843956',
   groups_of: '0x292f7d475ab6abfd8d155a1ceedfa1d82dd9e45faff86fa28bc03d99aa5550c',
   group_count: '0xfc6b162bb6a9e6b01e97cba3998e0daf59763370b76723200c0d572275720b',
+  get_roles: '0xcc01db6b962e0e97fb664e4be8868e734bbfdc96c6929be3ea8db9fb42a82c',
+  get_owners: '0x37b1420a8a3db9d8a7cfbeb9e8b3a45377230ca52cd55fdcd7b685ab5b7d7',
+  fees_accrued: '0xc9162399c8cf613da179fa05687ca9be74f169eac9c85b6e7f3c17284ecb2a',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
@@ -63,7 +66,7 @@ const MARKET_STATUS = ['open', 'proposed', 'disputed', 'settled', 'cancelled'];
 export const decode = {
   market: r => ({
     close: r.num(), resolveBy: r.num(), stageAt: r.num(), yes: r.u256(), no: r.u256(), status: MARKET_STATUS[r.num()],
-    outcome: r.bool(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
+    outcome: r.bool(), proposer: r.addr(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
   }),
   position: r => ({ yes: r.u256(), no: r.u256(), claimable: r.u256(), claimed: r.bool() }),
   pitch: r => ({
@@ -112,7 +115,7 @@ export class Chain {
     return parts.flat();
   }
   async markets() {
-    const count = (await this.call(this.config.market, 'market_count')).num();
+    const count = this.marketCount = (await this.call(this.config.market, 'market_count')).num();
     return (await this.pages(this.config.market, 'get_markets', count, decode.market)).map((m, i) => ({ id: i + 1, ...m }));
   }
   positions(account, count) { return this.pages(this.config.market, 'get_positions', count, decode.position, [account]); }
@@ -131,6 +134,16 @@ export class Chain {
   async groupsOf(account) {
     const ids = (await this.call(this.config.groups, 'groups_of', [account])).list(r => r.num());
     return Promise.all([...new Set(ids)].reverse().slice(0, 30).map(id => this.group(id, account)));
+  }
+  /** Who runs Privict: the admin, anyone invited to take over, the updater and the arbiter. */
+  async roles() {
+    const { market, pitches } = this.config;
+    const [roles, owners, pitchOwners, fees] = await Promise.all([
+      this.call(market, 'get_roles'), this.call(market, 'get_owners'), this.call(pitches, 'get_owners'), this.call(market, 'fees_accrued')]);
+    return {
+      operator: roles.addr(), arbiter: roles.addr(), owner: owners.addr(), invited: owners.addr(),
+      pitchOwner: pitchOwners.addr(), pitchInvited: pitchOwners.addr(), fees: fees.u256(),
+    };
   }
   async groupCount() { return (await this.call(this.config.groups, 'group_count')).num(); }
   /** Waits until a transaction is in a block. Throws if it failed. */
@@ -153,7 +166,8 @@ export const tx = {
   dispute: (c, id, bond) => [call(c.token, 'approve', [c.market, ...u256(bond)]), call(c.market, 'dispute', [id])],
   claim: (c, id) => [call(c.market, 'claim', [id])],
   market: (c, name, args) => call(c.market, name, args),
-  createMarket: (c, q, s, close, resolveBy) => call(c.market, 'create_market', [...text(q), ...text(s), close, resolveBy]),
+  // `expectedId` stops a label landing on the wrong market if two are listed at once.
+  createMarket: (c, q, s, close, expectedId) => call(c.market, 'create_market', [...text(q), ...text(s), close, close + 45 * DAY, expectedId]),
   pitch: (c, q, s, category, close) => [call(c.pitches, 'pitch', [...text(q), ...text(s), shortString(category), close])],
   vote: (c, id, on) => [call(c.pitches, on ? 'vote' : 'unvote', [id])],
   review: (c, id, marketId) => call(c.pitches, marketId ? 'approve' : 'reject', marketId ? [id, marketId] : [id]),
@@ -161,6 +175,8 @@ export const tx = {
     call(c.groups, 'create', [...text(g.name), ...text(g.q), g.judge, ...u256(g.stake), g.close, g.judgeBy, ...u256(g.sealed)])],
   joinGroup: (c, id, stake, sealed) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, ...u256(sealed)])],
   group: (c, name, args) => [call(c.groups, name, args)],
+  inviteAdmin: (c, to) => [call(c.market, 'propose_owner', [to]), call(c.pitches, 'propose_owner', [to])],
+  becomeAdmin: c => [call(c.market, 'accept_owner'), call(c.pitches, 'accept_owner')],
   transfer: (c, to, amount) => call(c.token, 'transfer', [to, ...u256(amount)]),
 };
 

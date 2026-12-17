@@ -440,9 +440,7 @@ pub mod PrivictMarket {
     impl Internal of InternalTrait {
         fn assert_operator(self: @ContractState) {
             let caller = get_caller_address();
-            assert(
-                caller == self.operator.read() || self.ownable.is_owner(caller), 'NOT_OPERATOR',
-            );
+            assert(caller == self.operator.read() || self.ownable.is_owner(caller), 'NOT_OPERATOR');
         }
 
         fn write_roles(

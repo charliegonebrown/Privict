@@ -29,7 +29,7 @@ Bets and wallet addresses on public markets are **visible on Starknet**. Group p
 |---|---|
 | `docs/` | The app. Plain HTML and JavaScript, served by Vercel |
 | `contracts/` | The Cairo contracts and their tests |
-| `chain/` | Deployment, the market keeper, admin actions and the full product test |
+| `chain/` | Deployment, the market keeper and the full product test |
 | `scripts/` | Reads questions and results from Polymarket's public API |
 
 The **Markets** workflow runs about every 3 hours. It reads new questions, lists them on Starknet, posts results and completes settled markets.
@@ -38,11 +38,21 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 
 ## Running it
 
-1. Add a repository secret named `PRIVICT_SECRET`: at least 24 random characters. The project's own accounts are made from it.
-2. Run **Actions > Deploy**. It shows an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io).
+1. Add a repository secret named `PRIVICT_SECRET`: at least 24 random characters. The updater's account is made from it.
+2. Run **Actions > Deploy** with your wallet's public address. It shows an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io).
 3. Run **Deploy** again.
 4. Import the repository in Vercel. `vercel.json` already holds the settings.
 
-**Actions > Admin** approves pitches, posts results for pitched markets, rules on disputes and calls off markets.
+5. Open the site with that wallet, go to the **Admin page** from the wallet menu, and tap **Accept**.
+
+## Who controls what
+
+| Role | Can | Can't |
+|---|---|---|
+| **Admin** (your wallet) | Approve pitches, post results, call off markets, collect fees, choose the arbiter, invite a new admin | Take stakes, or rule on a result it posted |
+| **Updater** (automatic) | List markets, post results, call off markets | Take fees, or change any role |
+| **Arbiter** (you at first) | Rule on disputed results | Rule on a result it posted |
+
+A new admin has to accept before anything changes, so a mistyped address can't take control. If the admin wallet is lost, nobody can replace it.
 
 To test a change, see `.github/workflows/product.yml`. It deploys everything to a local Starknet and uses the app in a browser.
