@@ -1,0 +1,27 @@
+name: Markets
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/markets.yml"]
+permissions:
+  contents: write
+concurrency: markets
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test scripts/
+      - run: node scripts/import-polymarket.mjs
+      - name: Save changes
+        run: |
+          git add docs/markets.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update markets"
+          git pull --rebase origin main
+          git push

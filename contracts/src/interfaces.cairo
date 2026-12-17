@@ -21,6 +21,11 @@ pub struct Market {
     pub status: Status,
     /// Proposed result until settled, then the final one. True means YES.
     pub outcome: bool,
+    /// Who disputed the result, or zero.
+    pub disputer: ContractAddress,
+    pub bond: u256,
+    /// True if the dispute succeeded or the market was called off.
+    pub bond_returned: bool,
 }
 
 #[starknet::interface]
@@ -53,4 +58,5 @@ pub trait IPrivictMarket<T> {
     fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;
     fn market_count(self: @T) -> u64;
     fn fees_accrued(self: @T) -> u256;
+    fn dispute_bond(self: @T) -> u256;
 }

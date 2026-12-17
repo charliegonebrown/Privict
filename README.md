@@ -9,6 +9,7 @@ Built by Charliebrown.
 | Part | State |
 |---|---|
 | App interface (`docs/`) | Working points demo. Nothing is on-chain. |
+| Market data (`scripts/`) | Questions, odds and results from Polymarket, every 3 hours |
 | Public market contract (`contracts/`) | First version with tests. Not audited or deployed. |
 | Group bets and Pitch a Bet contracts | Not started |
 | Privacy through STRK20 | Not started. **Bettor addresses are public in the current contract.** |
@@ -20,10 +21,16 @@ Do not use this with real money.
 1. The owner creates a market with a question, a result source and a closing time.
 2. People stake 1x, 2x or 10x a fixed unit on YES or NO.
 3. After closing, the resolver proposes the result.
-4. Anyone with a stake has 24 hours to dispute it. A separate arbiter then decides.
+4. Anyone with a stake has 24 hours to dispute it by paying a deposit. A separate arbiter then decides. If the result changes, the deposit is returned. If not, it goes to the winners.
 5. Winners split the whole pool, minus the fee. The contract limits the fee to 5%.
 
 Everyone is refunded if the market is cancelled, if nobody took one side, if no result is proposed before the deadline, or if the arbiter does not rule within 7 days.
+
+## Market data
+
+The Markets workflow reads Polymarket's public API and saves YES/NO questions to `docs/markets.json`. It skips politics, conflict, crime and people's private lives. Pool sizes in the demo are samples: only the questions, opening odds and results are real.
+
+Privict is not affiliated with Polymarket. Check their terms before using this data in a paid or real-money product.
 
 ## Run the tests
 

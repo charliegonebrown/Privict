@@ -24,6 +24,7 @@ pub mod PrivictMarket {
         arbiter: ContractAddress,
         token: ContractAddress,
         stake_unit: u256,
+        dispute_bond: u256,
         fee_bps: u16,
         fees: u256,
         count: u64,
@@ -78,6 +79,7 @@ pub mod PrivictMarket {
         #[key]
         pub market_id: u64,
         pub account: ContractAddress,
+        pub bond: u256,
     }
 
     #[derive(Drop, starknet::Event)]
@@ -117,6 +119,7 @@ pub mod PrivictMarket {
         arbiter: ContractAddress,
         token: ContractAddress,
         stake_unit: u256,
+        dispute_bond: u256,
         fee_bps: u16,
     ) {
         assert(owner.is_non_zero(), 'ZERO_OWNER');
@@ -126,12 +129,14 @@ pub mod PrivictMarket {
         // Whoever proposes a result must not also judge disputes about it.
         assert(resolver != arbiter, 'ARBITER_IS_RESOLVER');
         assert(stake_unit > 0, 'ZERO_STAKE_UNIT');
+        assert(dispute_bond > 0, 'ZERO_BOND');
         assert(fee_bps <= MAX_FEE_BPS, 'FEE_TOO_HIGH');
         self.owner.write(owner);
         self.resolver.write(resolver);
         self.arbiter.write(arbiter);
         self.token.write(token);
         self.stake_unit.write(stake_unit);
+        self.dispute_bond.write(dispute_bond);
         self.fee_bps.write(fee_bps);
     }
 
@@ -164,6 +169,9 @@ pub mod PrivictMarket {
                         no_pool: 0,
                         status: Status::Open,
                         outcome: false,
+                        disputer: Zero::zero(),
+                        bond: 0,
+                        bond_returned: false,
                     },
                 );
             self.questions.entry(market_id).write(question.clone());
@@ -209,7 +217,9 @@ pub mod PrivictMarket {
             self.emit(ResultProposed { market_id, outcome });
         }
 
-        /// Anyone with a stake can send the result to the arbiter within 24 hours.
+        /// Anyone with a stake can send the result to the arbiter within 24 hours by
+        /// paying a deposit. They get it back if the result changes or the market is
+        /// called off. Otherwise it is shared between the winners.
         fn dispute(ref self: ContractState, market_id: u64) {
             let mut market = self.load(market_id);
             let now = get_block_timestamp();
@@ -218,10 +228,16 @@ pub mod PrivictMarket {
             assert(now < market.stage_at + DISPUTE_WINDOW, 'WINDOW_CLOSED');
             let stakes = self.stakes.entry(market_id).entry(account);
             assert(stakes.entry(true).read() + stakes.entry(false).read() > 0, 'NO_STAKE');
+            let bond = self.dispute_bond.read();
             market.status = Status::Disputed;
             market.stage_at = now;
+            market.disputer = account;
+            market.bond = bond;
             self.markets.entry(market_id).write(market);
-            self.emit(ResultDisputed { market_id, account });
+            self.emit(ResultDisputed { market_id, account, bond });
+
+            let paid = self.erc20().transfer_from(account, get_contract_address(), bond);
+            assert(paid, 'TRANSFER_FAILED');
         }
 
         /// The arbiter's decision on a disputed result is final.
@@ -230,6 +246,7 @@ pub mod PrivictMarket {
             let mut market = self.load(market_id);
             assert(market.status == Status::Disputed, 'NOT_DISPUTED');
             assert(get_block_timestamp() <= market.stage_at + RULING_WINDOW, 'TOO_LATE');
+            market.bond_returned = outcome != market.outcome;
             market.outcome = outcome;
             self.settle(market_id, market);
         }
@@ -308,20 +325,31 @@ pub mod PrivictMarket {
                 return 0;
             }
             let stakes = self.stakes.entry(market_id).entry(account);
+            let own_bond = if market.bond_returned && account == market.disputer {
+                market.bond
+            } else {
+                0
+            };
             if market.status == Status::Cancelled {
-                return stakes.entry(true).read() + stakes.entry(false).read();
+                return stakes.entry(true).read() + stakes.entry(false).read() + own_bond;
             }
             if market.status != Status::Settled {
                 return 0;
             }
+            let lost_bond = if market.bond_returned {
+                0
+            } else {
+                market.bond
+            };
             let pot = market.yes_pool + market.no_pool;
             let winning_pool = if market.outcome {
                 market.yes_pool
             } else {
                 market.no_pool
             };
-            // Rounds down, so claims can never add up to more than the pot.
-            stakes.entry(market.outcome).read() * (pot - self.fee_on(pot)) / winning_pool
+            // Rounds down, so claims can never add up to more than the prize.
+            let prize = pot - self.fee_on(pot) + lost_bond;
+            stakes.entry(market.outcome).read() * prize / winning_pool + own_bond
         }
 
         fn market_count(self: @ContractState) -> u64 {
@@ -330,6 +358,10 @@ pub mod PrivictMarket {
 
         fn fees_accrued(self: @ContractState) -> u256 {
             self.fees.read()
+        }
+
+        fn dispute_bond(self: @ContractState) -> u256 {
+            self.dispute_bond.read()
         }
     }
 
@@ -363,6 +395,7 @@ pub mod PrivictMarket {
 
         fn void(ref self: ContractState, market_id: u64, mut market: Market) {
             market.status = Status::Cancelled;
+            market.bond_returned = true;
             self.markets.entry(market_id).write(market);
             self.emit(MarketCancelled { market_id });
         }

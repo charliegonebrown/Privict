@@ -78,6 +78,7 @@ const CLOSE: u64 = 2000;
 const DEADLINE: u64 = 500000;
 const DAY: u64 = 86400;
 const UNIT: u256 = 500;
+const BOND: u256 = 600;
 const FUNDS: u256 = 100000;
 
 fn addr(name: felt252) -> ContractAddress {
@@ -121,6 +122,7 @@ fn setup() -> Env {
     let (token, _) = declare("MockToken").unwrap().contract_class().deploy(@array![]).unwrap();
     let mut calldata: Array<felt252> = array!['owner', 'resolver', 'arbiter', token.into()];
     UNIT.serialize(ref calldata);
+    BOND.serialize(ref calldata);
     calldata.append(200);
     let (app, _) = declare("PrivictMarket").unwrap().contract_class().deploy(@calldata).unwrap();
     let mint = IMintDispatcher { contract_address: token };
@@ -200,8 +202,10 @@ fn arbiter_can_overturn_result() {
     env.fill();
     env.propose(false);
     env.act('alice').dispute(1);
+    assert!(env.balance(env.app.contract_address) == 6500 + BOND);
     env.act('arbiter').rule(1, true);
-    assert!(env.act('alice').claim(1) == 4246);
+    // Alice was right, so her deposit comes back with her winnings.
+    assert!(env.act('alice').claim(1) == 4246 + BOND);
     assert!(env.app.claimable(1, addr('carol')) == 0);
 }
 
@@ -222,7 +226,70 @@ fn missing_arbiter_unlocks_refunds() {
     env.act('carol').dispute(1);
     start_cheat_block_timestamp_global(CLOSE + 7 * DAY + 1);
     env.act('anyone').expire(1);
-    assert!(env.act('carol').claim(1) == 5000);
+    assert!(env.act('carol').claim(1) == 5000 + BOND);
+}
+
+#[test]
+fn failed_dispute_pays_the_winners() {
+    let env = setup();
+    env.fill();
+    env.propose(true);
+    env.act('carol').dispute(1);
+    env.act('arbiter').rule(1, true);
+    assert!(env.app.claimable(1, addr('carol')) == 0);
+    // Prize is 6,370 plus the lost 600.
+    assert!(env.act('alice').claim(1) == 4646);
+    assert!(env.act('bob').claim(1) == 2323);
+    env.act('owner').withdraw_fees(addr('owner'));
+    assert!(env.balance(env.app.contract_address) == 1);
+}
+
+#[test]
+fn other_bettors_do_not_share_the_returned_bond() {
+    let env = setup();
+    env.fill();
+    env.act('carol').bet(1, true, 500);
+    env.propose(false);
+    env.act('bob').dispute(1);
+    env.act('arbiter').rule(1, true);
+    // Pot 7,000, fee 140, YES pool 2,000.
+    assert!(env.act('bob').claim(1) == 1715 + BOND);
+    assert!(env.act('carol').claim(1) == 1715);
+    assert!(env.act('alice').claim(1) == 3430);
+    assert!(env.balance(env.app.contract_address) == 140);
+}
+
+#[test]
+fn calling_off_a_dispute_returns_the_bond() {
+    let env = setup();
+    env.fill();
+    env.propose(true);
+    env.act('carol').dispute(1);
+    env.act('arbiter').cancel(1);
+    assert!(env.act('carol').claim(1) == 5000 + BOND);
+    assert!(env.act('alice').claim(1) == 1000);
+    assert!(env.act('bob').claim(1) == 500);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn one_sided_dispute_returns_the_bond() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    env.propose(true);
+    env.act('alice').dispute(1);
+    env.act('arbiter').rule(1, true);
+    assert!(env.act('alice').claim(1) == 1000 + BOND);
+}
+
+#[test]
+#[should_panic(expected: 'NOT_PROPOSED')]
+fn cannot_dispute_twice() {
+    let env = setup();
+    env.fill();
+    env.propose(true);
+    env.act('carol').dispute(1);
+    env.act('carol').dispute(1);
 }
 
 #[test]
