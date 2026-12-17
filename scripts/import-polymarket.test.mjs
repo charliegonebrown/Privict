@@ -19,10 +19,20 @@ test('skips team-name outcomes, lopsided odds and markets about to close', () =>
   const bad = [{ outcomes: '["A","B"]' }, { outcomePrices: '["0.99","0.01"]' }, { endDate: '2026-12-17T13:00:00Z' }, { acceptingOrders: false }];
   assert.equal(pick(bad.map(o => event([market(o)])), 'Sport', now).length, 0);
 });
-test('skips politics and harm', () => {
-  assert.equal(pick([event([market()], { tags: [{ slug: 'us-politics' }] }), event([market({ question: 'Will the actor be arrested?' })])], 'Sport', now).length, 0);
+test('sorts court cases into Crime', () => {
+  const e = [event([market({ question: 'Will the founder be convicted of fraud?' })])];
+  assert.equal(pick(e, 'Crime', now).length, 1);
+  assert.equal(pick(e, 'Tech', now).length, 0);
+  assert.equal(pick([event([market()])], 'Crime', now).length, 0);
 });
-test('skips gossip about people and exact scores', () => {
+test('allows elections in Politics', () => {
+  assert.equal(pick([event([market({ question: 'Will Party A win the most seats?' })], { tags: [{ slug: 'politics' }] })], 'Politics', now).length, 1);
+});
+test('never lists death, violence, war or health', () => {
+  const bad = ['Will the suspect be convicted of murder?', 'Will the singer be in hospital?', 'Will Country A invade Country B?'];
+  for (const c of ['Politics', 'Crime', 'Gossip']) assert.equal(pick(bad.map(question => event([market({ question })])), c, now).length, 0);
+});
+test('skips claims about affairs and exact scores', () => {
   const bad = ['Will 4 affairs be reported by December 31?', 'Exact Score: Team A 5 - 0 Team B?'];
   assert.equal(pick(bad.map(question => event([market({ question })])), 'Sport', now).length, 0);
 });

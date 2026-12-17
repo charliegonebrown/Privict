@@ -7,15 +7,22 @@ const API = 'https://gamma-api.polymarket.com';
 const OUT = new URL('../docs/markets.json', import.meta.url);
 const HOUR = 36e5, DAY = 24 * HOUR;
 const PER_CATEGORY = 6;
+const CRIME = /\b(arrest\w*|convict\w*|guilty|acquit\w*|sentenc\w*|indict\w*|charged|trial|verdict|prison|jail\w*|extradit\w*|pardon\w*|plea|fraud|lawsuit|sued?|court|bail)\b/i;
+const GOSSIP = /\b(engaged|engagement|marr(y|ied|iage)|wedding|dating|couple|divorce\w*|break ?up|split|feud|beef|apologi\w*|unfollow\w*|attend|host|cameo|say|tweet\w*|post\w*)\b/i;
+// `tags` are tried in order. `needs` keeps only questions that fit the category.
 const CATEGORIES = {
-  Sport: ['sports'],
-  Crypto: ['crypto'],
-  Entertainment: ['pop-culture', 'movies', 'music'],
-  Tech: ['tech', 'ai'],
+  Sport: { tags: ['sports'] },
+  Crypto: { tags: ['crypto'] },
+  Politics: { tags: ['politics', 'elections', 'world-elections'] },
+  Entertainment: { tags: ['movies', 'music', 'pop-culture'] },
+  Tech: { tags: ['tech', 'ai'] },
+  Crime: { tags: ['crime', 'courts', 'legal', 'trials', 'law', 'politics', 'pop-culture', 'crypto', 'tech'], needs: CRIME },
+  Gossip: { tags: ['celebrities', 'pop-culture', 'awards', 'creators'], needs: GOSSIP },
 };
-// Privict leaves out politics, conflict, harm, crime and people's private lives.
-const BLOCKED_TAGS = /politic|election|geopolitic|war|middle-east|ukraine|israel|iran|crime|trump|world-affairs/i;
-const BLOCKED_WORDS = /\b(die|dies|died|death|dead|kill\w*|war|wars|strike|strikes|attack\w*|invade\w*|missile\w*|nuclear|assassin\w*|shoot\w*|suicide|overdose|arrest\w*|prison|jail\w*|convict\w*|guilty|sentenced|indict\w*|charged|lawsuit|elect\w*|president\w*|senate|congress|parliament|minister|trump|putin|netanyahu|impeach\w*|pregnan\w*|divorce\w*|engaged|married|marry|baby|dating|affairs?|cheat\w*|scandal\w*|sex\w*|nude\w*|rehab|hospital\w*|cancer|illness|resign\w*|fired|epstein)\b/i;
+const PEOPLE = new Set(['Crime', 'Gossip']);
+// Never listed in any category: death, violence, war, health and people's sex lives.
+const BLOCKED_TAGS = /\b(geopolitics|war|middle-east|ukraine|israel|iran|gaza|military)\b/i;
+const BLOCKED_WORDS = /\b(die|dies|died|death|dead|kill\w*|murder\w*|homicide|manslaughter|execut(ed|ion)|victims?|war|wars|strikes?|attack\w*|invade\w*|invasion|ceasefire|missile\w*|nuclear|assassin\w*|shoot\w*|shot|stab\w*|terror\w*|kidnap\w*|missing|suicide|overdose|abus\w*|assault\w*|rap(e|ed|ist)|traffick\w*|affairs?|cheat\w*|sex\w*|nudes?|gay|lesbian|trans\w*|pregnan\w*|miscarr\w*|abortion|baby|child\w*|son|daughter|rehab|hospital\w*|cancer|illness|diagnos\w*|epstein|diddy)\b/i;
 const DULL = /^exact score|any other score/i;
 
 const list = v => { try { return Array.isArray(v) ? v : JSON.parse(v || '[]'); } catch { return []; } };
@@ -47,11 +54,14 @@ export function status(m, close, now) {
 }
 
 const source = m => {
-  try { return new URL(m.resolutionSource).hostname.replace(/^www\./, ''); } catch { return "Polymarket's market rules"; }
+  try { return new URL(m.resolutionSource).hostname.replace(/^www\./, ''); } catch { return 'Polymarket result'; }
 };
 
 /** Picks at most one balanced, safe YES/NO market from each event, most traded first. */
 export function pick(events, category, now) {
+  const { needs } = CATEGORIES[category];
+  const fits = (title, q) => needs ? needs.test(`${title} ${q}`)
+    : category === 'Politics' || !(CRIME.test(q) && !/trial/i.test(q));
   const found = [];
   for (const event of events) {
     const tags = (event.tags || []).map(t => t.slug || t.label || '').join(' ');
@@ -60,8 +70,8 @@ export function pick(events, category, now) {
       .map(m => ({ m, p: yesPrice(m), close: closeTime(m), volume: Number(m.volumeNum) || 0 }))
       .filter(({ m, p, close }) =>
         list(m.outcomes).join() === 'Yes,No' && m.active && !m.closed && m.acceptingOrders !== false
-        && p >= 0.2 && p <= 0.8 && close > now + 12 * HOUR && close < now + 120 * DAY
-        && /^.{12,110}\?$/.test(m.question || '') && allowed(m.question))
+        && p >= (PEOPLE.has(category) ? 0.08 : 0.2) && p <= (PEOPLE.has(category) ? 0.92 : 0.8) && close > now + 12 * HOUR && close < now + 120 * DAY
+        && /^.{12,110}\?$/.test(m.question || '') && allowed(m.question) && fits(event.title || '', m.question))
       .sort((a, b) => b.volume - a.volume)[0];
     if (best) found.push({
       id: String(best.m.id), q: best.m.question.trim(), e: String(event.title || '').trim(), c: category, close: new Date(best.close).toISOString(),
@@ -93,7 +103,7 @@ async function main() {
   // Refresh what is already listed, so people who bet on it get the real result.
   const kept = [];
   for (const old of saved) {
-    if (!allowed(old.q)) continue;
+    if (!allowed(old.q) || !CATEGORIES[old.c]) continue;
     if (old.st === 'done') {
       if (now - Date.parse(old.doneAt) < 30 * DAY) kept.push(old);
       continue;
@@ -109,7 +119,7 @@ async function main() {
 
   const seen = new Set(kept.map(m => m.id)), live = kept.filter(m => m.st !== 'done');
   const fresh = [];
-  for (const [category, tags] of Object.entries(CATEGORIES)) {
+  for (const [category, { tags }] of Object.entries(CATEGORIES)) {
     let room = PER_CATEGORY - kept.filter(m => m.c === category && m.st === 'open').length;
     for (const tag of tags) {
       if (room <= 0) break;
