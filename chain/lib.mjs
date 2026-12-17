@@ -16,14 +16,26 @@ export function reason(error) {
   const base = error?.baseError;
   let text = base ? `${base.message || 'Starknet error'} (code ${base.code}) ${base.data === undefined ? '' : typeof base.data === 'string' ? base.data : JSON.stringify(base.data)}` : String(error?.message || error);
   if (!base && text.includes('with params')) text = `${text.slice(0, 60)} ... ${text.slice(-700)}`;
-  text = text.replace(/\s+/g, ' ').trim();
-  return text.length > 900 ? `${text.slice(0, 450)} ... ${text.slice(-450)}` : text;
+  text = text.replace(/[ \t]+/g, ' ').trim();
+  return text.length > 1800 ? `${text.slice(0, 900)} ... ${text.slice(-900)}` : text;
 }
 
 export async function connect() {
   let last;
   for (const nodeUrl of RPC) try { return await RpcProvider.create({ nodeUrl }); } catch (error) { last = error; }
   throw last;
+}
+
+/** Puts a contract's code on Starknet. Some public nodes can't handle the newest contracts, so try each one. */
+export async function declare(contract, casm) {
+  const problems = [];
+  for (const nodeUrl of RPC) try {
+    const provider = await RpcProvider.create({ nodeUrl });
+    const result = await updater(provider).declareIfNot({ contract, casm });
+    if (result.transaction_hash) await provider.waitForTransaction(result.transaction_hash);
+    return;
+  } catch (error) { problems.push(`${new URL(nodeUrl).hostname}: ${reason(error).slice(0, 400)}`); }
+  throw new Error(problems.join('\n\n'));
 }
 
 /** Makes the updater's account from PRIVICT_SECRET. The same secret always gives the same account. */
