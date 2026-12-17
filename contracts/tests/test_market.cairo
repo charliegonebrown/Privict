@@ -7,71 +7,7 @@ use snforge_std::{
     start_cheat_caller_address, stop_cheat_caller_address,
 };
 use starknet::ContractAddress;
-
-#[starknet::interface]
-trait IMint<T> {
-    fn mint(ref self: T, to: ContractAddress, amount: u256);
-    fn approve(ref self: T, spender: ContractAddress, amount: u256) -> bool;
-}
-
-#[starknet::contract]
-mod MockToken {
-    use starknet::storage::{Map, StorageMapReadAccess, StorageMapWriteAccess};
-    use starknet::{ContractAddress, get_caller_address};
-
-    #[storage]
-    struct Storage {
-        balances: Map<ContractAddress, u256>,
-        allowances: Map<(ContractAddress, ContractAddress), u256>,
-    }
-
-    #[abi(embed_v0)]
-    impl Mint of super::IMint<ContractState> {
-        fn mint(ref self: ContractState, to: ContractAddress, amount: u256) {
-            self.balances.write(to, self.balances.read(to) + amount);
-        }
-        fn approve(ref self: ContractState, spender: ContractAddress, amount: u256) -> bool {
-            self.allowances.write((get_caller_address(), spender), amount);
-            true
-        }
-    }
-
-    #[abi(embed_v0)]
-    impl Token of privict::interfaces::IERC20<ContractState> {
-        fn transfer(ref self: ContractState, recipient: ContractAddress, amount: u256) -> bool {
-            self.move_tokens(get_caller_address(), recipient, amount);
-            true
-        }
-        fn transfer_from(
-            ref self: ContractState,
-            sender: ContractAddress,
-            recipient: ContractAddress,
-            amount: u256,
-        ) -> bool {
-            let key = (sender, get_caller_address());
-            let allowed = self.allowances.read(key);
-            assert(allowed >= amount, 'LOW_ALLOWANCE');
-            self.allowances.write(key, allowed - amount);
-            self.move_tokens(sender, recipient, amount);
-            true
-        }
-        fn balance_of(self: @ContractState, account: ContractAddress) -> u256 {
-            self.balances.read(account)
-        }
-    }
-
-    #[generate_trait]
-    impl Internal of InternalTrait {
-        fn move_tokens(
-            ref self: ContractState, from: ContractAddress, to: ContractAddress, amount: u256,
-        ) {
-            let balance = self.balances.read(from);
-            assert(balance >= amount, 'LOW_BALANCE');
-            self.balances.write(from, balance - amount);
-            self.balances.write(to, self.balances.read(to) + amount);
-        }
-    }
-}
+use crate::mock_token::{IMintDispatcher, IMintDispatcherTrait};
 
 const START: u64 = 1000;
 const CLOSE: u64 = 2000;
@@ -395,4 +331,41 @@ fn owner_cannot_cancel_after_result() {
     env.fill();
     env.propose(true);
     env.act('owner').cancel(1);
+}
+
+#[test]
+fn lists_markets_and_positions() {
+    let env = setup();
+    env.act('owner').create_market("Second market?", "Source", CLOSE, DEADLINE);
+    env.fill();
+    let markets = env.app.get_markets(1, 10);
+    assert!(markets.len() == 2);
+    assert!(*markets.at(0).yes_pool == 1500 && *markets.at(1).yes_pool == 0);
+    let positions = env.app.get_positions(addr('alice'), 1, 10);
+    assert!(positions.len() == 2);
+    assert!(*positions.at(0).yes == 1000 && *positions.at(0).no == 0);
+}
+
+#[test]
+fn resolver_can_stop_betting_early() {
+    let env = setup();
+    env.fill();
+    start_cheat_block_timestamp_global(START + 10);
+    env.act('resolver').close_betting(1);
+    env.act('resolver').propose_result(1, true);
+    assert!(env.app.get_market(1).status == Status::Proposed);
+}
+
+#[test]
+#[should_panic(expected: 'BETTING_CLOSED')]
+fn cannot_bet_after_early_close() {
+    let env = setup();
+    env.act('resolver').close_betting(1);
+    env.act('alice').bet(1, true, 500);
+}
+
+#[test]
+#[should_panic(expected: 'NOT_RESOLVER')]
+fn only_resolver_stops_betting() {
+    setup().act('alice').close_betting(1);
 }

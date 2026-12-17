@@ -9,7 +9,7 @@ pub mod PrivictMarket {
     };
     use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
     use crate::interfaces::{
-        IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Status,
+        IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position, Status,
     };
 
     const BPS: u256 = 10000;
@@ -203,6 +203,17 @@ pub mod PrivictMarket {
             assert(paid, 'TRANSFER_FAILED');
         }
 
+        /// Stops betting early, for when the answer is known before the closing time.
+        fn close_betting(ref self: ContractState, market_id: u64) {
+            assert(get_caller_address() == self.resolver.read(), 'NOT_RESOLVER');
+            let mut market = self.load(market_id);
+            let now = get_block_timestamp();
+            assert(market.status == Status::Open, 'NOT_OPEN');
+            assert(now < market.close_time, 'BETTING_CLOSED');
+            market.close_time = now;
+            self.markets.entry(market_id).write(market);
+        }
+
         fn propose_result(ref self: ContractState, market_id: u64, outcome: bool) {
             assert(get_caller_address() == self.resolver.read(), 'NOT_RESOLVER');
             let mut market = self.load(market_id);
@@ -307,6 +318,37 @@ pub mod PrivictMarket {
 
         fn get_market(self: @ContractState, market_id: u64) -> Market {
             self.load(market_id)
+        }
+
+        fn get_markets(self: @ContractState, first: u64, count: u64) -> Array<Market> {
+            let mut list = array![];
+            let mut market_id = first;
+            while market_id < first + count && market_id <= self.count.read() {
+                list.append(self.load(market_id));
+                market_id += 1;
+            }
+            list
+        }
+
+        fn get_positions(
+            self: @ContractState, account: ContractAddress, first: u64, count: u64,
+        ) -> Array<Position> {
+            let mut list = array![];
+            let mut market_id = first;
+            while market_id < first + count && market_id <= self.count.read() {
+                let stakes = self.stakes.entry(market_id).entry(account);
+                list
+                    .append(
+                        Position {
+                            yes: stakes.entry(true).read(),
+                            no: stakes.entry(false).read(),
+                            claimable: self.claimable(market_id, account),
+                            claimed: self.claimed.entry(market_id).entry(account).read(),
+                        },
+                    );
+                market_id += 1;
+            }
+            list
         }
 
         fn get_question(self: @ContractState, market_id: u64) -> (ByteArray, ByteArray) {

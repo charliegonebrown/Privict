@@ -28,6 +28,14 @@ pub struct Market {
     pub bond_returned: bool,
 }
 
+#[derive(Drop, Copy, Serde)]
+pub struct Position {
+    pub yes: u256,
+    pub no: u256,
+    pub claimable: u256,
+    pub claimed: bool,
+}
+
 #[starknet::interface]
 pub trait IERC20<T> {
     fn transfer(ref self: T, recipient: ContractAddress, amount: u256) -> bool;
@@ -43,6 +51,7 @@ pub trait IPrivictMarket<T> {
         ref self: T, question: ByteArray, source: ByteArray, close_time: u64, resolve_by: u64,
     ) -> u64;
     fn bet(ref self: T, market_id: u64, yes: bool, amount: u256);
+    fn close_betting(ref self: T, market_id: u64);
     fn propose_result(ref self: T, market_id: u64, outcome: bool);
     fn dispute(ref self: T, market_id: u64);
     fn rule(ref self: T, market_id: u64, outcome: bool);
@@ -53,6 +62,10 @@ pub trait IPrivictMarket<T> {
     fn withdraw_fees(ref self: T, recipient: ContractAddress) -> u256;
 
     fn get_market(self: @T, market_id: u64) -> Market;
+    fn get_markets(self: @T, first: u64, count: u64) -> Array<Market>;
+    fn get_positions(
+        self: @T, account: ContractAddress, first: u64, count: u64,
+    ) -> Array<Position>;
     fn get_question(self: @T, market_id: u64) -> (ByteArray, ByteArray);
     fn get_stake(self: @T, market_id: u64, account: ContractAddress, yes: bool) -> u256;
     fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;
