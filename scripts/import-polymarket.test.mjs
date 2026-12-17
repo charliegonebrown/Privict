@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closeTime, pick, status } from './import-polymarket.mjs';
+import { closeTime, pick, similar, status } from './import-polymarket.mjs';
 
 const now = Date.parse('2026-12-17T12:00:00Z');
 const market = o => ({ id: '1', question: 'Will Team A win the final?', outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: '2026-12-25T00:00:00Z', volumeNum: 10, ...o });
@@ -21,6 +21,14 @@ test('skips team-name outcomes, lopsided odds and markets about to close', () =>
 });
 test('skips politics and harm', () => {
   assert.equal(pick([event([market()], { tags: [{ slug: 'us-politics' }] }), event([market({ question: 'Will the actor be arrested?' })])], 'Sport', now).length, 0);
+});
+test('skips gossip about people and exact scores', () => {
+  const bad = ['Will 4 affairs be reported by December 31?', 'Exact Score: Team A 5 - 0 Team B?'];
+  assert.equal(pick(bad.map(question => event([market({ question })])), 'Sport', now).length, 0);
+});
+test('spots near-duplicate questions', () => {
+  assert.ok(similar('Will Bitcoin dip to $40,000 in December?', 'Will Bitcoin dip to $40,000 by December 31, 2026?'));
+  assert.ok(!similar('Will Bitcoin reach $50,000?', 'Will Ethereum dip to $1,200?'));
 });
 test('betting stops at kick-off', () => {
   assert.equal(closeTime(market({ gameStartTime: '2026-12-20 15:40:00+00' })), Date.parse('2026-12-20T15:40:00Z'));

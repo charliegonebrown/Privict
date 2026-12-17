@@ -15,10 +15,19 @@ const CATEGORIES = {
 };
 // Privict leaves out politics, conflict, harm, crime and people's private lives.
 const BLOCKED_TAGS = /politic|election|geopolitic|war|middle-east|ukraine|israel|iran|crime|trump|world-affairs/i;
-const BLOCKED_WORDS = /\b(die|dies|died|death|dead|kill\w*|war|wars|strike|strikes|attack\w*|invade\w*|missile\w*|nuclear|assassin\w*|shoot\w*|suicide|overdose|arrest\w*|prison|jail\w*|convict\w*|guilty|sentenced|indict\w*|charged|lawsuit|elect\w*|president\w*|senate|congress|parliament|minister|trump|putin|netanyahu|impeach\w*|pregnan\w*|divorce\w*|engaged|married|marry|baby|dating|epstein)\b/i;
+const BLOCKED_WORDS = /\b(die|dies|died|death|dead|kill\w*|war|wars|strike|strikes|attack\w*|invade\w*|missile\w*|nuclear|assassin\w*|shoot\w*|suicide|overdose|arrest\w*|prison|jail\w*|convict\w*|guilty|sentenced|indict\w*|charged|lawsuit|elect\w*|president\w*|senate|congress|parliament|minister|trump|putin|netanyahu|impeach\w*|pregnan\w*|divorce\w*|engaged|married|marry|baby|dating|affairs?|cheat\w*|scandal\w*|sex\w*|nude\w*|rehab|hospital\w*|cancer|illness|resign\w*|fired|epstein)\b/i;
+const DULL = /^exact score|any other score/i;
 
 const list = v => { try { return Array.isArray(v) ? v : JSON.parse(v || '[]'); } catch { return []; } };
 const time = v => v ? Date.parse(String(v).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) : NaN;
+const STOP = new Set('will the and for end who win than more less above below between least most have with from what this that'.split(' '));
+const words = q => new Set((q.toLowerCase().match(/[\p{L}]{3,}/gu) || []).filter(w => !STOP.has(w)));
+/** True when two questions share at least half of their main words. */
+export const similar = (a, b) => {
+  const x = words(a), y = words(b), both = [...x].filter(w => y.has(w)).length;
+  return both / (x.size + y.size - both || 1) >= 0.5;
+};
+const allowed = q => !BLOCKED_WORDS.test(q) && !DULL.test(q);
 const yesPrice = m => Number(list(m.outcomePrices)[0]);
 
 /** Betting stops at kick-off for games, otherwise at the market's end date. */
@@ -51,11 +60,11 @@ export function pick(events, category, now) {
       .map(m => ({ m, p: yesPrice(m), close: closeTime(m), volume: Number(m.volumeNum) || 0 }))
       .filter(({ m, p, close }) =>
         list(m.outcomes).join() === 'Yes,No' && m.active && !m.closed && m.acceptingOrders !== false
-        && p >= 0.1 && p <= 0.9 && close > now + 12 * HOUR && close < now + 120 * DAY
-        && /^.{12,110}\?$/.test(m.question || '') && !BLOCKED_WORDS.test(m.question))
+        && p >= 0.2 && p <= 0.8 && close > now + 12 * HOUR && close < now + 120 * DAY
+        && /^.{12,110}\?$/.test(m.question || '') && allowed(m.question))
       .sort((a, b) => b.volume - a.volume)[0];
     if (best) found.push({
-      id: String(best.m.id), q: best.m.question.trim(), c: category, close: new Date(best.close).toISOString(),
+      id: String(best.m.id), q: best.m.question.trim(), e: String(event.title || '').trim(), c: category, close: new Date(best.close).toISOString(),
       p: Math.round(best.p * 100), s: source(best.m), url: `https://polymarket.com/event/${event.slug}`, st: 'open',
     });
   }
@@ -84,6 +93,7 @@ async function main() {
   // Refresh what is already listed, so people who bet on it get the real result.
   const kept = [];
   for (const old of saved) {
+    if (!allowed(old.q)) continue;
     if (old.st === 'done') {
       if (now - Date.parse(old.doneAt) < 30 * DAY) kept.push(old);
       continue;
@@ -97,7 +107,7 @@ async function main() {
     kept.push(next);
   }
 
-  const seen = new Set(kept.map(m => m.id)), urls = new Set(kept.filter(m => m.st !== 'done').map(m => m.url));
+  const seen = new Set(kept.map(m => m.id)), live = kept.filter(m => m.st !== 'done');
   const fresh = [];
   for (const [category, tags] of Object.entries(CATEGORIES)) {
     let room = PER_CATEGORY - kept.filter(m => m.c === category && m.st === 'open').length;
@@ -106,8 +116,8 @@ async function main() {
       const events = await get(`/events?limit=100&active=true&closed=false&order=volume24hr&ascending=false&tag_slug=${tag}`);
       for (const m of pick(events || [], category, now)) {
         if (room <= 0) break;
-        if (seen.has(m.id) || urls.has(m.url)) continue;
-        seen.add(m.id); urls.add(m.url); fresh.push(m); room--;
+        if (seen.has(m.id) || live.some(o => o.url === m.url || (o.c === m.c && similar(o.q, m.q)))) continue;
+        seen.add(m.id); live.push(m); fresh.push(m); room--;
       }
     }
   }
