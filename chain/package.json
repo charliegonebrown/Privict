@@ -1,0 +1,7 @@
+{
+  "name": "privict-chain",
+  "private": true,
+  "type": "module",
+  "dependencies": { "starknet": "10.8.0" },
+  "devDependencies": { "playwright": "1.56.1" }
+}

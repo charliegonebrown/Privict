@@ -174,7 +174,8 @@ pub mod PrivictPitches {
         fn assert_exists(self: @ContractState, pitch_id: u64) {
             assert(pitch_id > 0 && pitch_id <= self.count.read(), 'NO_PITCH');
             assert(
-                self.pitches.entry(pitch_id).status.read() == PitchStatus::Voting, 'ALREADY_REVIEWED',
+                self.pitches.entry(pitch_id).status.read() == PitchStatus::Voting,
+                'ALREADY_REVIEWED',
             );
         }
 

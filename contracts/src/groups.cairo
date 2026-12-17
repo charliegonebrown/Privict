@@ -271,8 +271,9 @@ pub mod PrivictGroups {
             // Wait until nobody can dispute, and every winner has had time to open.
             let now = get_block_timestamp();
             let everyone_opened = group.opened == group.members;
-            if now < group.judged_at + DISPUTE_WINDOW
-                || (!everyone_opened && now < group.judged_at + OPEN_WINDOW) {
+            let can_dispute = now < group.judged_at + DISPUTE_WINDOW;
+            let can_open = !everyone_opened && now < group.judged_at + OPEN_WINDOW;
+            if can_dispute || can_open {
                 return 0;
             }
             let winners = if group.outcome {

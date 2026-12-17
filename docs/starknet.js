@@ -1,0 +1,180 @@
+// Small Starknet helpers shared by the app and the scripts. No dependencies.
+
+// starknet_keccak of each read function's name. Checked in chain/test.mjs.
+export const SELECTORS = {
+  balance_of: '0x35a73cd311a05d46deda634c5ee045db92f811b4e74bca4437fcb5302b7af33',
+  get_markets: '0x36b1bda145bdc1366b78f6ebfb1e112aeb951d634c9893bf5323accbf17652f',
+  get_positions: '0x11d36cbfd547c62e3fc6ba653912ac7c485719ac0cb2d6fd368921ecfa8ce59',
+  market_count: '0x34b53bfc209bd95471a64893a17d5f18812ef65e53cf785999990babfc31eb8',
+  get_pitches: '0x20ffc70076dc35683a59c32bb2c194e4b21cd84e96038a180cd6c7b63f667b2',
+  get_votes: '0x2d3b6c05bfaffaf4c2c46d2cbcb9061dd4aeeec09fc16da40ee1e40ba4dd555',
+  pitch_count: '0x23f59c6f3af23910116c23a56d1995e2678e033efe28fe209fd86e2ecd49274',
+  vote_target: '0x3b3e871ab76f36117aa3682b91409adda3bdcccc18eb542396ad13ac5d64313',
+  get_group: '0xfbea6f069341c78d39c04bb1914e4c9bdb1c356fc4f7c5191e767dc8c46d65',
+  get_member: '0x21b5b7cfe30232401156f5f7190c568ba381f6266e15b8a9d93ad1022895b08',
+  claimable: '0x1261a436e7327a572711c5f0f8d807b8482285b3805e342566a434fcb843956',
+  groups_of: '0x292f7d475ab6abfd8d155a1ceedfa1d82dd9e45faff86fa28bc03d99aa5550c',
+  group_count: '0xfc6b162bb6a9e6b01e97cba3998e0daf59763370b76723200c0d572275720b',
+};
+export const STRK = 10n ** 18n;
+export const DAY = 86400;
+const LOW = (1n << 128n) - 1n;
+
+export const hex = v => '0x' + BigInt(v).toString(16);
+export const same = (a, b) => { try { return BigInt(a) === BigInt(b); } catch { return false; } };
+export const u256 = v => [hex(BigInt(v) & LOW), hex(BigInt(v) >> 128n)];
+export const bool = v => (v ? '0x1' : '0x0');
+export const shortString = s => hex('0x' + ([...new TextEncoder().encode(s)].map(b => b.toString(16).padStart(2, '0')).join('') || '0'));
+
+/** Encodes text as a Cairo ByteArray. */
+export function text(s) {
+  const bytes = [...new TextEncoder().encode(s)], words = [];
+  const felt = part => (part.length ? hex('0x' + part.map(b => b.toString(16).padStart(2, '0')).join('')) : '0x0');
+  const full = Math.floor(bytes.length / 31);
+  for (let i = 0; i < full; i++) words.push(felt(bytes.slice(i * 31, i * 31 + 31)));
+  const rest = bytes.slice(full * 31);
+  return [hex(full), ...words, felt(rest), hex(rest.length)];
+}
+
+const bytesOf = (value, length) => {
+  const h = BigInt(value).toString(16).padStart(length * 2, '0');
+  return Array.from({ length }, (_, i) => parseInt(h.slice(i * 2, i * 2 + 2), 16));
+};
+
+class Reader {
+  constructor(felts) { this.felts = felts; this.at = 0; }
+  felt() { return BigInt(this.felts[this.at++]); }
+  num() { return Number(this.felt()); }
+  bool() { return this.felt() === 1n; }
+  addr() { return hex(this.felt()); }
+  u256() { const low = this.felt(); return low + (this.felt() << 128n); }
+  text() {
+    const bytes = [];
+    for (let n = this.num(); n > 0; n--) bytes.push(...bytesOf(this.felt(), 31));
+    const word = this.felt(), length = this.num();
+    if (length) bytes.push(...bytesOf(word, length));
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+  short() { const v = this.felt().toString(16); return new TextDecoder().decode(new Uint8Array(bytesOf('0x' + v, Math.ceil(v.length / 2)))); }
+  list(read) { return Array.from({ length: this.num() }, () => read(this)); }
+}
+
+const MARKET_STATUS = ['open', 'proposed', 'disputed', 'settled', 'cancelled'];
+export const decode = {
+  market: r => ({
+    close: r.num(), resolveBy: r.num(), stageAt: r.num(), yes: r.u256(), no: r.u256(), status: MARKET_STATUS[r.num()],
+    outcome: r.bool(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
+  }),
+  position: r => ({ yes: r.u256(), no: r.u256(), claimable: r.u256(), claimed: r.bool() }),
+  pitch: r => ({
+    author: r.addr(), q: r.text(), s: r.text(), c: r.short(), close: r.num(), voteBy: r.num(), votes: r.num(),
+    status: ['voting', 'approved', 'rejected'][r.num()], marketId: r.num(),
+  }),
+  group: r => ({
+    name: r.text(), q: r.text(), creator: r.addr(), judge: r.addr(), stake: r.u256(), close: r.num(), judgeBy: r.num(), judgedAt: r.num(),
+    members: r.num(), disputes: r.num(), opened: r.num(), openedYes: r.num(), status: ['open', 'judged', 'refunded'][r.num()], outcome: r.bool(),
+  }),
+  member: r => ({ joined: r.bool(), opened: r.bool(), pick: r.bool(), disputed: r.bool(), claimed: r.bool(), sealed: r.u256() }),
+};
+
+/** Reads from Starknet, moving to the next node if one fails. */
+export class Chain {
+  constructor(config) { this.config = config; this.node = 0; }
+  async rpc(method, params) {
+    let last;
+    for (let i = 0; i < this.config.rpc.length; i++) {
+      const node = (this.node + i) % this.config.rpc.length;
+      let body;
+      try {
+        const res = await fetch(this.config.rpc[node], {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20000),
+        });
+        if (!res.ok) throw new Error('Node answered ' + res.status);
+        body = await res.json();
+      } catch (error) { last = error; continue; }
+      this.node = node;
+      if (body.error) throw Object.assign(new Error(body.error.message + ' ' + JSON.stringify(body.error.data ?? '')), { code: body.error.code });
+      return body.result;
+    }
+    throw last;
+  }
+  async call(address, name, calldata = []) {
+    return new Reader(await this.rpc('starknet_call', {
+      request: { contract_address: address, entry_point_selector: SELECTORS[name], calldata: calldata.map(hex) }, block_id: 'latest',
+    }));
+  }
+  async now() { return (await this.rpc('starknet_getBlockWithTxHashes', { block_id: 'latest' })).timestamp; }
+  async balance(account) { return (await this.call(this.config.token, 'balance_of', [account])).u256(); }
+  async pages(address, name, count, read, before = []) {
+    const size = 25, starts = Array.from({ length: Math.ceil(count / size) }, (_, i) => 1 + i * size);
+    const parts = await Promise.all(starts.map(async first => (await this.call(address, name, [...before, first, size])).list(read)));
+    return parts.flat();
+  }
+  async markets() {
+    const count = (await this.call(this.config.market, 'market_count')).num();
+    return (await this.pages(this.config.market, 'get_markets', count, decode.market)).map((m, i) => ({ id: i + 1, ...m }));
+  }
+  positions(account, count) { return this.pages(this.config.market, 'get_positions', count, decode.position, [account]); }
+  async pitches() {
+    const count = (await this.call(this.config.pitches, 'pitch_count')).num();
+    return (await this.pages(this.config.pitches, 'get_pitches', count, decode.pitch)).map((p, i) => ({ id: i + 1, ...p }));
+  }
+  votes(account, count) { return this.pages(this.config.pitches, 'get_votes', count, r => r.bool(), [account]); }
+  async voteTarget() { return (await this.call(this.config.pitches, 'vote_target')).num(); }
+  async group(id, account = 0) {
+    const g = this.config.groups;
+    const [group, member, claimable] = await Promise.all([
+      this.call(g, 'get_group', [id]), this.call(g, 'get_member', [id, account]), this.call(g, 'claimable', [id, account])]);
+    return { id, ...decode.group(group), me: decode.member(member), claimable: claimable.u256() };
+  }
+  async groupsOf(account) {
+    const ids = (await this.call(this.config.groups, 'groups_of', [account])).list(r => r.num());
+    return Promise.all([...new Set(ids)].reverse().slice(0, 30).map(id => this.group(id, account)));
+  }
+  async groupCount() { return (await this.call(this.config.groups, 'group_count')).num(); }
+  /** Waits until a transaction is in a block. Throws if it failed. */
+  async wait(hash, tries = 90) {
+    for (let i = 0; i < tries; i++) {
+      await new Promise(r => setTimeout(r, i < 5 ? 1000 : 2500));
+      let receipt;
+      try { receipt = await this.rpc('starknet_getTransactionReceipt', { transaction_hash: hash }); } catch { continue; }
+      if (receipt.execution_status === 'REVERTED') throw new Error(receipt.revert_reason || 'The transaction failed.');
+      if (receipt.finality_status !== 'PRE_CONFIRMED') return receipt;
+    }
+    throw new Error('Still waiting for Starknet. Check your wallet in a minute.');
+  }
+}
+
+const call = (contract_address, entry_point, calldata = []) => ({ contract_address, entry_point, calldata: calldata.map(hex) });
+/** Every transaction the app and the scripts send. */
+export const tx = {
+  bet: (c, id, yes, amount) => [call(c.token, 'approve', [c.market, ...u256(amount)]), call(c.market, 'bet', [id, bool(yes), ...u256(amount)])],
+  dispute: (c, id, bond) => [call(c.token, 'approve', [c.market, ...u256(bond)]), call(c.market, 'dispute', [id])],
+  claim: (c, id) => [call(c.market, 'claim', [id])],
+  market: (c, name, args) => call(c.market, name, args),
+  createMarket: (c, q, s, close, resolveBy) => call(c.market, 'create_market', [...text(q), ...text(s), close, resolveBy]),
+  pitch: (c, q, s, category, close) => [call(c.pitches, 'pitch', [...text(q), ...text(s), shortString(category), close])],
+  vote: (c, id, on) => [call(c.pitches, on ? 'vote' : 'unvote', [id])],
+  review: (c, id, marketId) => call(c.pitches, marketId ? 'approve' : 'reject', marketId ? [id, marketId] : [id]),
+  createGroup: (c, g) => [call(c.token, 'approve', [c.groups, ...u256(g.stake)]),
+    call(c.groups, 'create', [...text(g.name), ...text(g.q), g.judge, ...u256(g.stake), g.close, g.judgeBy, ...u256(g.sealed)])],
+  joinGroup: (c, id, stake, sealed) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, ...u256(sealed)])],
+  group: (c, name, args) => [call(c.groups, name, args)],
+  transfer: (c, to, amount) => call(c.token, 'transfer', [to, ...u256(amount)]),
+};
+
+/** Hides a group pick: SHA-256 of salt, account and pick. Same as `seal` in groups.cairo. */
+export async function seal(account, pick, salt) {
+  const data = new Uint8Array([...bytesOf(salt, 32), ...bytesOf(account, 32), 0, 0, 0, pick ? 1 : 0]);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return BigInt('0x' + [...hash].map(b => b.toString(16).padStart(2, '0')).join(''));
+}
+export const newSalt = () => BigInt('0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''));
+
+/** What a winning stake gets back from a shared pool after the 2% fee. */
+export function payout(market, yes, amount) {
+  const pot = market.yes + market.no + amount, side = (yes ? market.yes : market.no) + amount;
+  if (side === pot) return amount;
+  return (amount * (pot - (pot * 200n) / 10000n)) / side;
+}

@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Privict points demo</title>
-<meta name="claude:search" content="A working points prototype of a privacy prediction market app. A person bets YES or NO on public markets, starts sealed group bets with a judge, votes on pitched markets and sees payouts. Deep green and butter sportsbook style: a three-column dashboard on laptops, swipeable cards and bottom tabs on phones. Also: betting app prototype, parimutuel pool, friend bets.">
+<title>Privict</title>
+<meta name="claude:search" content="Privict, a prediction market app on the Starknet Sepolia test network. A person connects a Starknet wallet, bets YES or NO on sport, crypto, politics and other markets, starts sealed group bets with a judge, and votes on pitched markets. Deep green and butter design with a three-column dashboard on laptops and bottom tabs on phones.">
+<meta name="description" content="Bet on real events, challenge your friends, and pitch the next market. On Starknet.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23013e37'/%3E%3Cpath d='M16 4c4.500 6 9 9.400 9 15.200a9 9 0 0 1-18 0C7 13.400 11.500 10 16 4z' fill='%23ffefb3'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#013e37">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Molle:ital@1&family=Poppins:wght@400;600;700&display=swap">
 <style>
@@ -21,14 +23,14 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 header{position:sticky;top:0;background:var(--bg);z-index:6}header>div,.shell{max-width:1360px;margin:auto;padding-inline:16px}
 header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
 .logo{display:flex;gap:9px;align-items:center;font:italic 400 28px/1 Molle,'Brush Script MT',cursive;color:var(--lime)}.logo svg{width:30px}
-#bal{border-color:var(--line);background:none}
+.logo{margin-right:auto}#net{font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-right:auto;color:var(--dim)}.logo:has(+#net:not([hidden])){margin-right:0}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:7;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
 nav button{background:none;display:grid;justify-items:center;gap:2px;padding:4px;font-size:13px;color:var(--dim);border-radius:12px}nav [aria-current=page]{color:var(--lime)}
 .shell{display:grid;gap:16px;padding-block:4px 100px}
 @media(min-width:1000px){header{border-bottom:1px solid var(--line)}nav{position:static;border:0;display:flex;gap:6px;padding:0;background:none}nav button{display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 16px}nav [aria-current=page]{background:var(--up)}
 .shell{grid-template-columns:270px minmax(0,1fr) 320px;padding-block:22px 40px;align-items:start;gap:18px}.side{position:sticky;top:92px}}
 </style>
-<header><div><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c5 7 11 11 11 18a11 11 0 0 1-22 0C5 13 11 9 16 2z" fill="#ffefb3"/><path d="M10 19c3 3.4 9 3.4 12 0" stroke="#013e37" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M12 22.2l-1 2M16 23v2.2M20 22.2l1 2" stroke="#013e37" stroke-width="2" stroke-linecap="round"/></svg>Privict</span><nav id="nav" aria-label="Main"></nav><button id="bal" data-a="hide"></button></div></header>
+<header><div><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c5 7 11 11 11 18a11 11 0 0 1-22 0C5 13 11 9 16 2z" fill="#ffefb3"/><path d="M10 19c3 3.4 9 3.4 12 0" stroke="#013e37" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M12 22.2l-1 2M16 23v2.2M20 22.2l1 2" stroke="#013e37" stroke-width="2" stroke-linecap="round"/></svg>Privict</span><span id="net" hidden>Testnet</span><nav id="nav" aria-label="Main"></nav><button id="wal" data-a="wallet"></button></div></header>
 <style>
 #cats{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}#cats button{flex:none;background:none;border-radius:0;padding:4px 0;font-size:17px;color:#a9bd9d}#cats svg{display:none}#cats [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
 #feat{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
@@ -42,7 +44,7 @@ input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radi
 .list{display:grid;gap:12px;margin-top:14px}@media(min-width:660px) and (max-width:999px){.list{grid-template-columns:1fr 1fr}}
 .qh{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:start}
 .bar{height:6px;border-radius:6px;background:var(--red);overflow:hidden}.bar i{display:block;height:100%;background:var(--lime)}.bar.v{background:var(--up)}
-.demo{border:1px dashed #5d9184;border-radius:16px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.seats{display:flex;flex-wrap:wrap;gap:7px}.seats svg{width:40px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.note{background:var(--up);border-radius:14px;padding:10px 12px;font-size:14px}a{color:inherit}textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:14px;background:var(--up);color:inherit;padding:10px 14px;font:inherit;font-size:16px}.wait{opacity:.7}.empty{border:1px dashed var(--line);border-radius:20px;padding:24px;text-align:center;display:grid;gap:10px;justify-items:center;grid-column:1/-1}.seats{display:flex;flex-wrap:wrap;gap:7px}.seats svg{width:40px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:12px}.stats b{display:block;font-size:20px}.big{font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.03em}
 .pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pills button{padding:8px 4px}.pills [aria-pressed=true]{background:var(--ink);color:var(--k)}
 .mini{display:grid;gap:8px}.mini div{background:var(--up);border-radius:14px;padding:10px 12px}
@@ -55,126 +57,15 @@ footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line)}
 <aside class="side" id="left"></aside>
 <main>
 <section id="v-markets"><h1 class="web" id="mt" style="font-size:28px">Markets</h1><div id="cats" role="group" aria-label="Category"></div>
-<div class="ph"><div id="feat" tabindex="0" role="region" aria-label="Biggest pools"></div><div id="dots"></div><h2>Play your way</h2><div class="hubs"><button data-a="tab" data-id="groups" style="--g:#1b7263"><span class="ic" id="hg" style="--c:#ffefb3"></span><b>Group bets</b><span class="sm dim">Friends only, sealed picks</span></button><button data-a="tab" data-id="pitch" style="--g:#1b7263"><span class="ic" id="hp" style="--c:#ff9c87"></span><b>Pitch a bet</b><span class="sm dim">10 votes to reach review</span></button></div><h2 style="margin-bottom:12px">All markets</h2></div>
+<div class="ph"><div id="feat" tabindex="0" role="region" aria-label="Biggest pools"></div><div id="dots"></div><h2>Play your way</h2><div class="hubs"><button data-a="tab" data-id="groups" style="--g:#1b7263"><span class="ic" id="hg" style="--c:#ffefb3"></span><b>Group bets</b><span class="sm dim">Friends only, sealed picks</span></button><button data-a="tab" data-id="pitch" style="--g:#1b7263"><span class="ic" id="hp" style="--c:#ff9c87"></span><b>Pitch a bet</b><span class="sm dim">Win votes, go live</span></button></div><h2 style="margin-bottom:12px">All markets</h2></div>
 <input id="q" type="search" placeholder="Search markets" aria-label="Search markets"><div id="days" role="group" aria-label="Closing day"></div><div class="list" id="markets"></div></section>
-<section id="v-pitch" hidden><div class="row sp"><h1 style="font-size:28px">Pitch a bet</h1><button class="main" data-a="newpitch">Pitch yours</button></div><p class="dim">At 10 votes, a pitch goes to review and can become a public market.</p><div class="list" id="pitches"></div></section>
-<section id="v-groups" hidden><div class="row sp"><h1 style="font-size:28px">Group bets</h1><button class="main" data-a="newgroup">Start one</button></div><p class="dim">Same stake for everyone. Picks stay sealed, and a judge who isn't betting enters the result.</p><div class="list" id="groups"></div></section>
-<section id="v-bets" hidden><h1 style="font-size:28px">My bets</h1><p class="dim">Live questions settle from the real result. You can settle the others yourself.</p><div class="list" id="bets"></div></section>
-<footer class="sm dim row sp"><span style="flex:1 1 240px">Points demo. <span id="feedat">Markets are samples.</span> Pools, votes and friends are samples, and nothing is on a blockchain yet. Built by Charliebrown.</span><button data-a="reset">Reset demo</button></footer>
+<section id="v-pitch" hidden><div class="row sp"><h1 style="font-size:28px">Pitch a bet</h1><button class="main" data-a="newpitch">Pitch yours</button></div><p class="dim" id="pitchinfo">Pitches with enough votes are reviewed, then become public markets.</p><div class="list" id="pitches"></div></section>
+<section id="v-groups" hidden><div class="row sp"><h1 style="font-size:28px">Group bets</h1><button class="main" data-a="newgroup">Start one</button></div><p class="dim">Same stake for everyone. Picks stay sealed until betting closes, and a judge who isn't betting enters the result.</p><div class="list" id="groups"></div></section>
+<section id="v-bets" hidden><h1 style="font-size:28px">My bets</h1><p class="dim">Winnings are ready 24 hours after a result is posted, unless someone disputes it.</p><div class="list" id="bets"></div></section>
+<footer class="sm dim"><p id="foot">Question ideas, guide odds and results come from Polymarket. Privict is not affiliated with Polymarket.</p><p id="foot2" style="margin-top:6px"></p></footer>
 </main>
 <aside class="side web" id="right"></aside>
 </div>
 <dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status"></div>
-<script>
-{
-const $=i=>document.getElementById(i),K='hushpool1',DAY=864e5,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),f=n=>Math.round(n).toLocaleString('en'),GOAL=10,FEE=.02,wide=matchMedia('(min-width:1000px)');
-const CATS=['Sport','Crypto','Politics','World','Entertainment','Tech','Crime','Gossip'],TABS={markets:'Markets',pitch:'Pitch',groups:'Groups',bets:'My bets'};
-const P={All:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',Sport:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M16 11l4.6-1.5M14.5 15.5l2.7 4M9.500 15.500l-2.700 4M8 11L3.400 9.500',Crypto:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7l4 5-4 5-4-5z',Entertainment:'M4 10h16v10H4zM4 10l-.6-3.600L18.700 4l.6 3.500zM9 6l2.500 3.500M14 5l2.500 3.500',World:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',Politics:'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18',Crime:'M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',Gossip:'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5',Tech:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',markets:'M5 19V11M12 19V5M19 19v-6',pitch:'M4 10v4l11 5V5zM15 9a3 3 0 0 1 0 6M7 15.500V20h3v-3',groups:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14a6.500 6.500 0 0 1 3.500 6',bets:'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12'};
-const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`,COL={Sport:['#ffefb3','#1b7263'],Crypto:['#ffefb3','#1b7263'],Entertainment:['#ffefb3','#1b7263'],Tech:['#ffefb3','#1b7263'],World:['#ffefb3','#1b7263'],Politics:['#ffefb3','#1b7263'],Crime:['#ffefb3','#1b7263'],Gossip:['#ffefb3','#1b7263']},tile=c=>`<span class="ic" style="--c:${COL[c][0]}">${ic(c)}</span>`;
-const fresh=()=>({bal:10000,hide:false,n:100,bets:[],
-m:[['Will Bitcoin close next week higher than it opens?','Crypto',1,62000,41000,'Price feed'],['Will an English club win this season\'s Champions League?','Sport',12,48000,55000,'UEFA result'],['Will the next Formula 1 race be won from pole?','Sport',2,30500,27000,'FIA classification'],['Will ETH beat BTC next week?','Crypto',3,21000,34500,'Price feed'],['Will the next Super Bowl go to overtime?','Sport',20,6500,52000,'NFL result'],['Will STRK end next month above its opening price?','Crypto',4,18000,22500,'Price feed'],['Will the Best Picture winner also win Best Director?','Entertainment',25,26000,19000,'Academy winners list'],['Will SOL beat ETH next week?','Crypto',3,24000,23000,'Price feed'],['Will Starship fly again within 30 days?','Tech',5,15500,28000,'SpaceX announcement'],['Will the next NBA champion be a first-time winner?','Sport',30,9000,37000,'NBA result']].map((a,i)=>({id:i+1,q:a[0],c:a[1],t:Date.now()+a[2]*DAY,y:a[3],n:a[4],s:a[5]})),
-p:[{id:21,q:'Will a new film pass $1 billion at the box office this quarter?',c:'Entertainment',d:14,s:'Box Office Mojo',v:9,by:'@mika'},{id:22,q:'Will the next El Clásico end in a draw?',c:'Sport',d:10,s:'LaLiga result',v:6,by:'@rafa'},{id:23,q:'Will Bitcoin fees average under $1 next week?',c:'Crypto',d:7,s:'mempool.space',v:3,by:'@sol_ana'}],
-g:[{id:31,name:'Film night crew',q:'Will the Best Picture winner also win Best Director?',stake:500,judge:'Dami',me:'yes',seats:4,st:'open'}]});
-const fix=s=>{for(const m of s.m){if(m.pm)continue;m.t??=Date.now()+(m.d||7)*DAY;while(!m.res&&m.t<Date.now())m.t+=7*DAY}return s};
-let S;try{S=JSON.parse(localStorage.getItem(K))}catch{}S=fix(S?.m?S:fresh());
-let tab='markets',cat='All',day=null,slip=null,tt;
-const ENV='<svg viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect width="46" height="34" rx="5" fill="#ffefb3"/><path d="M0 4l23 17L46 4v25a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5z" fill="#e6cf7f"/><path d="M1 3l22 17L45 3" fill="#fff9e0"/><circle cx="23" cy="20" r="6" fill="#013e37"/></svg>';
-const shut_=m=>m.res||m.lock||m.t<=Date.now();
-const pct=m=>m.y+m.n?Math.round(m.y/(m.y+m.n)*100):null,mk=i=>S.m.find(m=>m.id==i);
-const pay=(m,side,st,add)=>{const y=m.y+(add&&side=='yes'?st:0),n=m.n+(add&&side=='no'?st:0);return y&&n?st/(side=='yes'?y:n)*(y+n)*(1-FEE):st};
-const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()},when=t=>new Date(t).toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'});
-const toast=t=>{$('toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',3200)};
-const btn=(a,id,s,t,on)=>`<button class="${s=='yes'?'y':'n'}${on?' on':''}" data-a="${a}" data-id="${id}" data-s="${s}">${t||s.toUpperCase()}</button>`,sides=(a,id)=>btn(a,id,'yes')+btn(a,id,'no');
-const card=m=>{const p=pct(m);return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${m.by?'Pitched by '+esc(m.by)+' · ':''}Closes ${when(m.t)}</p><h3>${esc(m.q)}</h3>${m.e?`<p class="sm dim">${esc(m.e)}</p>`:''}</div></div>${m.res?`<p><b>${m.res=='void'?'Called off. Stakes refunded.':'Settled '+m.res.toUpperCase()}</b></p>`:shut_(m)?`<div class="bar"><i style="width:${p}%"></i></div><p><b>Betting closed.</b> Waiting for the result.</p>`:`${p==null?'':`<div class="bar"><i style="width:${p}%"></i></div>`}<div class="two">${btn('bet',m.id,'yes',p==null?'YES':`YES ${p}%`,slip&&wide.matches&&slip.id==m.id&&slip.s=='yes')}${btn('bet',m.id,'no',p==null?'NO':`NO ${100-p}%`,slip&&wide.matches&&slip.id==m.id&&slip.s=='no')}</div><div class="row sp"><span class="sm dim">${p==null?'No bets yet. Be the first.':f(m.y+m.n)+' points in pool'}</span><button data-a="friends" data-id="${m.id}" class="sm">Bet with friends</button></div>`}</article>`};
-function list(){
- const q=$('q').value.toLowerCase(),inC=m=>cat=='All'||m.c==cat;
- $('cats').innerHTML=['All',...CATS].map(c=>`<button data-a="cat" data-id="${c}" aria-pressed="${c==cat}">${ic(c)}${c}</button>`).join('');
- $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);const k=dkey(d);return `<button data-a="day" data-id="${k}" aria-pressed="${k==day}" aria-label="Closing ${when(d)}"><span>${d.toLocaleDateString('en',{weekday:'short'})}</span>${d.getDate()}<i class="${S.m.some(m=>!shut_(m)&&inC(m)&&dkey(m.t)==k)?'h':''}"></i></button>`}).join('');
- $('markets').innerHTML=S.m.filter(m=>inC(m)&&(!day||dkey(m.t)==day)&&m.q.toLowerCase().includes(q)).sort((a,b)=>!!shut_(a)-!!shut_(b)).map(card).join('')||'<p class="dim">No market matches. Clear the search or day, or pitch it.</p>';
-}
-function slipHTML(){
- const m=mk(slip.id),s=slip.s,p=pct(m);
- return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches?'':'<button type="button" data-a="shut">Close</button>'}</div><div class="qh">${tile(m.c)}<div><h3>${esc(m.q)}</h3>${m.e?`<p class="sm dim">${esc(m.e)}</p>`:''}<p class="sm dim">Decided by: ${esc(m.s)}</p></div></div><div class="two">${['yes','no'].map(x=>btn('side',m.id,x,x.toUpperCase()+(p==null?'':' '+(x=='yes'?p:100-p)+'%'),x==s).replace('<button','<button type="button"')).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake in points</p><div class="pills">${[500,1000,5000].map(x=>`<button type="button" data-a="stake" data-id="${x}" aria-pressed="${x==slip.st}">${f(x)}</button>`).join('')}</div></div><div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay" style="color:var(--lime)">${f(pay(m,s,slip.st,true))}</span></div><p class="sm dim">Includes your stake, after a 2% fee. It moves until betting closes.</p><p class="err" id="err" role="alert"></p><button class="main full">Bet ${f(slip.st)} on ${s.toUpperCase()}</button></form>`}
-function draw(){
- try{localStorage.setItem(K,JSON.stringify(S))}catch{}
- $('bal').textContent=S.hide?'•••• pts':f(S.bal)+' pts';$('bal').setAttribute('aria-label',S.hide?'Show balance':`Balance ${f(S.bal)} points. Hide it`);
- $('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-a="tab" data-id="${k}" ${k==tab?'aria-current="page"':''}>${ic(k)}${v}</button>`).join('');
- for(const k in TABS)$('v-'+k).hidden=k!=tab;
- const W=wide.matches;$('mt').hidden=!W;$('right').hidden=!W;$('left').hidden=!W&&tab!='bets';
- const won=S.bets.filter(b=>b.out?.startsWith('Won')).length+S.g.filter(g=>g.out?.endsWith('You won.')).length,lost=S.bets.filter(b=>b.out?.startsWith('Lost')).length+S.g.filter(g=>g.out?.endsWith('You lost.')).length,op=S.bets.filter(b=>!b.out),og=S.g.filter(g=>g.st!='done');
- $('left').innerHTML=`<div class="card" style="background:linear-gradient(160deg,#1b7263,var(--card) 60%)"><p class="dim">Balance</p><p class="big">${S.hide?'••••':f(S.bal)}</p><div class="stats sm">${[['Open',op.length+og.length],['Won',won],['Lost',lost]].map(x=>`<span class="dim">${x[0]}<b style="color:var(--ink)">${S.hide?'•':x[1]}</b></span>`).join('')}</div></div>${W?`<div class="card" style="margin-top:14px"><h3>Open bets</h3><div class="mini sm">${[...op.map(b=>[mk(b.m).q,b.st,b.s]),...og.map(g=>[g.q,g.stake,g.me,g.name])].slice(-4).map(x=>`<div><b>${esc(x[0])}</b><br><span class="dim">${x[3]?esc(x[3])+' · ':''}${S.hide?'Hidden':f(x[1])+' on '+x[2].toUpperCase()}</span></div>`).join('')||'<p class="dim">Pick a side on any market to place one.</p>'}</div></div>`:''}`;
- if(!slip||!mk(slip.id)||shut_(mk(slip.id))){const m=S.m.find(m=>!shut_(m));slip=m?{id:m.id,s:'yes',st:1000}:null}
- $('right').innerHTML=W?`<div class="card" style="background:radial-gradient(120% 60% at 100% 0,#1b7263,var(--card) 60%)">${slip?slipHTML():'<p>Every market is settled.</p>'}</div><button class="full" style="margin-top:14px" data-a="newgroup">Start a group bet</button>`:'';
- const top=S.m.filter(m=>!shut_(m)&&m.y+m.n&&(cat=='All'||m.c==cat)).sort((a,b)=>b.y+b.n-a.y-a.n).slice(0,5),x=$('feat').scrollLeft;
- $('feat').innerHTML=top.map(m=>{const p=pct(m),r=(s,v)=>`<div class="side-row"><div>${s.toUpperCase()}<i class="${s=='no'?'r':''}" style="width:${v}%"></i></div>${btn('bet',m.id,s,v+'%')}</div>`;return `<article class="card" style="--g:${COL[m.c][1]}"><div class="row">${tile(m.c)}<div><b>${m.c}</b><p class="sm dim">Closes ${when(m.t)}</p></div></div><h2>${esc(m.q)}</h2><div class="st" style="gap:8px">${r('yes',p)}${r('no',100-p)}</div><p class="sm dim">${f(m.y+m.n)} points in pool</p></article>`}).join('');$('feat').scrollLeft=x;
- $('dots').innerHTML=top.map((m,i)=>`<button data-a="slide" data-id="${i}" aria-label="Card ${i+1} of ${top.length}"></button>`).join('');dots();
- list();
- $('pitches').innerHTML=S.p.map(p=>{const ok=p.v>=GOAL;return `<article class="card"><div class="qh">${tile(p.c)}<div><p class="sm dim">${esc(p.by)} · ${ok?'In review':'Voting open'}</p><h3>${esc(p.q)}</h3></div></div><p class="sm dim">Decided by: ${esc(p.s)}</p><div><div class="bar v"><i style="width:${Math.min(100,p.v/GOAL*100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.v} of ${GOAL} votes</b></p></div>${ok?`<div class="demo"><span class="sm full dim">Demo: act as the reviewer</span><button class="main" data-a="approve" data-id="${p.id}">Approve</button><button data-a="reject" data-id="${p.id}">Reject</button></div>`:`<div class="two"><button class="${p.me?'':'main'}" data-a="vote" data-id="${p.id}">${p.me?'Remove vote':'Vote'}</button><button data-a="pgroup" data-id="${p.id}">Run as group</button></div>${p.mine?`<div class="demo"><span class="sm dim">Demo</span><button data-a="addvote" data-id="${p.id}">Add a sample vote</button></div>`:''}`}</article>`}).join('')||'<p class="dim">No pitches open. Pitch the next market.</p>';
- $('groups').innerHTML=S.g.map(g=>{let b='';
-  if(g.st=='open')b=`<div class="demo"><span class="sm full dim">Demo controls</span><button data-a="join" data-id="${g.id}">Add a friend</button><button class="main" data-a="close" data-id="${g.id}" ${g.seats<2?'disabled':''}>Close betting</button></div>`;
-  if(g.st=='closed')b=`<p><b>${g.y} picked YES, ${g.seats-g.y} picked NO.</b> Nobody sees who picked what.</p><div class="demo"><span class="sm full dim">Demo: ${esc(g.judge)} enters the result</span>${sides('judge',g.id)}</div>`;
-  if(g.st=='window')b=`<p><b>${esc(g.judge)} says ${g.res.toUpperCase()}.</b> The group has 24 hours to dispute it.</p><div class="demo"><span class="sm full dim">Demo controls</span><button class="main" data-a="final" data-id="${g.id}">Pay out</button><button data-a="dispute" data-id="${g.id}">Dispute and refund</button></div>`;
-  if(g.st=='done')b=`<p><b>${esc(g.out)}</b></p>`;
-  return `<article class="card"><div class="row sp sm dim"><span>${esc(g.name)}</span><span>Judge: ${esc(g.judge)}</span></div><h3>${esc(g.q)}</h3><div class="seats">${ENV.repeat(g.seats)}</div><p class="sm"><b>${f(g.seats*g.stake)} points in the pot</b>, ${f(g.stake)} each. Your pick: <b>${S.hide?'hidden':g.me.toUpperCase()}</b></p>${b}</article>`}).join('')||'<p class="dim">No group bets yet. Start one with a friend.</p>';
- $('bets').innerHTML=[...S.bets].reverse().map(b=>{const m=mk(b.m);return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${S.hide?'Stake and side hidden':`${f(b.st)} points on <b style="color:var(--${b.s=='yes'?'lime':'red'})">${b.s.toUpperCase()}</b>`}</p><h3>${esc(m.q)}</h3></div></div>${b.out?`<p><b>${S.hide?'Settled':esc(b.out)}</b></p>`:`${S.hide?'':`<p class="sm dim">Pays about ${f(pay(m,b.s,b.st))} if the pool stays the same.</p>`}${m.pm?`<p class="sm"><b>Settles by itself</b> when the real result is in. Betting closes ${when(m.t)}.</p>`:`<div class="demo"><span class="sm full dim">Demo: settle as</span>${sides('settle',m.id)}</div>`}`}</article>`}).join('')||'<p class="dim">No bets yet. Pick a side on any market.</p>';
-}
-function dots(){const el=$('feat'),w=el.firstElementChild?.offsetWidth+12||1,end=el.scrollLeft+el.clientWidth>=el.scrollWidth-4,n=end&&el.scrollLeft>0?el.children.length-1:Math.round(el.scrollLeft/w);[...$('dots').children].forEach((b,i)=>b.setAttribute('aria-current',i==n))}
-const open=h=>{$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()},shut=()=>$('dlg').close(),reslip=()=>{if(wide.matches)draw();else $('dlg').innerHTML=slipHTML()};
-const stakes=(id,v)=>`<label>Stake<select id="${id}">${[500,1000,5000].map(x=>`<option value="${x}" ${x==v?'selected':''}>${f(x)} points</option>`).join('')}</select></label>`;
-const pick=()=>`<label>Your pick<select id="g-me"><option value="yes">YES</option><option value="no">NO</option></select></label>`;
-function groupSheet(q=''){open(`<form data-f="group"><h2>Start a group bet</h2><label>Question<input id="g-q" maxlength="140" required value="${esc(q)}" placeholder="Will…?"></label><label>Group name<input id="g-name" maxlength="40" required placeholder="Sunday crew"></label>${stakes('g-st',500)}${pick()}<label>Judge (not betting)<input id="g-j" maxlength="30" required placeholder="Someone you all trust"></label><p class="err" id="err"></p><div class="two"><button type="button" data-a="shut">Cancel</button><button class="main">Seal my pick</button></div></form>`)}
-function pitchSheet(){open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="140" required placeholder="Will…?"></label><label>Category<select id="p-c">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Closes in (days)<input id="p-d" type="number" min="1" max="90" value="7" required></label><label>What decides the result?<input id="p-s" maxlength="80" required placeholder="Official source or price feed"></label><p class="err" id="err"></p><div class="two"><button type="button" data-a="shut">Cancel</button><button class="main">Submit pitch</button></div></form>`)}
-const words=s=>new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]),dupe=q=>{const a=words(q);return[...S.m,...S.p].find(x=>{const b=words(x.q),k=[...a].filter(w=>b.has(w)).length;return k/Math.max(a.size,b.size,1)>=.75})};
-const go=t=>{tab=TABS[t]?t:'markets';draw();scrollTo(0,0)};
-const A={
- tab:i=>{location.hash=i;go(i)},cat(i){cat=i;day=null;$('feat').scrollLeft=0;draw()},hide(){S.hide=!S.hide;draw()},shut,
- reset(){open('<div class="st"><h2>Reset the demo?</h2><p>This clears your bets, groups and pitches on this device.</p><div class="two"><button data-a="shut">Keep</button><button class="main" data-a="wipe">Reset</button></div></div>')},
- wipe(){S=fresh();slip=null;shut();draw();load()},
- bet(i,s){slip={id:i,s,st:slip?.st||1000};wide.matches?draw():open(slipHTML())},side(i,s){slip.s=s;reslip()},stake(i){slip.st=+i;reslip()},day(i){day=day==i?null:i;list()},slide(i){const el=$('feat');el.scrollTo({left:el.children[i].offsetLeft-el.children[0].offsetLeft,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},friends:i=>groupSheet(S.m.find(m=>m.id==i).q),newgroup:()=>groupSheet(),newpitch:pitchSheet,
- pgroup:i=>groupSheet(S.p.find(p=>p.id==i).q),
- vote(i){const p=S.p.find(p=>p.id==i);p.me=!p.me;p.v+=p.me?1:-1;draw();if(p.v>=GOAL)toast('Target reached. Now in review.')},
- addvote(i){S.p.find(p=>p.id==i).v++;draw()},
- approve(i){const p=S.p.find(p=>p.id==i);S.p=S.p.filter(x=>x!=p);S.m.unshift({id:++S.n,q:p.q,c:p.c,t:Date.now()+p.d*DAY,s:p.s,by:p.by,y:0,n:0});cat='All';day=null;$('q').value='';A.tab('markets');toast('The pitch is now a live market')},
- reject(i){S.p=S.p.filter(p=>p.id!=i);draw();toast('Pitch rejected')},
- join(i){const g=S.g.find(g=>g.id==i);if(g.seats<20)g.seats++;draw()},
- close(i){const g=S.g.find(g=>g.id==i);let y=g.me=='yes'?1:0;for(let k=1;k<g.seats;k++)y+=Math.random()<.5;g.y=y;g.st='closed';draw()},
- judge(i,s){const g=S.g.find(g=>g.id==i);g.res=s;g.st='window';draw()},
- final(i){const g=S.g.find(g=>g.id==i),w=g.res=='yes'?g.y:g.seats-g.y,pot=g.seats*g.stake;g.st='done';if(!w||w==g.seats){S.bal+=g.stake;g.out='Everyone picked the same side, so all stakes were refunded.'}else{const e=Math.floor(pot/w);if(g.me==g.res)S.bal+=e;g.out=`${g.res.toUpperCase()} won. ${w} ${w==1?'winner gets':'winners get'} ${f(e)} points${w==1?'':' each'}. You ${g.me==g.res?'won':'lost'}.`}draw()},
- dispute(i){const g=S.g.find(g=>g.id==i);S.bal+=g.stake;g.st='done';g.out='Disputed. Everyone was refunded.';draw()},
- settle(i,s){const m=S.m.find(m=>m.id==i);m.res=s;for(const b of S.bets.filter(b=>b.m==m.id&&!b.out)){if(s=='void'){S.bal+=b.st;b.out=`Called off. ${f(b.st)} points refunded.`}else if(!m.y||!m.n){S.bal+=b.st;b.out=`Nobody took the other side. ${f(b.st)} points refunded.`}else if(b.s==s){const w=Math.floor(pay(m,b.s,b.st));S.bal+=w;b.out=`Won ${f(w)} points`}else b.out=`Lost ${f(b.st)} points`}draw()}
-};
-const F={
- bet(x){const m=mk(slip.id),{s,st}=slip;if(shut_(m))return'Betting on this market has closed.';if(st>S.bal)return'You don\'t have enough points. Choose a smaller stake or reset the demo.';S.bal-=st;m[s=='yes'?'y':'n']+=st;S.bets.push({m:m.id,s,st});draw();open(`<div class="st"><h2>Your bet is sealed</h2><div class="see"><div><b>You see</b><br>You bet ${f(st)} points on ${s.toUpperCase()}</div><div><b>The public sees</b><br>Someone bet ${f(st)} points on ${s.toUpperCase()}</div></div><p class="sm dim">This shows how the Starknet version should look. Privacy is simulated in this demo.</p><button class="main" data-a="shut">Done</button></div>`)},
- group(){const st=+$('g-st').value,q=$('g-q').value.trim(),n=$('g-name').value.trim(),j=$('g-j').value.trim();if(!q||!n||!j)return'Fill in every field.';if(st>S.bal)return'You don\'t have enough points for that stake.';if(/^(me|myself|i)$/i.test(j))return'The judge can\'t be someone who is betting.';S.bal-=st;S.g.unshift({id:++S.n,name:n,q,stake:st,judge:j,me:$('g-me').value,seats:1,st:'open'});shut();A.tab('groups');toast('Pick sealed. Invite links come in the live version.')},
- pitch(){const q=$('p-q').value.trim(),s=$('p-s').value.trim();if(!/^will\b.+\?$/i.test(q))return'Start with "Will" and end with a question mark.';if(!s)return'Say what decides the result.';const d=dupe(q);if(d)return'This looks like an existing one: '+d.q;S.p.unshift({id:++S.n,q,s,c:$('p-c').value,d:+$('p-d').value,v:1,me:true,mine:true,by:'@you'});shut();draw();toast('Pitch is open for votes')}
-};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const {a,id,s}=b.dataset,sc=b.closest('[id]:not(button)')?.id;A[a](id,s);if(!b.isConnected&&sc)[...document.querySelectorAll('#'+sc+' [data-a="'+a+'"]')].find(x=>x.dataset.id==id&&x.dataset.s==s)?.focus({preventScroll:true})}else if(e.target==$('dlg'))shut()});
-document.addEventListener('submit',e=>{e.preventDefault();const r=F[e.target.dataset.f](e.target);if(r)e.target.querySelector('.err').textContent=r});
-$('q').addEventListener('input',list);$('feat').addEventListener('scroll',dots,{passive:true});
-$('feat').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d&&e.target==$('feat')){e.preventDefault();const n=[...$('dots').children].findIndex(b=>b.getAttribute('aria-current')=='true')+d;if($('feat').children[n])A.slide(n)}});
-wide.addEventListener('change',()=>{if($('dlg').querySelector('.slip'))shut();draw()});addEventListener('hashchange',()=>go(location.hash.slice(1)));
-$('hg').innerHTML=ic('groups');$('hp').innerHTML=ic('pitch');
-// Questions, opening odds and results come from docs/markets.json, refreshed by GitHub.
-const POOL=50000;
-function merge(feed){
- const ok=(feed.markets||[]).filter(x=>/^\d+$/.test(x.id)&&CATS.includes(x.c)&&typeof x.q=='string'&&String(x.url).startsWith('https://polymarket.com/')&&Number.isFinite(Date.parse(x.close)));
- if(!ok.some(x=>x.st=='open'))return;
- const has=m=>S.bets.some(b=>b.m==m.id),ids=new Set(ok.map(x=>'pm'+x.id));
- S.m=S.m.filter(m=>has(m)||m.by||ids.has(m.id));
- const q=CATS.map(c=>ok.filter(x=>x.c==c)),mix=[];while(q.some(a=>a.length))for(const a of q)if(a.length)mix.push(a.shift());
- for(const x of mix){
-  let m=mk('pm'+x.id);if(m?.res)continue;
-  if(!m){if(x.st=='done')continue;S.m.push(m={id:'pm'+x.id,y:0,n:0})}
-  Object.assign(m,{q:x.q,e:x.e&&x.e.replace(/\?$/,'')!=x.q.replace(/\?$/,'')?String(x.e):'',c:x.c,t:Date.parse(x.close),s:String(x.s),pm:1,lock:x.st!='open'});
-  if(!has(m)){const p=Math.min(97,Math.max(3,+x.p||50));m.y=POOL*p/100;m.n=POOL-m.y}
-  if(x.st=='done'){if(['yes','no','void'].includes(x.r))A.settle(m.id,x.r)}
- }
- $('feedat').textContent='Questions, opening odds and results come from Polymarket, last updated '+new Date(feed.updated).toLocaleString('en',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'. Privict is not affiliated with Polymarket.';
- if(!$('dlg').open)draw();
-}
-async function load(){for(const u of['https://raw.githubusercontent.com/charliegonebrown/Privict/main/docs/markets.json','markets.json'])try{const r=await fetch(u);if(r.ok){merge(await r.json());return}}catch{}}
-const start=d=>{if(d?.S)S=fix(d.S);go(location.hash.slice(1));load()};
-window.claude?.hot?.snapshot?.(()=>({S}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-draw();
-}
-</script></body></html>
+<script type="module" src="app.js"></script>
+</body></html>

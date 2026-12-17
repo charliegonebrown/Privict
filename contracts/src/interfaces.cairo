@@ -63,9 +63,7 @@ pub trait IPrivictMarket<T> {
 
     fn get_market(self: @T, market_id: u64) -> Market;
     fn get_markets(self: @T, first: u64, count: u64) -> Array<Market>;
-    fn get_positions(
-        self: @T, account: ContractAddress, first: u64, count: u64,
-    ) -> Array<Position>;
+    fn get_positions(self: @T, account: ContractAddress, first: u64, count: u64) -> Array<Position>;
     fn get_question(self: @T, market_id: u64) -> (ByteArray, ByteArray);
     fn get_stake(self: @T, market_id: u64, account: ContractAddress, yes: bool) -> u256;
     fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;

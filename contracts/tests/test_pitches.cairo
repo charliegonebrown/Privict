@@ -1,6 +1,4 @@
-use privict::pitches::{
-    IPrivictPitchesDispatcher, IPrivictPitchesDispatcherTrait, PitchStatus,
-};
+use privict::pitches::{IPrivictPitchesDispatcher, IPrivictPitchesDispatcherTrait, PitchStatus};
 use snforge_std::{
     ContractClassTrait, DeclareResultTrait, declare, start_cheat_block_timestamp_global,
     start_cheat_caller_address,
