@@ -1,0 +1,56 @@
+use starknet::ContractAddress;
+
+#[derive(Drop, Copy, Serde, PartialEq, Debug, starknet::Store)]
+pub enum Status {
+    #[default]
+    Open,
+    Proposed,
+    Disputed,
+    Settled,
+    Cancelled,
+}
+
+#[derive(Drop, Copy, Serde, starknet::Store)]
+pub struct Market {
+    pub close_time: u64,
+    pub resolve_by: u64,
+    /// When the current Proposed or Disputed stage started.
+    pub stage_at: u64,
+    pub yes_pool: u256,
+    pub no_pool: u256,
+    pub status: Status,
+    /// Proposed result until settled, then the final one. True means YES.
+    pub outcome: bool,
+}
+
+#[starknet::interface]
+pub trait IERC20<T> {
+    fn transfer(ref self: T, recipient: ContractAddress, amount: u256) -> bool;
+    fn transfer_from(
+        ref self: T, sender: ContractAddress, recipient: ContractAddress, amount: u256,
+    ) -> bool;
+    fn balance_of(self: @T, account: ContractAddress) -> u256;
+}
+
+#[starknet::interface]
+pub trait IPrivictMarket<T> {
+    fn create_market(
+        ref self: T, question: ByteArray, source: ByteArray, close_time: u64, resolve_by: u64,
+    ) -> u64;
+    fn bet(ref self: T, market_id: u64, yes: bool, amount: u256);
+    fn propose_result(ref self: T, market_id: u64, outcome: bool);
+    fn dispute(ref self: T, market_id: u64);
+    fn rule(ref self: T, market_id: u64, outcome: bool);
+    fn finalize(ref self: T, market_id: u64);
+    fn cancel(ref self: T, market_id: u64);
+    fn expire(ref self: T, market_id: u64);
+    fn claim(ref self: T, market_id: u64) -> u256;
+    fn withdraw_fees(ref self: T, recipient: ContractAddress) -> u256;
+
+    fn get_market(self: @T, market_id: u64) -> Market;
+    fn get_question(self: @T, market_id: u64) -> (ByteArray, ByteArray);
+    fn get_stake(self: @T, market_id: u64, account: ContractAddress, yes: bool) -> u256;
+    fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;
+    fn market_count(self: @T) -> u64;
+    fn fees_accrued(self: @T) -> u256;
+}

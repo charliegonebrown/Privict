@@ -1,0 +1,5 @@
+target/
+.snfoundry_cache/
+snfoundry_trace/
+.env
+*.json.key
