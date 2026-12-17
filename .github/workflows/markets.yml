@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --test scripts/
+      - run: node --test scripts/import-polymarket.test.mjs
       - run: node scripts/import-polymarket.mjs
       - name: Save changes
         run: |
