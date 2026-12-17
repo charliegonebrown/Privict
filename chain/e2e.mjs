@@ -54,7 +54,7 @@ try {
     const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
     try { const data = readFileSync(new URL('../docs/' + name, import.meta.url)); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { res.writeHead(404).end(); }
   }).listen(8080);
-  const browser = await chromium.launch(), errors = [];
+  const browser = await chromium.launch({ channel: 'chrome' }), errors = [];
   async function visit(person, viewport) {
     const context = await browser.newContext({ viewport }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));

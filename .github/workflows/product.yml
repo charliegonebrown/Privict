@@ -21,7 +21,7 @@ jobs:
           scarb-version: "2.20.1"
       - run: scarb build
         working-directory: contracts
-      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: npm install --no-audit --no-fund
         working-directory: chain
       - run: node --test test.mjs
         working-directory: chain
