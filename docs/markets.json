@@ -1,6 +1,6 @@
 {
  "source": "Polymarket Gamma API",
- "updated": "2026-12-17T17:26:31.801Z",
+ "updated": "2026-12-17T17:46:22.436Z",
  "markets": [
   {
    "id": "1357398",
@@ -8,7 +8,7 @@
    "e": "Pro Football: 2027 Champion",
    "c": "Sport",
    "close": "2027-04-01T03:59:00.000Z",
-   "p": 28,
+   "p": 30,
    "s": "nfl.com",
    "url": "https://polymarket.com/event/pro-football-2027-champion-20260729185915366",
    "st": "open"
@@ -63,7 +63,7 @@
    "e": "What price will Ethereum hit December 14-20?",
    "c": "Crypto",
    "close": "2026-12-21T05:00:00.000Z",
-   "p": 24,
+   "p": 20,
    "s": "binance.com",
    "url": "https://polymarket.com/event/what-price-will-ethereum-hit-december-14-20-2026",
    "st": "open"
@@ -74,7 +74,7 @@
    "e": "Will Variational launch a token by ___ ?",
    "c": "Crypto",
    "close": "2027-01-01T04:59:00.000Z",
-   "p": 44,
+   "p": 47,
    "s": "x.com",
    "url": "https://polymarket.com/event/will-variational-launch-a-token-in-2025",
    "st": "open"
@@ -85,7 +85,7 @@
    "e": "Solana above ___ on December 18?",
    "c": "Crypto",
    "close": "2026-12-18T17:00:00.000Z",
-   "p": 22,
+   "p": 24,
    "s": "binance.com",
    "url": "https://polymarket.com/event/solana-above-on-december-18-2026",
    "st": "open"
@@ -129,7 +129,7 @@
    "e": "Howard Lutnick out as Secretary of Commerce by...?",
    "c": "Politics",
    "close": "2027-04-01T03:59:00.000Z",
-   "p": 55,
+   "p": 53,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/howard-lutnick-out-as-secretary-of-commerce-by-december-31",
    "st": "open"
@@ -184,7 +184,7 @@
    "e": "Shipping successfully targeted in Hormuz on...?",
    "c": "World",
    "close": "2026-12-30T04:59:00.000Z",
-   "p": 48,
+   "p": 45,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/shipping-successfully-targeted-in-hormuz-on-december-2026",
    "st": "open"
@@ -239,7 +239,7 @@
    "e": "\"Avengers: Doomsday\" Opening Weekend Box Office",
    "c": "Entertainment",
    "close": "2026-12-20T12:00:00.000Z",
-   "p": 36,
+   "p": 40,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/avengers-doomsday-opening-weekend-box-office",
    "st": "open"
@@ -250,7 +250,7 @@
    "e": "\"Avengers: Doomsday\" Rotten Tomatoes Score?",
    "c": "Entertainment",
    "close": "2026-12-21T23:59:00.000Z",
-   "p": 75,
+   "p": 73,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/avengers-doomsday-rotten-tomatoes-score-20261221",
    "st": "open"
@@ -261,7 +261,7 @@
    "e": "\"Dune: Part Three\" Opening Weekend Box Office",
    "c": "Entertainment",
    "close": "2026-12-20T12:00:00.000Z",
-   "p": 67,
+   "p": 68,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/dune-part-three-opening-weekend-box-office",
    "st": "open"
@@ -283,7 +283,7 @@
    "e": "Which movie has biggest opening week in 2026?",
    "c": "Entertainment",
    "close": "2027-02-01T04:59:00.000Z",
-   "p": 41,
+   "p": 42,
    "s": "the-numbers.com",
    "url": "https://polymarket.com/event/which-movie-has-biggest-opening-week-in-2026",
    "st": "open"
@@ -338,7 +338,7 @@
    "e": "Next Claude Opus (5.6+) released by...?",
    "c": "Tech",
    "close": "2027-01-01T04:59:00.000Z",
-   "p": 38,
+   "p": 36,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/next-claude-opus-released-byptptpt-20260923144500000",
    "st": "open"
@@ -382,7 +382,7 @@
    "e": "Will the Spanish government pardon Álvaro García Ortiz by...?",
    "c": "Crime",
    "close": "2027-01-01T04:59:00.000Z",
-   "p": 85,
+   "p": 86,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/will-the-spanish-government-pardon-alvaro-garcia-ortiz-by",
    "st": "open"
@@ -437,7 +437,7 @@
    "e": "Livvy Dunne and Paul Skenes engaged in 2026?",
    "c": "Gossip",
    "close": "2027-01-01T04:59:00.000Z",
-   "p": 24,
+   "p": 30,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/livvy-dunne-and-paul-skenes-engaged-in-2026",
    "st": "open"
@@ -484,6 +484,17 @@
    "p": 41,
    "s": "Polymarket result",
    "url": "https://polymarket.com/event/jacob-elordi-and-kendall-jenner-engaged-in-2026-20260723001315087",
+   "st": "open"
+  },
+  {
+   "id": "7733224",
+   "q": "Will FC Bayern München win on 2026-12-18?",
+   "e": "FC Bayern München vs. SV Werder Bremen",
+   "c": "Sport",
+   "close": "2026-12-18T19:30:00.000Z",
+   "p": 70,
+   "s": "bundesliga.com",
+   "url": "https://polymarket.com/event/bun-bay-wer-2026-12-18",
    "st": "open"
   }
  ]
