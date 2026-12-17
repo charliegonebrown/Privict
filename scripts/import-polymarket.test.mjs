@@ -28,9 +28,15 @@ test('sorts court cases into Crime', () => {
 test('allows elections in Politics', () => {
   assert.equal(pick([event([market({ question: 'Will Party A win the most seats?' })], { tags: [{ slug: 'politics' }] })], 'Politics', now).length, 1);
 });
-test('never lists death, violence, war or health', () => {
-  const bad = ['Will the suspect be convicted of murder?', 'Will the singer be in hospital?', 'Will Country A invade Country B?'];
-  for (const c of ['Politics', 'Crime', 'Gossip']) assert.equal(pick(bad.map(question => event([market({ question })])), c, now).length, 0);
+test('lists conflicts in World and murder trials in Crime', () => {
+  const q = (question, c) => pick([event([market({ question })])], c, now).length;
+  assert.equal(q('Will Country A and Country B agree a ceasefire?', 'World'), 1);
+  assert.equal(q('Will the suspect be convicted of murder?', 'Crime'), 1);
+  assert.equal(q('Will Person A be federally charged by March?', 'Crime'), 1);
+});
+test('never lists harm to people or their private lives', () => {
+  const bad = ['Will Person A die this year?', 'Will Person A be assassinated?', 'Will over 100 people be killed?', 'Will Person A announce she is pregnant?'];
+  for (const c of ['World', 'Politics', 'Crime', 'Gossip']) assert.equal(pick(bad.map(question => event([market({ question })])), c, now).length, 0);
 });
 test('skips claims about affairs and exact scores', () => {
   const bad = ['Will 4 affairs be reported by December 31?', 'Exact Score: Team A 5 - 0 Team B?'];
@@ -51,7 +57,6 @@ test('reads results, refunds and locks', () => {
   assert.deepEqual(at({ outcomePrices: '["0.98","0.02"]' }), { st: 'locked' });
   assert.deepEqual(status(market(), now - 1, now), { st: 'locked' });
 });
-test('does not guess who will be accused, or list court elections as Crime', () => {
-  const bad = ['Will the actor be arrested this year?', 'Will Person A be federally charged by March?', 'Will Judge B win the Supreme Court election?'];
-  assert.equal(pick(bad.map(question => event([market({ question })])), 'Crime', now).length, 0);
+test('does not list court elections as Crime', () => {
+  assert.equal(pick([event([market({ question: 'Will Judge B win the Supreme Court election?' })])], 'Crime', now).length, 0);
 });

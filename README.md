@@ -28,7 +28,7 @@ Everyone is refunded if the market is cancelled, if nobody took one side, if no 
 
 ## Market data
 
-The Markets workflow reads Polymarket's public API and saves YES/NO questions to `docs/markets.json`. Categories are sport, crypto, politics, entertainment, tech, crime (court cases) and gossip. It never lists death, violence, war, health or people's sex lives. Pool sizes in the demo are samples: only the questions, opening odds and results are real.
+The Markets workflow reads Polymarket's public API and saves YES/NO questions to `docs/markets.json`. Categories are sport, crypto, politics, world (conflict and public health), entertainment, tech, crime and gossip. It never lists bets on people being killed or hurt, or on their bodies, sex lives or private medical matters. Pool sizes in the demo are samples: only the questions, opening odds and results are real.
 
 Privict is not affiliated with Polymarket. Check their terms before using this data in a paid or real-money product.
 
