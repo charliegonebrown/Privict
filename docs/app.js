@@ -113,11 +113,15 @@ const savedPick = g => picks()[hex(g.me.sealed)];
 const backup = g => { const p = savedPick(g); return p && `privict-${p[0]}-${p[1]}`; };
 
 // ---- loading
+/** Market data changes often, so read it from the repository and not from the last site build. */
 async function json(name) {
-  const base = location.hostname.endsWith('.github.io') ? 'https://raw.githubusercontent.com/charliegonebrown/Privict/main/docs/' : './';
-  const res = await fetch(base + name, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(name);
-  return res.json();
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const sources = local ? ['./'] : ['https://raw.githubusercontent.com/charliegonebrown/Privict/main/docs/', './'];
+  for (const base of sources) try {
+    const res = await fetch(base + name, { cache: 'no-cache' });
+    if (res.ok) return await res.json();
+  } catch { /* try the next one */ }
+  throw new Error(name);
 }
 async function config() {
   const [c, f] = await Promise.all([json('chain.json').catch(() => null), json('markets.json').catch(() => null)]);

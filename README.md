@@ -27,7 +27,7 @@ Bets and wallet addresses on public markets are **visible on Starknet**. Group p
 
 | Folder | What it holds |
 |---|---|
-| `docs/` | The app. Plain HTML and JavaScript, served by GitHub Pages |
+| `docs/` | The app. Plain HTML and JavaScript, served by Vercel |
 | `contracts/` | The Cairo contracts and their tests |
 | `chain/` | Deployment, the market keeper, admin actions and the full product test |
 | `scripts/` | Reads questions and results from Polymarket's public API |
@@ -41,7 +41,7 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 1. Add a repository secret named `PRIVICT_SECRET`: at least 24 random characters. The project's own accounts are made from it.
 2. Run **Actions > Deploy**. It shows an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io).
 3. Run **Deploy** again.
-4. Turn on **Settings > Pages**: branch `main`, folder `/docs`.
+4. Import the repository in Vercel. `vercel.json` already holds the settings.
 
 **Actions > Admin** approves pitches, posts results for pitched markets, rules on disputes and calls off markets.
 
