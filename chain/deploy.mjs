@@ -53,6 +53,6 @@ export async function contracts(provider, me) {
   // Until the admin wallet accepts, make sure it has been invited.
   const roles = await new Chain(config).roles();
   if (same(roles.owner, me.address) && !same(roles.invited, admin)) await send(me, tx.inviteAdmin(config, admin));
-  box(['PRIVICT IS ON STARKNET. To connect the website, send Claude this line:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups}`]);
+  box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups}`]);
   return config;
 }
