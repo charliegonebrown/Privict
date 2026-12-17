@@ -11,6 +11,15 @@ const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c6
 
 export const box = lines => console.log(['', '='.repeat(64), ...lines, '='.repeat(64), ''].join('\n'));
 
+/** The short reason for an error. Starknet errors repeat the whole request, contract code included. */
+export function reason(error) {
+  const base = error?.baseError;
+  let text = base ? `${base.message || 'Starknet error'} (code ${base.code}) ${base.data === undefined ? '' : typeof base.data === 'string' ? base.data : JSON.stringify(base.data)}` : String(error?.message || error);
+  if (!base && text.includes('with params')) text = `${text.slice(0, 60)} ... ${text.slice(-700)}`;
+  text = text.replace(/\s+/g, ' ').trim();
+  return text.length > 900 ? `${text.slice(0, 450)} ... ${text.slice(-450)}` : text;
+}
+
 export async function connect() {
   let last;
   for (const nodeUrl of RPC) try { return await RpcProvider.create({ nodeUrl }); } catch (error) { last = error; }

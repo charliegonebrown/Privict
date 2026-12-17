@@ -34,3 +34,6 @@ test('stays responsive while an update is slow', () => withServer(18903, 'const 
   assert.match(page.body, /First update is running/);
   assert.ok(Date.now() - start < 1000);
 }));
+test('a failed update shows its short reason', () => withServer(18904, "const l='='.repeat(64);console.log(`\\n${l}\\nTHE UPDATE STOPPED\\n\\nwhy\\n${l}\\n`);process.exit(1)", async get => {
+  assert.match((await get()).body, /THE UPDATE STOPPED\n\nwhy/);
+}));

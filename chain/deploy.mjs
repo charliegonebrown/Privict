@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { hash, json } from 'starknet';
 import { Chain, STRK, hex, same, tx, u256 } from '../docs/starknet.js';
-import { RPC, TOKEN, balance, box, exists, send, strk } from './lib.mjs';
+import { RPC, TOKEN, balance, box, exists, reason, send, strk } from './lib.mjs';
 
 const PINNED = new URL('../docs/chain.json', import.meta.url);
 const NEEDED = 60n * STRK;
@@ -39,8 +39,10 @@ export async function contracts(provider, me) {
     }
     await me.ensureDeployed();
     for (const p of plan) {
-      const result = await me.declareIfNot({ contract: p.contract, casm: p.casm() });
-      if (result.transaction_hash) await provider.waitForTransaction(result.transaction_hash);
+      try {
+        const result = await me.declareIfNot({ contract: p.contract, casm: p.casm() });
+        if (result.transaction_hash) await provider.waitForTransaction(result.transaction_hash);
+      } catch (error) { throw new Error(`Could not prepare ${p.name}: ${reason(error)}`); }
       console.log('Prepared', p.name);
     }
     const { transaction_hash } = await me.deploy(plan.map(p => ({ classHash: p.classHash, constructorCalldata: p.calldata, salt: '0x1', unique: false })));

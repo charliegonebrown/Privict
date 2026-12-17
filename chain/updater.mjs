@@ -3,11 +3,11 @@
 // It keeps no files: everything it needs to remember is on Starknet.
 import { Chain, DAY, STRK, tx } from '../docs/starknet.js';
 import { contracts } from './deploy.mjs';
-import { balance, connect, send, strk, updater } from './lib.mjs';
+import { balance, box, connect, reason, send, strk, updater } from './lib.mjs';
 import { findNew, lookup } from './polymarket.mjs';
 
 const BATCH = 8;
-const brief = error => String(error?.message || error).slice(0, 300);
+const brief = error => reason(error).slice(0, 300);
 
 export async function run({ limit = 16 } = {}) {
   const provider = await connect(), me = updater(provider), config = await contracts(provider, me);
@@ -65,4 +65,7 @@ export async function run({ limit = 16 } = {}) {
   return { config, failed };
 }
 
-if (process.argv[1]?.endsWith('updater.mjs')) process.exit((await run())?.failed ? 1 : 0);
+if (process.argv[1]?.endsWith('updater.mjs')) {
+  try { process.exitCode = (await run())?.failed ? 1 : 0; } catch (error) { box(['THE UPDATE STOPPED', '', reason(error)]); process.exitCode = 1; }
+  process.exit();
+}
