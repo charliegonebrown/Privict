@@ -51,3 +51,7 @@ test('reads results, refunds and locks', () => {
   assert.deepEqual(at({ outcomePrices: '["0.98","0.02"]' }), { st: 'locked' });
   assert.deepEqual(status(market(), now - 1, now), { st: 'locked' });
 });
+test('does not guess who will be accused, or list court elections as Crime', () => {
+  const bad = ['Will the actor be arrested this year?', 'Will Person A be federally charged by March?', 'Will Judge B win the Supreme Court election?'];
+  assert.equal(pick(bad.map(question => event([market({ question })])), 'Crime', now).length, 0);
+});

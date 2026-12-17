@@ -7,7 +7,7 @@ const API = 'https://gamma-api.polymarket.com';
 const OUT = new URL('../docs/markets.json', import.meta.url);
 const HOUR = 36e5, DAY = 24 * HOUR;
 const PER_CATEGORY = 6;
-const CRIME = /\b(arrest\w*|convict\w*|guilty|acquit\w*|sentenc\w*|indict\w*|charged|trial|verdict|prison|jail\w*|extradit\w*|pardon\w*|plea|fraud|lawsuit|sued?|court|bail)\b/i;
+const CRIME = /\b(convict\w*|guilty|acquit\w*|sentenc\w*|trial|verdict|prison|jail\w*|extradit\w*|pardon\w*|plea|fraud|lawsuit|sued?|court|bail)\b/i;
 const GOSSIP = /\b(engaged|engagement|marr(y|ied|iage)|wedding|dating|couple|divorce\w*|break ?up|split|feud|beef|apologi\w*|unfollow\w*|attend|host|cameo|say|tweet\w*|post\w*)\b/i;
 // `tags` are tried in order. `needs` keeps only questions that fit the category.
 const CATEGORIES = {
@@ -23,7 +23,9 @@ const PEOPLE = new Set(['Crime', 'Gossip']);
 // Never listed in any category: death, violence, war, health and people's sex lives.
 const BLOCKED_TAGS = /\b(geopolitics|war|middle-east|ukraine|israel|iran|gaza|military)\b/i;
 const BLOCKED_WORDS = /\b(die|dies|died|death|dead|kill\w*|murder\w*|homicide|manslaughter|execut(ed|ion)|victims?|war|wars|strikes?|attack\w*|invade\w*|invasion|ceasefire|missile\w*|nuclear|assassin\w*|shoot\w*|shot|stab\w*|terror\w*|kidnap\w*|missing|suicide|overdose|abus\w*|assault\w*|rap(e|ed|ist)|traffick\w*|affairs?|cheat\w*|sex\w*|nudes?|gay|lesbian|trans\w*|pregnan\w*|miscarr\w*|abortion|baby|child\w*|son|daughter|rehab|hospital\w*|cancer|illness|diagnos\w*|epstein|diddy)\b/i;
-const DULL = /^exact score|any other score/i;
+const DULL = /^exact score|any other score|\bposts? \d|\d tweets|odds leader/i;
+// Crime covers real court cases. Guessing who might be accused next is never listed.
+const ACCUSING = /\b(arrest\w*|charged|charges|indict\w*)\b/i;
 
 const list = v => { try { return Array.isArray(v) ? v : JSON.parse(v || '[]'); } catch { return []; } };
 const time = v => v ? Date.parse(String(v).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) : NaN;
@@ -34,7 +36,7 @@ export const similar = (a, b) => {
   const x = words(a), y = words(b), both = [...x].filter(w => y.has(w)).length;
   return both / (x.size + y.size - both || 1) >= 0.5;
 };
-const allowed = q => !BLOCKED_WORDS.test(q) && !DULL.test(q);
+const allowed = q => !BLOCKED_WORDS.test(q) && !ACCUSING.test(q) && !DULL.test(q);
 const yesPrice = m => Number(list(m.outcomePrices)[0]);
 
 /** Betting stops at kick-off for games, otherwise at the market's end date. */
@@ -60,8 +62,8 @@ const source = m => {
 /** Picks at most one balanced, safe YES/NO market from each event, most traded first. */
 export function pick(events, category, now) {
   const { needs } = CATEGORIES[category];
-  const fits = (title, q) => needs ? needs.test(`${title} ${q}`)
-    : category === 'Politics' || !(CRIME.test(q) && !/trial/i.test(q));
+  const fits = (title, q) => needs ? needs.test(`${title} ${q}`) && !(category === 'Crime' && /election|nominee|senate/i.test(q))
+    : !CRIME.test(q.replace(/supreme court/i, ''));
   const found = [];
   for (const event of events) {
     const tags = (event.tags || []).map(t => t.slug || t.label || '').join(' ');
