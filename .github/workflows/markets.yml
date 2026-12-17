@@ -8,20 +8,22 @@ on:
     paths: ["scripts/**", ".github/workflows/markets.yml"]
 permissions:
   contents: write
-concurrency: markets
+concurrency: chain
 jobs:
   import:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: node --test scripts/import-polymarket.test.mjs
       - run: node scripts/import-polymarket.mjs
-      - name: Save changes
-        run: |
-          git add docs/markets.json
-          git diff --cached --quiet && exit 0
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update markets"
-          git pull --rebase origin main
-          git push
+      - run: bash .github/save.sh docs/markets.json "Update markets"
+      - name: Update Starknet
+        if: hashFiles('docs/chain.json') != ''
+        working-directory: chain
+        env:
+          PRIVICT_SECRET: ${{ secrets.PRIVICT_SECRET }}
+        run: npm install --omit=dev --ignore-scripts --no-audit --no-fund && node keeper.mjs
+      - if: always()
+        run: bash .github/save.sh docs/chain.json "List markets"

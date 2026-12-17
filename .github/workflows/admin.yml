@@ -1,0 +1,36 @@
+name: Admin
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        type: choice
+        options: [approve-pitch, reject-pitch, post-result, rule-dispute, cancel-market]
+      id:
+        description: "Pitch or market number"
+        required: true
+      result:
+        description: "Result (for post-result and rule-dispute)"
+        type: choice
+        options: ["-", "yes", "no"]
+permissions:
+  contents: write
+concurrency: chain
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: chain
+      - working-directory: chain
+        env:
+          PRIVICT_SECRET: ${{ secrets.PRIVICT_SECRET }}
+          ACTION: ${{ inputs.action }}
+          ID: ${{ inputs.id }}
+          RESULT: ${{ inputs.result }}
+        run: node admin.mjs
+      - if: always()
+        run: bash .github/save.sh docs/chain.json "Update markets"

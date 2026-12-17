@@ -1,0 +1,39 @@
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      redeploy:
+        description: "Start again with new contracts (leave this off)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: chain
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: software-mansion/setup-scarb@v1
+        with:
+          scarb-version: "2.20.1"
+      - run: scarb build
+        working-directory: contracts
+      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: chain
+      - name: Deploy to Sepolia
+        working-directory: chain
+        env:
+          PRIVICT_SECRET: ${{ secrets.PRIVICT_SECRET }}
+          REDEPLOY: ${{ inputs.redeploy }}
+        run: node deploy.mjs
+      - name: Save addresses
+        run: bash .github/save.sh docs/chain.json "Deploy to Starknet Sepolia"
+      - name: List the first markets
+        working-directory: chain
+        env:
+          PRIVICT_SECRET: ${{ secrets.PRIVICT_SECRET }}
+        run: node keeper.mjs
+      - name: Save markets
+        if: always()
+        run: bash .github/save.sh docs/chain.json "List markets"

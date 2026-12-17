@@ -25,6 +25,8 @@ jobs:
         working-directory: chain
       - run: node --test test.mjs
         working-directory: chain
+      - run: node preflight.mjs
+        working-directory: chain
       - run: node e2e.mjs
         working-directory: chain
       - uses: actions/upload-artifact@v4
