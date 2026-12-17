@@ -1,4 +1,5 @@
 import { Chain, DAY, STRK, hex, newSalt, payout, same, seal, tx } from './starknet.js';
+import { searchQuery, suggest } from './match.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -251,8 +252,8 @@ function adminHTML() {
   if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id} · result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
   if (!isOwner()) return out;
   const live = markets.filter(isOpen);
-  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id} · ${p.votes} votes · ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed, so it can only be rejected.</b>' : ''}`, `${p.votes >= target && p.close > now() + 3600 ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
-  out += part('Results to post', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${yesNo('post', m.id)}${button('call', m.id, 'Call off')}`)), 'Pitched markets appear here after betting closes. Other results are posted automatically.');
+  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id} · ${p.votes} votes · ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
+  out += part('Results to post', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${yesNo('post', m.id)}${button('call', m.id, 'Call off')}`)), 'Pitched markets without a Polymarket match appear here after betting closes. Other results are posted automatically.');
   out += `<h2 style="margin-top:26px">Fees</h2><div class="card" style="margin-top:14px"><p class="big">${strk(roles.fees)} <span style="font-size:16px">STRK</span></p>${button('fees', '', 'Collect fees', 'main', roles.fees ? '' : 'disabled')}</div>`;
   out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. Choose someone else if you post results yourself.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
   out += `<details style="margin-top:26px"><summary style="cursor:pointer;min-height:44px;font-weight:600;font-size:18px">Call off an open market (${live.length})</summary><div class="mini sm">${live.map(m => `<div class="row sp"><span style="flex:1 1 200px"><b>${esc(m.q)}</b><br><span class="dim">Market ${m.id} · ${strk(pot(m))} STRK in pool</span></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
@@ -307,9 +308,35 @@ async function groupSheet(q = '') {
   if (!(await needWallet())) return;
   open(`<form data-f="group"><h2>Start a group bet</h2><label>Question<input id="g-q" maxlength="130" required value="${esc(q)}" placeholder="Will…?"></label><label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><div class="two"><label>Stake each<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}">${n} STRK</option>`).join('')}</select></label>${pickField}</div><label>Judge's wallet address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Choose someone you all trust. They can't bet.</p><div class="two"><label>Betting closes in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>${foot('Create group')}</form>`);
 }
+// ---- matching pitches to Polymarket, so their results post automatically
+let matches = [], picked = null;
+async function searchMatches(q, limits) {
+  const res = await fetch('find' + searchQuery(q), { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error('Search answered ' + res.status);
+  return suggest(await res.json(), q, now(), { ...limits, allowed: t => !BLOCKED.test(t) });
+}
+const matchCards = (a, id, label) => matches.map((m, i) => `<article class="card"><div><p class="sm dim">${m.exact ? '<b>Same question</b> · ' : ''}Closes ${exact(m.close)} · YES ${m.p}%</p><h3>${esc(m.q)}</h3>${m.e ? `<p class="sm dim">${esc(m.e)}</p>` : ''}</div>${m.differs ? '<p class="note">Check carefully: a number, date or key word is different.</p>' : ''}${button(a, id, label, m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('');
+async function suggestPitch() {
+  const q = $('p-q').value.trim();
+  if (q.length < 10 || picked?.q === q) return;
+  try { matches = await searchMatches(q, { from: 8 * DAY, to: 170 * DAY }); } catch { matches = []; }
+  if (!$('p-q') || $('p-q').value.trim() !== q) return;
+  $('p-m').innerHTML = matches.length ? `<p class="sm">Is it one of these? Its result will post automatically.</p>${matchCards('usematch', '', 'Use this question')}` : '';
+}
+async function approveSheet(id) {
+  const p = pitches[id - 1], head = `<div class="st" data-review="${id}"><h2>Approve this pitch</h2><h3>${esc(p.q)}</h3>`;
+  const own = p.close > now() + 3600 ? `${button('approveown', id, "List as pitched, I'll post the result")}` : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>';
+  const end = `<div class="st" style="gap:10px">${own}<button data-a="shut">Cancel</button></div></div>`;
+  open(`${head}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
+  let note;
+  try { matches = await searchMatches(p.q); note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : "No match found. You'd post the result yourself."; } catch { matches = []; note = "Couldn't search Polymarket right now. Cancel and try again, or post the result yourself."; }
+  if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
+}
+
 async function pitchSheet() {
   if (!(await needWallet())) return;
-  open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts.</p>${foot('Submit pitch')}</form>`);
+  matches = []; picked = null;
+  open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts.</p>${foot('Submit pitch')}</form>`);
 }
 async function joinSheet(id) {
   if (!chain) return;
@@ -345,7 +372,18 @@ const ACTIONS = {
   disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
   admin: () => { shut(); location.hash = 'admin'; go('admin'); },
   accept: () => send(tx.becomeAdmin(chain.config), 'You now run Privict.'),
-  approve: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
+  approve: approveSheet,
+  approvematch: (id, i) => {
+    const m = matches[i], p = pitches[id - 1], live = markets.find(x => x.pm === m.pm && isOpen(x)), next = chain.marketCount + 1;
+    if (live) return send([tx.review(chain.config, id, live.id)], 'Already listed, so the pitch now points to that market.');
+    return send([tx.createMarket(chain.config, { ...m, c: cleanCat(p.c) }, next), tx.review(chain.config, id, next)], 'Pitch is live. Its result will post automatically.');
+  },
+  usematch: (_, i) => {
+    picked = matches[i]; $('p-q').value = picked.q; $('p-s').value = picked.s;
+    $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = true;
+    $('p-m').innerHTML = `<p class="note">Matched. Betting would close ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
+  },
+  approveown: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
   reject: id => confirm('Reject this pitch?', pitches[id - 1].q, 'rejectyes', id, 'Reject'),
   rejectyes: id => send([tx.review(chain.config, id, 0)], 'Pitch rejected.'),
   post: (id, s) => confirm(`Post ${s.toUpperCase()} as the result?`, `${find(id).q} Bettors get 24 hours to dispute it.${isArbiter() ? " You're also the arbiter, so if someone disputes it you can't rule, and everyone may be refunded." : ''}`, 'postyes', id, `Post ${s.toUpperCase()}`, s),
@@ -396,13 +434,14 @@ const FORMS = {
   },
   async pitch() {
     const q = $('p-q').value.trim(), s = $('p-s').value.trim(), days = Number($('p-d').value);
-    if (!/^will\b.{5,}\?$/i.test(q)) return 'Start with "Will" and end with a question mark.';
+    const match = picked?.q === q ? picked : null;
+    if (!match && !/^will\b.{5,}\?$/i.test(q)) return 'Start with "Will" and end with a question mark.';
     if (BLOCKED.test(q)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
     if (s.length < 3) return 'Say what decides the result.';
-    if (!(days >= 8 && days <= 170)) return 'Choose between 8 and 170 days, so voting can finish first.';
+    if (!match && !(days >= 8 && days <= 170)) return 'Choose between 8 and 170 days, so voting can finish first.';
     if (new TextEncoder().encode(q).length > 140 || new TextEncoder().encode(s).length > 80) return 'Use fewer words.';
     const d = duplicate(q); if (d) return 'This looks like an existing one: ' + d.q;
-    await send(tx.pitch(chain.config, q, s, $('p-c').value, now() + days * DAY), 'Pitch is open for votes.');
+    await send(tx.pitch(chain.config, q, s, $('p-c').value, match ? match.close : now() + days * DAY), 'Pitch is open for votes.');
   },
   async arbiter() {
     const to = $('a-arbiter').value.trim();
@@ -437,6 +476,12 @@ document.addEventListener('submit', async e => {
   if (problem) { const err = e.target.querySelector('.err') || e.target.appendChild(Object.assign(document.createElement('p'), { className: 'err' })); err.textContent = problem; }
 });
 $('dlg').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+$('dlg').addEventListener('change', e => { if (e.target.id === 'p-q') suggestPitch(); });
+$('dlg').addEventListener('input', e => {
+  // Changing the wording undoes the match.
+  if (e.target.id !== 'p-q' || !picked || e.target.value.trim() === picked.q) return;
+  picked = null; $('p-d').disabled = $('p-s').disabled = false; $('p-s').value = ''; $('p-m').innerHTML = '';
+});
 $('q').addEventListener('input', drawList);
 $('feat').addEventListener('scroll', dots, { passive: true });
 $('feat').addEventListener('keydown', e => {

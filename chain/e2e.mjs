@@ -19,13 +19,16 @@ const topics = { sports: ['Will Rovers win the cup final?', 'Will the tennis fin
 let n = 0;
 const questions = Object.entries(topics).flatMap(([tag, list]) => list.map(question => ({ tag, title: 'Event ' + ++n, m: { id: String(1000 + n), question, outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: later(48 + n), volumeNum: 100 - n, resolutionSource: 'https://www.example.org/x' } })));
 createServer((req, res) => {
-  const url = new URL(req.url, 'http://x'), id = url.pathname.match(/^\/markets\/(\d+)$/)?.[1], found = questions.find(q => q.m.id === id);
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/public-search') return res.end(JSON.stringify({ events: questions.filter(q => q.tag === 'pitched').map(q => ({ title: q.title, markets: [q.m] })) }));
+  const id = url.pathname.match(/^\/markets\/(\d+)$/)?.[1], found = questions.find(q => q.m.id === id);
   if (id && !found) return res.writeHead(404).end();
   res.end(JSON.stringify(id ? found.m : questions.filter(q => q.tag === url.searchParams.get('tag_slug')).map(q => ({ slug: 'e', title: q.title, markets: [q.m] }))));
 }).listen(8099);
 const keep = async () => { const result = await run({ limit: 50 }); assert.equal(result?.failed, 0); return result; };
 
 const CHAIN_FILE = new URL('../docs/chain.json', import.meta.url);
+rmSync(CHAIN_FILE, { force: true }); // the live site's addresses; this test deploys its own
 const step = name => console.log('\n== ' + name);
 mkdirSync('shots', { recursive: true });
 const rpc = (method, params) => fetch(process.env.RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then(r => r.json()).then(r => { if (r.error) throw new Error(JSON.stringify(r.error)); return r.result; });
@@ -58,6 +61,7 @@ try {
   // ---- browser
   const types = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
   const server = createServer((req, res) => {
+    if (req.url.startsWith('/find?')) return fetch(process.env.POLYMARKET_API + '/public-search' + req.url.slice(5)).then(r => r.text()).then(t => res.end(t)); // Vercel does this on the live site
     const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
     try { const data = readFileSync(new URL('../docs/' + name, import.meta.url)); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { res.writeHead(404).end(); }
   }).listen(8080);
@@ -113,7 +117,7 @@ try {
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
   await adminPage(); await office.screenshot({ path: 'shots/admin.png' });
-  await office.click('[data-a=approve]'); await done(office, 'Pitch is live');
+  await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
   await phone.reload(); await phone.fill('#q', 'chess'); await tab(phone, 'markets'); await phone.waitForSelector('#markets article');
   assert.match(await phone.innerText('#markets article'), /Will a chess game between champions be drawn/);
   await lib.send(alice, tx.bet(config, 13, true, STRK)); await lib.send(bob, tx.bet(config, 13, false, STRK));
@@ -169,6 +173,29 @@ try {
   await adminPage(); await office.click('[data-a=uninvite]'); await done(office, 'Invitation withdrawn');
   roles = await chain.roles();
   assert.ok(BigInt(roles.arbiter) === BigInt(friend.address) && BigInt(roles.invited) === 0n && BigInt(roles.owner) === BigInt(boss.address));
+
+  step('a pitch matched to Polymarket settles by itself');
+  const ends = new Date((await chain.now() + 20 * DAY) * 1000).toISOString();
+  const topic = { tag: 'pitched', title: 'Harbour bridge', m: { ...questions[0].m, id: '2001', question: 'Harbour bridge reopened before 5,000 crossings?', outcomePrices: '["0.4","0.6"]', closed: false, endDate: ends } };
+  questions.unshift(topic);
+  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await tab(phone, 'pitch'); await phone.click('[data-a=newpitch] >> nth=0');
+  await phone.fill('#p-q', 'Will the harbour bridge be reopened before 4,000 crossings?'); await phone.press('#p-q', 'Tab');
+  await phone.waitForSelector('#p-m .note'); await phone.screenshot({ path: 'shots/phone-match.png' });
+  await phone.click('[data-a=usematch]'); assert.equal(await phone.inputValue('#p-q'), topic.m.question); assert.ok(await phone.isDisabled('#p-d'));
+  await phone.fill('#p-q', 'Will something else happen?'); assert.ok(!(await phone.isDisabled('#p-d')), 'new wording undoes the match');
+  await phone.fill('#p-q', 'harbour bridge reopened before 5k crossings?'); await phone.press('#p-q', 'Tab');
+  await phone.waitForSelector('#p-m .main'); await phone.click('[data-a=usematch]'); await phone.click('dialog form .two:last-child .main'); await done(phone, 'Pitch is open');
+  for (const p of people.slice(1, 10)) await lib.send(p, tx.vote(config, 2, true));
+  await adminPage(); await office.click('[data-a=approve]'); await office.waitForSelector('[data-a=approvematch].main'); await office.screenshot({ path: 'shots/admin-match.png' });
+  await office.click('[data-a=approvematch]'); await done(office, 'post automatically');
+  const id = (await chain.pitches())[1].marketId, [label] = await chain.details(id, id);
+  assert.ok(label.pm === '2001' && label.q === topic.m.question && label.s === 'Polymarket result');
+  assert.equal((await chain.markets())[id - 1].close, Math.floor(Date.parse(ends) / 1000));
+  await lib.send(alice, tx.bet(config, id, true, STRK)); await lib.send(bob, tx.bet(config, id, false, STRK));
+  Object.assign(topic.m, { closed: true, outcomePrices: '["1","0"]' }); await keep();
+  let own = (await chain.markets())[id - 1]; assert.ok(own.status === 'proposed' && own.outcome, 'the updater posts the result');
+  await skip(DAY + 60); await keep();
+  assert.equal((await chain.markets())[id - 1].status, 'settled');
 
   step('a missing question is called off');
   const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);

@@ -5,6 +5,12 @@
   "buildCommand": "echo ready",
   "outputDirectory": "docs",
   "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- docs vercel.json || exit 1",
+  "rewrites": [
+    {
+      "source": "/find",
+      "destination": "https://gamma-api.polymarket.com/public-search"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

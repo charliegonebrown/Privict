@@ -1,4 +1,6 @@
 // Finds YES/NO questions on Polymarket's public API, and reads their results.
+import { closeTime, list, yesPrice } from '../docs/match.js';
+export { closeTime };
 const API = process.env.POLYMARKET_API || 'https://gamma-api.polymarket.com';
 const HOUR = 36e5, DAY = 24 * HOUR;
 const PER_CATEGORY = 6;
@@ -21,8 +23,6 @@ const PEOPLE = new Set(['Crime', 'Gossip']);
 const BLOCKED_WORDS = /\b(die|dies|died|deaths?|dead|kill\w*|alive|casualt\w*|fatalit\w*|execut(ed|ion)|assassin\w*|shot|shooting|stab\w*|kidnap\w*|missing|suicide|overdose|injur\w*|abus\w*|rap(e|ed|ist)|affairs?|cheat\w*|sex\w*|nudes?|gay|lesbian|pregnan\w*|miscarr\w*|abortion|baby|child|children|son|daughter|rehab|hospitali\w*|cancer|diagnos\w*)\b/i;
 const DULL = /^exact score|any other score|\bposts? \d|\d tweets|odds leader/i;
 
-const list = v => { try { return Array.isArray(v) ? v : JSON.parse(v || '[]'); } catch { return []; } };
-const time = v => v ? Date.parse(String(v).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) : NaN;
 const STOP = new Set('will the and for end who win than more less above below between least most have with from what this that'.split(' '));
 const words = q => new Set((q.toLowerCase().match(/[\p{L}]{3,}/gu) || []).filter(w => !STOP.has(w)));
 /** True when two questions share at least half of their main words. */
@@ -31,10 +31,7 @@ export const similar = (a, b) => {
   return both / (x.size + y.size - both || 1) >= 0.5;
 };
 const allowed = q => !BLOCKED_WORDS.test(q) && !DULL.test(q);
-const yesPrice = m => Number(list(m.outcomePrices)[0]);
 
-/** Betting stops at kick-off for games, otherwise at the market's end date. */
-export const closeTime = m => Math.min(...[time(m.endDate), time(m.gameStartTime)].filter(Number.isFinite));
 
 export function status(m, close, now) {
   const p = yesPrice(m);
@@ -76,7 +73,7 @@ export function pick(events, category, now) {
   return found;
 }
 
-async function get(path) {
+export async function get(path) {
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(API + path, { signal: AbortSignal.timeout(30000) });

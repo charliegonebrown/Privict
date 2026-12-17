@@ -10,7 +10,7 @@ Privict runs on **Starknet Sepolia, a test network**. The contracts have not bee
 
 **Group bets.** Start a bet, send the link, and everyone stakes the same amount. Picks are stored as hashes until betting closes. A judge who isn't betting enters the result. If two thirds of the group dispute it, everyone is refunded.
 
-**Pitch a Bet.** Anyone can pitch a question. At 10 votes it is reviewed and can become a public market.
+**Pitch a Bet.** Anyone can pitch a question. At 10 votes it is reviewed and can become a public market. If the same question is on Polymarket, the admin can match it and its result posts automatically.
 
 ## Results and disputes
 

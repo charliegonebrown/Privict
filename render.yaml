@@ -13,6 +13,7 @@ services:
       paths:
         - chain/**
         - docs/starknet.js
+        - docs/match.js
         - docs/chain.json
         - render.yaml
     envVars:
