@@ -8,7 +8,7 @@ export const CHAIN_FILE = new URL('../docs/chain.json', import.meta.url);
 export const FEED_FILE = new URL('../docs/markets.json', import.meta.url);
 export const TOKEN = '0x4718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d';
 export const RPC = process.env.RPC_URL ? [process.env.RPC_URL]
-  : ['https://api.cartridge.gg/x/starknet/sepolia/rpc/v0_10', 'https://sepolia.nodes.starknet.org/rpc/v0_10', 'https://starknet-sepolia-rpc.publicnode.com'];
+  : ['https://sepolia.nodes.starknet.org/rpc/v0_10', 'https://starknet-sepolia-rpc.publicnode.com', 'https://api.cartridge.gg/x/starknet/sepolia/rpc/v0_10'];
 // OpenZeppelin account, already on Sepolia.
 const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
 
