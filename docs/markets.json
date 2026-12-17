@@ -1,6 +1,6 @@
 {
  "source": "Polymarket Gamma API",
- "updated": "2026-12-17T17:20:48.557Z",
+ "updated": "2026-12-17T17:24:03.280Z",
  "markets": [
   {
    "id": "1357398",
@@ -74,7 +74,7 @@
    "e": "What price will Ethereum hit December 14-20?",
    "c": "Crypto",
    "close": "2026-12-21T05:00:00.000Z",
-   "p": 23,
+   "p": 22,
    "s": "binance.com",
    "url": "https://polymarket.com/event/what-price-will-ethereum-hit-december-14-20-2026",
    "st": "open"
@@ -96,7 +96,7 @@
    "e": "Solana above ___ on December 18?",
    "c": "Crypto",
    "close": "2026-12-18T17:00:00.000Z",
-   "p": 23,
+   "p": 22,
    "s": "binance.com",
    "url": "https://polymarket.com/event/solana-above-on-december-18-2026",
    "st": "open"
@@ -217,7 +217,7 @@
    "e": "SpaceX Starship Flight Test 16?",
    "c": "Tech",
    "close": "2026-12-21T04:59:00.000Z",
-   "p": 54,
+   "p": 52,
    "s": "youtube.com",
    "url": "https://polymarket.com/event/spacex-starship-flight-test-16",
    "st": "open"
@@ -242,6 +242,171 @@
    "p": 38,
    "s": "Polymarket's market rules",
    "url": "https://polymarket.com/event/claude-6-released-byptptpt",
+   "st": "open"
+  },
+  {
+   "id": "7673303",
+   "q": "Will Elon Musk post 300-319 tweets from December 11 to December 18, 2026?",
+   "e": "Elon Musk # tweets December 11 - December 18, 2026?",
+   "c": "Politics",
+   "close": "2026-12-18T17:00:00.000Z",
+   "p": 45,
+   "s": "x.com",
+   "url": "https://polymarket.com/event/elon-musk-of-tweets-december-11-december-18-2026",
+   "st": "open"
+  },
+  {
+   "id": "7179306",
+   "q": "Howard Lutnick out as Secretary of Commerce by March 31, 2027?",
+   "e": "Howard Lutnick out as Secretary of Commerce by...?",
+   "c": "Politics",
+   "close": "2027-04-01T03:59:00.000Z",
+   "p": 55,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/howard-lutnick-out-as-secretary-of-commerce-by-december-31",
+   "st": "open"
+  },
+  {
+   "id": "6917419",
+   "q": "Will Alice Huang be federally charged by March 31, 2027?",
+   "e": "Alice Huang federally charged by?",
+   "c": "Politics",
+   "close": "2027-04-01T03:59:00.000Z",
+   "p": 56,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/alice-huang-federally-charged-by",
+   "st": "open"
+  },
+  {
+   "id": "7673265",
+   "q": "Will Donald Trump post 40-59 Truth Social posts from December 11 to December 18, 2026?",
+   "e": "Donald Trump # Truth Social posts December 11 - December 18, 2026?",
+   "c": "Politics",
+   "close": "2026-12-18T17:00:00.000Z",
+   "p": 74,
+   "s": "truthsocial.com",
+   "url": "https://polymarket.com/event/donald-trump-of-truth-social-posts-december-11-december-18-2026",
+   "st": "open"
+  },
+  {
+   "id": "7104937",
+   "q": "JD Vance Republican nomination odds leader on March 31?",
+   "e": "Republican nomination odds leader on March 31?",
+   "c": "Politics",
+   "close": "2027-03-31T16:00:00.000Z",
+   "p": 62,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/republican-nomination-odds-leader-on-march-31",
+   "st": "open"
+  },
+  {
+   "id": "3347380",
+   "q": "Will Marco Rubio announce a presidential run before 2028?",
+   "e": "Who will announce Presidential run before 2028?",
+   "c": "Politics",
+   "close": "2026-12-31T00:00:00.000Z",
+   "p": 68,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/who-will-announce-presidential-run-before-2028-20260803142755224",
+   "st": "open"
+  },
+  {
+   "id": "7400842",
+   "q": "Will Pedro Colón win the 2027 Wisconsin Supreme Court election?",
+   "e": "2027 Wisconsin Supreme Court Election Winner",
+   "c": "Crime",
+   "close": "2027-04-07T03:59:00.000Z",
+   "p": 91,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/2027-wisconsin-supreme-court-election-winner",
+   "st": "open"
+  },
+  {
+   "id": "7793359",
+   "q": "Will the Spanish government pardon Álvaro García Ortiz by December 31, 2026?",
+   "e": "Will the Spanish government pardon Álvaro García Ortiz by...?",
+   "c": "Crime",
+   "close": "2027-01-01T04:59:00.000Z",
+   "p": 85,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/will-the-spanish-government-pardon-alvaro-garcia-ortiz-by",
+   "st": "open"
+  },
+  {
+   "id": "2053086",
+   "q": "SPLC found guilty in 2026?",
+   "e": "SPLC found guilty in 2026?",
+   "c": "Crime",
+   "close": "2027-01-01T04:59:00.000Z",
+   "p": 14,
+   "s": "npr.org",
+   "url": "https://polymarket.com/event/splc-found-guilty-in-2026",
+   "st": "open"
+  },
+  {
+   "id": "6908170",
+   "q": "Jensen Huang divorce by March 31, 2027?",
+   "e": "Jensen Huang divorce by...?",
+   "c": "Gossip",
+   "close": "2027-04-01T03:59:00.000Z",
+   "p": 14,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/jensen-huang-divorce-in-2026",
+   "st": "open"
+  },
+  {
+   "id": "3566247",
+   "q": "Livvy Dunne and Paul Skenes engaged in 2026?",
+   "e": "Livvy Dunne and Paul Skenes engaged in 2026?",
+   "c": "Gossip",
+   "close": "2027-01-01T04:59:00.000Z",
+   "p": 24,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/livvy-dunne-and-paul-skenes-engaged-in-2026",
+   "st": "open"
+  },
+  {
+   "id": "6920656",
+   "q": "Will J.D. Vance attend Super Bowl LXI?",
+   "e": "Who will attend the 2027 Big Game?",
+   "c": "Gossip",
+   "close": "2027-02-15T04:59:00.000Z",
+   "p": 21,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/who-will-attend-the-2027-big-game",
+   "st": "open"
+  },
+  {
+   "id": "4571301",
+   "q": "Scooter Braun and Sydney Sweeney engaged in 2026?",
+   "e": "Scooter Braun and Sydney Sweeney engaged in 2026?",
+   "c": "Gossip",
+   "close": "2026-12-31T23:59:00.000Z",
+   "p": 14,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/scooter-braun-and-sydney-sweeney-engaged-in-2026",
+   "st": "open"
+  },
+  {
+   "id": "3359195",
+   "q": "Madison Beer and Justin Herbert confirmed married by December 31?",
+   "e": "Madison Beer and Justin Herbert confirmed married by December 31?",
+   "c": "Gossip",
+   "close": "2027-01-01T04:59:00.000Z",
+   "p": 50,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/madison-beer-and-justin-herbert-confirmed-married-by-december-31-20260804005421104",
+   "st": "open"
+  },
+  {
+   "id": "3047984",
+   "q": "Jacob Elordi and Kendall Jenner engaged in 2026?",
+   "e": "Jacob Elordi and Kendall Jenner engaged in 2026?",
+   "c": "Gossip",
+   "close": "2027-01-01T04:59:00.000Z",
+   "p": 41,
+   "s": "Polymarket result",
+   "url": "https://polymarket.com/event/jacob-elordi-and-kendall-jenner-engaged-in-2026-20260723001315087",
    "st": "open"
   }
  ]
