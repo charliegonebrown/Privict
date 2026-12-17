@@ -20,6 +20,6 @@ jobs:
       - uses: foundry-rs/setup-snfoundry@v3
         with:
           starknet-foundry-version: "0.64.0"
-      - run: scarb fmt --check
       - run: scarb build
       - run: snforge test
+      - run: scarb fmt --check

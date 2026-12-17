@@ -261,8 +261,8 @@ pub mod PrivictMarket {
             let market = self.load(market_id);
             let now = get_block_timestamp();
             let unresolved = market.status == Status::Open && now > market.resolve_by;
-            let unruled = market.status == Status::Disputed
-                && now > market.stage_at + RULING_WINDOW;
+            let unruled = market.status == Status::Disputed && now > market.stage_at
+                + RULING_WINDOW;
             assert(unresolved || unruled, 'NOT_EXPIRED');
             self.void(market_id, market);
         }
