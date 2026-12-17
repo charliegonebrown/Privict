@@ -42,19 +42,33 @@ pub trait IPrivictPitches<T> {
 /// Anyone can pitch a market. With enough votes, the owner can list it.
 #[starknet::contract]
 pub mod PrivictPitches {
-    use core::num::traits::Zero;
     use starknet::storage::{
         Map, StoragePathEntry, StoragePointerReadAccess, StoragePointerWriteAccess,
     };
     use starknet::{ContractAddress, get_block_timestamp, get_caller_address};
+    use crate::ownable::OwnableComponent;
     use super::{IPrivictPitches, Pitch, PitchStatus};
+
+    component!(path: OwnableComponent, storage: ownable, event: OwnableEvent);
+
+    #[abi(embed_v0)]
+    impl OwnableImpl = OwnableComponent::OwnableImpl<ContractState>;
+    impl OwnableInternal = OwnableComponent::InternalImpl<ContractState>;
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    pub enum Event {
+        #[flat]
+        OwnableEvent: OwnableComponent::Event,
+    }
 
     const VOTE_PERIOD: u64 = 604800; // 7 days
     const MAX_DAYS: u64 = 15552000; // 180 days
 
     #[storage]
     struct Storage {
-        owner: ContractAddress,
+        #[substorage(v0)]
+        ownable: OwnableComponent::Storage,
         vote_target: u32,
         count: u64,
         pitches: Map<u64, Pitch>,
@@ -63,9 +77,8 @@ pub mod PrivictPitches {
 
     #[constructor]
     fn constructor(ref self: ContractState, owner: ContractAddress, vote_target: u32) {
-        assert(owner.is_non_zero(), 'ZERO_OWNER');
         assert(vote_target > 0, 'ZERO_TARGET');
-        self.owner.write(owner);
+        self.ownable.initialize(owner);
         self.vote_target.write(vote_target);
     }
 
@@ -186,7 +199,7 @@ pub mod PrivictPitches {
         }
 
         fn assert_owner_can_review(self: @ContractState, pitch_id: u64) {
-            assert(get_caller_address() == self.owner.read(), 'NOT_OWNER');
+            self.ownable.assert_owner();
             self.assert_exists(pitch_id);
         }
     }

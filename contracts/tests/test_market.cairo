@@ -2,6 +2,7 @@ use privict::interfaces::{
     IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarketDispatcher,
     IPrivictMarketDispatcherTrait, Status,
 };
+use privict::ownable::{IOwnableDispatcher, IOwnableDispatcherTrait};
 use snforge_std::{
     ContractClassTrait, DeclareResultTrait, declare, start_cheat_block_timestamp_global,
     start_cheat_caller_address, stop_cheat_caller_address,
@@ -44,7 +45,7 @@ impl EnvImpl of EnvTrait {
     }
     fn propose(self: @Env, outcome: bool) {
         start_cheat_block_timestamp_global(CLOSE);
-        self.act('resolver').propose_result(1, outcome);
+        self.act('operator').propose_result(1, outcome);
     }
     fn settle(self: @Env, outcome: bool) {
         self.propose(outcome);
@@ -56,7 +57,7 @@ impl EnvImpl of EnvTrait {
 fn setup() -> Env {
     start_cheat_block_timestamp_global(START);
     let (token, _) = declare("MockToken").unwrap().contract_class().deploy(@array![]).unwrap();
-    let mut calldata: Array<felt252> = array!['owner', 'resolver', 'arbiter', token.into()];
+    let mut calldata: Array<felt252> = array!['owner', 'operator', 'arbiter', token.into()];
     UNIT.serialize(ref calldata);
     BOND.serialize(ref calldata);
     calldata.append(200);
@@ -72,7 +73,7 @@ fn setup() -> Env {
         app: IPrivictMarketDispatcher { contract_address: app },
         token: IERC20Dispatcher { contract_address: token },
     };
-    env.act('owner').create_market("Will it rain?", "Met office", CLOSE, DEADLINE);
+    env.act('owner').create_market("Will it rain?", "Met office", CLOSE, DEADLINE, 0);
     env
 }
 
@@ -146,7 +147,7 @@ fn arbiter_can_overturn_result() {
 }
 
 #[test]
-fn missing_resolver_unlocks_refunds() {
+fn missing_operator_unlocks_refunds() {
     let env = setup();
     env.fill();
     start_cheat_block_timestamp_global(DEADLINE + 1);
@@ -277,23 +278,23 @@ fn rejects_unknown_market() {
 }
 
 #[test]
-#[should_panic(expected: 'NOT_OWNER')]
-fn only_owner_creates() {
-    setup().act('alice').create_market("Mine?", "Me", CLOSE, DEADLINE);
+#[should_panic(expected: 'NOT_OPERATOR')]
+fn strangers_cannot_create() {
+    setup().act('alice').create_market("Mine?", "Me", CLOSE, DEADLINE, 0);
 }
 
 #[test]
-#[should_panic(expected: 'NOT_RESOLVER')]
-fn only_resolver_proposes() {
+#[should_panic(expected: 'NOT_OPERATOR')]
+fn only_operator_proposes() {
     let env = setup();
     start_cheat_block_timestamp_global(CLOSE);
-    env.act('owner').propose_result(1, true);
+    env.act('alice').propose_result(1, true);
 }
 
 #[test]
 #[should_panic(expected: 'STILL_BETTING')]
 fn cannot_propose_early() {
-    setup().act('resolver').propose_result(1, true);
+    setup().act('operator').propose_result(1, true);
 }
 
 #[test]
@@ -336,7 +337,7 @@ fn owner_cannot_cancel_after_result() {
 #[test]
 fn lists_markets_and_positions() {
     let env = setup();
-    env.act('owner').create_market("Second market?", "Source", CLOSE, DEADLINE);
+    env.act('owner').create_market("Second market?", "Source", CLOSE, DEADLINE, 0);
     env.fill();
     let markets = env.app.get_markets(1, 10);
     assert!(markets.len() == 2);
@@ -347,12 +348,12 @@ fn lists_markets_and_positions() {
 }
 
 #[test]
-fn resolver_can_stop_betting_early() {
+fn operator_can_stop_betting_early() {
     let env = setup();
     env.fill();
     start_cheat_block_timestamp_global(START + 10);
-    env.act('resolver').close_betting(1);
-    env.act('resolver').propose_result(1, true);
+    env.act('operator').close_betting(1);
+    env.act('operator').propose_result(1, true);
     assert!(env.app.get_market(1).status == Status::Proposed);
 }
 
@@ -360,12 +361,97 @@ fn resolver_can_stop_betting_early() {
 #[should_panic(expected: 'BETTING_CLOSED')]
 fn cannot_bet_after_early_close() {
     let env = setup();
-    env.act('resolver').close_betting(1);
+    env.act('operator').close_betting(1);
     env.act('alice').bet(1, true, 500);
 }
 
 #[test]
-#[should_panic(expected: 'NOT_RESOLVER')]
-fn only_resolver_stops_betting() {
+#[should_panic(expected: 'NOT_OPERATOR')]
+fn only_operator_stops_betting() {
     setup().act('alice').close_betting(1);
+}
+
+fn owners(env: @Env) -> IOwnableDispatcher {
+    IOwnableDispatcher { contract_address: *env.app.contract_address }
+}
+
+#[test]
+fn ownership_moves_in_two_steps() {
+    let env = setup();
+    env.act('owner');
+    owners(@env).propose_owner(addr('admin'));
+    assert!(owners(@env).get_owners() == (addr('owner'), addr('admin')));
+    env.act('admin');
+    owners(@env).accept_owner();
+    assert!(owners(@env).get_owners() == (addr('admin'), addr(0)));
+    env.act('admin').set_arbiter(addr('judge'));
+    assert!(env.app.get_roles() == (addr('operator'), addr('judge')));
+}
+
+#[test]
+#[should_panic(expected: 'NOT_INVITED')]
+fn strangers_cannot_accept() {
+    let env = setup();
+    env.act('owner');
+    owners(@env).propose_owner(addr('admin'));
+    env.act('alice');
+    owners(@env).accept_owner();
+}
+
+#[test]
+#[should_panic(expected: 'NOT_INVITED')]
+fn invitation_can_be_withdrawn() {
+    let env = setup();
+    env.act('owner');
+    owners(@env).propose_owner(addr('admin'));
+    owners(@env).propose_owner(addr(0));
+    env.act('admin');
+    owners(@env).accept_owner();
+}
+
+#[test]
+#[should_panic(expected: 'NOT_OWNER')]
+fn operator_cannot_invite_an_owner() {
+    let env = setup();
+    env.act('operator');
+    owners(@env).propose_owner(addr('operator'));
+}
+
+#[test]
+#[should_panic(expected: 'NOT_OWNER')]
+fn operator_cannot_take_fees() {
+    let env = setup();
+    env.fill();
+    env.settle(true);
+    env.act('operator').withdraw_fees(addr('operator'));
+}
+
+#[test]
+#[should_panic(expected: 'NOT_OWNER')]
+fn operator_cannot_choose_the_arbiter() {
+    setup().act('operator').set_arbiter(addr('alice'));
+}
+
+#[test]
+#[should_panic(expected: 'ARBITER_IS_OPERATOR')]
+fn arbiter_cannot_be_the_operator() {
+    setup().act('owner').set_arbiter(addr('operator'));
+}
+
+#[test]
+#[should_panic(expected: 'OWN_RESULT')]
+fn nobody_rules_on_their_own_result() {
+    let env = setup();
+    env.fill();
+    env.act('owner').set_arbiter(addr('owner'));
+    start_cheat_block_timestamp_global(CLOSE);
+    env.act('owner').propose_result(1, true);
+    env.act('carol').dispute(1);
+    env.act('owner').rule(1, true);
+}
+
+#[test]
+#[should_panic(expected: 'ID_TAKEN')]
+fn expected_number_must_match() {
+    setup().act('operator').create_market("Another?", "Source", CLOSE, DEADLINE, 5);
 }

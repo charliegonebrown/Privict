@@ -1,5 +1,9 @@
 /// Shared-pool YES/NO markets. Winners split the whole pool, minus a fee.
 ///
+/// The owner is a person. The operator is the automatic updater: it can list markets,
+/// post results and call markets off, but it can't take fees or change who is in charge.
+/// Nobody can move stakes except by settling or refunding a market.
+///
 /// This version is NOT private: bettor addresses are public on-chain.
 #[starknet::contract]
 pub mod PrivictMarket {
@@ -11,6 +15,13 @@ pub mod PrivictMarket {
     use crate::interfaces::{
         IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position, Status,
     };
+    use crate::ownable::OwnableComponent;
+
+    component!(path: OwnableComponent, storage: ownable, event: OwnableEvent);
+
+    #[abi(embed_v0)]
+    impl OwnableImpl = OwnableComponent::OwnableImpl<ContractState>;
+    impl OwnableInternal = OwnableComponent::InternalImpl<ContractState>;
 
     const BPS: u256 = 10000;
     const MAX_FEE_BPS: u16 = 500;
@@ -19,8 +30,9 @@ pub mod PrivictMarket {
 
     #[storage]
     struct Storage {
-        owner: ContractAddress,
-        resolver: ContractAddress,
+        #[substorage(v0)]
+        ownable: OwnableComponent::Storage,
+        operator: ContractAddress,
         arbiter: ContractAddress,
         token: ContractAddress,
         stake_unit: u256,
@@ -38,6 +50,8 @@ pub mod PrivictMarket {
     #[event]
     #[derive(Drop, starknet::Event)]
     pub enum Event {
+        #[flat]
+        OwnableEvent: OwnableComponent::Event,
         MarketCreated: MarketCreated,
         BetPlaced: BetPlaced,
         ResultProposed: ResultProposed,
@@ -115,25 +129,19 @@ pub mod PrivictMarket {
     fn constructor(
         ref self: ContractState,
         owner: ContractAddress,
-        resolver: ContractAddress,
+        operator: ContractAddress,
         arbiter: ContractAddress,
         token: ContractAddress,
         stake_unit: u256,
         dispute_bond: u256,
         fee_bps: u16,
     ) {
-        assert(owner.is_non_zero(), 'ZERO_OWNER');
-        assert(resolver.is_non_zero(), 'ZERO_RESOLVER');
-        assert(arbiter.is_non_zero(), 'ZERO_ARBITER');
         assert(token.is_non_zero(), 'ZERO_TOKEN');
-        // Whoever proposes a result must not also judge disputes about it.
-        assert(resolver != arbiter, 'ARBITER_IS_RESOLVER');
         assert(stake_unit > 0, 'ZERO_STAKE_UNIT');
         assert(dispute_bond > 0, 'ZERO_BOND');
         assert(fee_bps <= MAX_FEE_BPS, 'FEE_TOO_HIGH');
-        self.owner.write(owner);
-        self.resolver.write(resolver);
-        self.arbiter.write(arbiter);
+        self.ownable.initialize(owner);
+        self.write_roles(operator, arbiter);
         self.token.write(token);
         self.stake_unit.write(stake_unit);
         self.dispute_bond.write(dispute_bond);
@@ -142,20 +150,24 @@ pub mod PrivictMarket {
 
     #[abi(embed_v0)]
     impl PrivictMarketImpl of IPrivictMarket<ContractState> {
+        /// `expected_id` makes the call fail if another market took that number first.
+        /// Use zero to accept any number.
         fn create_market(
             ref self: ContractState,
             question: ByteArray,
             source: ByteArray,
             close_time: u64,
             resolve_by: u64,
+            expected_id: u64,
         ) -> u64 {
-            assert(get_caller_address() == self.owner.read(), 'NOT_OWNER');
+            self.assert_operator();
             assert(question.len() > 0, 'EMPTY_QUESTION');
             assert(source.len() > 0, 'EMPTY_SOURCE');
             assert(close_time > get_block_timestamp(), 'CLOSE_IN_PAST');
             assert(resolve_by > close_time, 'BAD_DEADLINE');
 
             let market_id = self.count.read() + 1;
+            assert(expected_id == 0 || expected_id == market_id, 'ID_TAKEN');
             self.count.write(market_id);
             self
                 .markets
@@ -169,6 +181,7 @@ pub mod PrivictMarket {
                         no_pool: 0,
                         status: Status::Open,
                         outcome: false,
+                        proposer: Zero::zero(),
                         disputer: Zero::zero(),
                         bond: 0,
                         bond_returned: false,
@@ -205,7 +218,7 @@ pub mod PrivictMarket {
 
         /// Stops betting early, for when the answer is known before the closing time.
         fn close_betting(ref self: ContractState, market_id: u64) {
-            assert(get_caller_address() == self.resolver.read(), 'NOT_RESOLVER');
+            self.assert_operator();
             let mut market = self.load(market_id);
             let now = get_block_timestamp();
             assert(market.status == Status::Open, 'NOT_OPEN');
@@ -215,7 +228,7 @@ pub mod PrivictMarket {
         }
 
         fn propose_result(ref self: ContractState, market_id: u64, outcome: bool) {
-            assert(get_caller_address() == self.resolver.read(), 'NOT_RESOLVER');
+            self.assert_operator();
             let mut market = self.load(market_id);
             let now = get_block_timestamp();
             assert(market.status == Status::Open, 'NOT_OPEN');
@@ -223,6 +236,7 @@ pub mod PrivictMarket {
             assert(now <= market.resolve_by, 'TOO_LATE');
             market.status = Status::Proposed;
             market.outcome = outcome;
+            market.proposer = get_caller_address();
             market.stage_at = now;
             self.markets.entry(market_id).write(market);
             self.emit(ResultProposed { market_id, outcome });
@@ -253,9 +267,11 @@ pub mod PrivictMarket {
 
         /// The arbiter's decision on a disputed result is final.
         fn rule(ref self: ContractState, market_id: u64, outcome: bool) {
-            assert(get_caller_address() == self.arbiter.read(), 'NOT_ARBITER');
+            let caller = get_caller_address();
+            assert(caller == self.arbiter.read(), 'NOT_ARBITER');
             let mut market = self.load(market_id);
             assert(market.status == Status::Disputed, 'NOT_DISPUTED');
+            assert(caller != market.proposer, 'OWN_RESULT');
             assert(get_block_timestamp() <= market.stage_at + RULING_WINDOW, 'TOO_LATE');
             market.bond_returned = outcome != market.outcome;
             market.outcome = outcome;
@@ -270,15 +286,14 @@ pub mod PrivictMarket {
             self.settle(market_id, market);
         }
 
-        /// The owner can call off a market until a result is proposed. The arbiter can
-        /// call off a disputed one. Everyone is refunded.
+        /// The owner or operator can call off a market until a result is posted. The
+        /// arbiter can call off a disputed one. Everyone is refunded.
         fn cancel(ref self: ContractState, market_id: u64) {
             let market = self.load(market_id);
-            let caller = get_caller_address();
             if market.status == Status::Disputed {
-                assert(caller == self.arbiter.read(), 'NOT_ARBITER');
+                assert(get_caller_address() == self.arbiter.read(), 'NOT_ARBITER');
             } else {
-                assert(caller == self.owner.read(), 'NOT_OWNER');
+                self.assert_operator();
                 assert(market.status == Status::Open, 'NOT_OPEN');
             }
             self.void(market_id, market);
@@ -305,8 +320,18 @@ pub mod PrivictMarket {
             amount
         }
 
+        fn set_operator(ref self: ContractState, operator: ContractAddress) {
+            self.ownable.assert_owner();
+            self.write_roles(operator, self.arbiter.read());
+        }
+
+        fn set_arbiter(ref self: ContractState, arbiter: ContractAddress) {
+            self.ownable.assert_owner();
+            self.write_roles(self.operator.read(), arbiter);
+        }
+
         fn withdraw_fees(ref self: ContractState, recipient: ContractAddress) -> u256 {
-            assert(get_caller_address() == self.owner.read(), 'NOT_OWNER');
+            self.ownable.assert_owner();
             assert(recipient.is_non_zero(), 'ZERO_RECIPIENT');
             let amount = self.fees.read();
             assert(amount > 0, 'NO_FEES');
@@ -405,10 +430,31 @@ pub mod PrivictMarket {
         fn dispute_bond(self: @ContractState) -> u256 {
             self.dispute_bond.read()
         }
+
+        fn get_roles(self: @ContractState) -> (ContractAddress, ContractAddress) {
+            (self.operator.read(), self.arbiter.read())
+        }
     }
 
     #[generate_trait]
     impl Internal of InternalTrait {
+        fn assert_operator(self: @ContractState) {
+            let caller = get_caller_address();
+            assert(
+                caller == self.operator.read() || self.ownable.is_owner(caller), 'NOT_OPERATOR',
+            );
+        }
+
+        fn write_roles(
+            ref self: ContractState, operator: ContractAddress, arbiter: ContractAddress,
+        ) {
+            assert(operator.is_non_zero(), 'ZERO_OPERATOR');
+            assert(arbiter.is_non_zero(), 'ZERO_ARBITER');
+            assert(operator != arbiter, 'ARBITER_IS_OPERATOR');
+            self.operator.write(operator);
+            self.arbiter.write(arbiter);
+        }
+
         fn load(self: @ContractState, market_id: u64) -> Market {
             assert(market_id > 0 && market_id <= self.count.read(), 'NO_MARKET');
             self.markets.entry(market_id).read()

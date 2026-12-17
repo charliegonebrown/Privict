@@ -21,6 +21,8 @@ pub struct Market {
     pub status: Status,
     /// Proposed result until settled, then the final one. True means YES.
     pub outcome: bool,
+    /// Who posted the result. They can't also rule on a dispute about it.
+    pub proposer: ContractAddress,
     /// Who disputed the result, or zero.
     pub disputer: ContractAddress,
     pub bond: u256,
@@ -48,7 +50,12 @@ pub trait IERC20<T> {
 #[starknet::interface]
 pub trait IPrivictMarket<T> {
     fn create_market(
-        ref self: T, question: ByteArray, source: ByteArray, close_time: u64, resolve_by: u64,
+        ref self: T,
+        question: ByteArray,
+        source: ByteArray,
+        close_time: u64,
+        resolve_by: u64,
+        expected_id: u64,
     ) -> u64;
     fn bet(ref self: T, market_id: u64, yes: bool, amount: u256);
     fn close_betting(ref self: T, market_id: u64);
@@ -59,6 +66,8 @@ pub trait IPrivictMarket<T> {
     fn cancel(ref self: T, market_id: u64);
     fn expire(ref self: T, market_id: u64);
     fn claim(ref self: T, market_id: u64) -> u256;
+    fn set_operator(ref self: T, operator: ContractAddress);
+    fn set_arbiter(ref self: T, arbiter: ContractAddress);
     fn withdraw_fees(ref self: T, recipient: ContractAddress) -> u256;
 
     fn get_market(self: @T, market_id: u64) -> Market;
@@ -70,4 +79,6 @@ pub trait IPrivictMarket<T> {
     fn market_count(self: @T) -> u64;
     fn fees_accrued(self: @T) -> u256;
     fn dispute_bond(self: @T) -> u256;
+    /// The operator and the arbiter.
+    fn get_roles(self: @T) -> (ContractAddress, ContractAddress);
 }
