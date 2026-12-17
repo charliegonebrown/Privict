@@ -1,6 +1,7 @@
 // Checks that the public Sepolia nodes, the test token and the account class are reachable.
 import { Chain, STRK } from '../docs/starknet.js';
-import { RPC, TOKEN, account, connect } from './lib.mjs';
+import { RPC, TOKEN } from './lib.mjs';
+import { findNew } from './polymarket.mjs';
 let good = 0;
 for (const url of RPC) try {
   const chain = new Chain({ rpc: [url], token: TOKEN });
@@ -10,3 +11,7 @@ for (const url of RPC) try {
   good++;
 } catch (error) { console.log('FAILED', url, String(error.message).slice(0, 200)); }
 if (!good) process.exit(1);
+const found = await findNew([], new Set(), Date.now(), 50);
+console.log(`Polymarket: ${found.length} questions`);
+for (const m of found) console.log(`  [${m.c}] ${m.p}% ${m.q}`);
+if (found.length < 10) process.exit(1);

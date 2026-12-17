@@ -17,6 +17,7 @@ const ENV = '<svg viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect 
 // ---- state
 let chain = null, feed = new Map(), wallet = null, me = null, clock = 0;
 let roles = null;
+const details = [];
 let markets = [], positions = [], pitches = [], votes = [], groups = [], balance = null, target = 10;
 let tab = 'markets', cat = 'All', day = null, slip = null, ready = false, failed = false, busy = false, toastTimer;
 const now = () => Math.floor(Date.now() / 1000) + clock;
@@ -114,20 +115,17 @@ const savedPick = g => picks()[hex(g.me.sealed)];
 const backup = g => { const p = savedPick(g); return p && `privict-${p[0]}-${p[1]}`; };
 
 // ---- loading
-/** Market data changes often, so read it from the repository and not from the last site build. */
 async function json(name) {
-  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const sources = local ? ['./'] : ['https://raw.githubusercontent.com/charliegonebrown/Privict/main/docs/', './'];
-  for (const base of sources) try {
-    const res = await fetch(base + name, { cache: 'no-cache' });
-    if (res.ok) return await res.json();
-  } catch { /* try the next one */ }
-  throw new Error(name);
+  const res = await fetch('./' + name, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(name);
+  return res.json();
 }
-async function config() {
-  const [c, f] = await Promise.all([json('chain.json').catch(() => null), json('markets.json').catch(() => null)]);
-  feed = new Map((f?.markets || []).map(m => [m.id, m]));
-  if (c?.market) { if (chain) chain.config = c; else chain = new Chain(c); }
+/** Finds the contracts. Until they exist, reads a few sample questions to preview. */
+async function setup() {
+  if (chain) return;
+  const c = await json('chain.json').catch(() => null);
+  if (c?.market) chain = new Chain(c);
+  else if (!feed.size) feed = new Map(((await json('markets.json').catch(() => null))?.markets || []).map(m => [m.id, m]));
 }
 const cleanCat = c => (CATS.includes(c) ? c : 'World');
 function preview() {
@@ -138,17 +136,15 @@ let loading = null;
 const load = () => (loading ??= refresh().finally(() => { loading = null; }));
 async function refresh() {
   try {
-    await config();
+    await setup();
     if (!chain) { preview(); ready = true; failed = false; draw(); return; }
-    const c = chain.config, block = await chain.now(), gap = block - Math.floor(Date.now() / 1000);
+    const block = await chain.now(), gap = block - Math.floor(Date.now() / 1000);
     clock = Math.abs(gap) > 120 ? gap : 0;
     const [list, ideas, goal] = await Promise.all([chain.markets(), chain.pitches(), chain.voteTarget()]);
     target = goal;
-    const pitched = new Map(ideas.filter(p => p.marketId).map(p => [p.marketId, p])), label = m => c.markets[m.id] || pitched.get(m.id);
-    markets = list.filter(label).map(m => {
-      const meta = label(m), source = meta.pm && feed.get(meta.pm);
-      return { ...m, q: meta.q, e: meta.e, c: cleanCat(meta.c), s: meta.s, by: meta.author, guide: source?.p ?? 50 };
-    });
+    if (details.length < list.length) details.push(...await chain.details(details.length + 1, list.length));
+    const pitched = new Map(ideas.filter(p => p.marketId).map(p => [p.marketId, p.author]));
+    markets = list.filter(m => details[m.id - 1]).map(m => ({ ...m, ...details[m.id - 1], c: cleanCat(details[m.id - 1].c), by: pitched.get(m.id) }));
     pitches = ideas;
     if (me) {
       const account = me;
@@ -243,7 +239,7 @@ const isArbiter = () => !!roles && same(roles.arbiter, me);
 const isInvited = () => !!roles && BigInt(roles.invited) !== 0n && same(roles.invited, me);
 const canAdmin = () => !!me && (isOwner() || isArbiter() || isInvited());
 const toReview = () => (isOwner() ? pitches.map(p => ({ ...p })).filter(p => p.status === 'voting' && (p.votes >= target || (now() < p.voteBy && BLOCKED.test(p.q)))) : []);
-const toPost = () => (isOwner() ? markets.filter(m => m.by && m.status === 'open' && m.close <= now()) : []);
+const toPost = () => (isOwner() ? markets.filter(m => !m.pm && m.status === 'open' && m.close <= now()) : []);
 const toRule = () => (isArbiter() ? markets.filter(m => m.status === 'disputed') : []);
 const waiting = () => toReview().length + toPost().length + toRule().length + (isInvited() ? 1 : 0);
 const yesNo = (a, id) => button(a, id, 'YES', 'y', 'data-s="yes"') + button(a, id, 'NO', 'n', 'data-s="no"');
@@ -290,6 +286,7 @@ function draw() {
   $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Be the first to pitch a market.', button('newpitch', '', 'Pitch a bet', 'main'));
   $('groups').innerHTML = !chain ? soon : !me ? signIn : groups.map(groupCard).join('') || empty('No group bets yet', 'Start one and send the link to your friends.', button('newgroup', '', 'Start a group bet', 'main'));
   $('bets').innerHTML = !chain ? soon : !me ? signIn : bets.map(betCard).join('') || empty('No bets yet', 'Pick a side on any market.', button('tab', 'markets', 'See markets', 'main'));
+  $('foot').textContent = `${chain ? 'Question' : 'Sample question'} ideas, guide odds and results come from Polymarket. Guide odds are from when a market was listed. Privict is not affiliated with Polymarket.`;
   if (chain) $('foot2').innerHTML = `Privict runs on ${esc(chain.config.network)}, a test network. Test STRK has no value. <a href="${esc(chain.config.explorer)}/contract/${esc(chain.config.market)}" target="_blank" rel="noopener">See the contract</a>`;
 }
 function dots() {
@@ -348,7 +345,7 @@ const ACTIONS = {
   disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
   admin: () => { shut(); location.hash = 'admin'; go('admin'); },
   accept: () => send(tx.becomeAdmin(chain.config), 'You now run Privict.'),
-  approve: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, p.q, p.s, p.close, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
+  approve: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
   reject: id => confirm('Reject this pitch?', pitches[id - 1].q, 'rejectyes', id, 'Reject'),
   rejectyes: id => send([tx.review(chain.config, id, 0)], 'Pitch rejected.'),
   post: (id, s) => confirm(`Post ${s.toUpperCase()} as the result?`, `${find(id).q} Bettors get 24 hours to dispute it.${isArbiter() ? " You're also the arbiter, so if someone disputes it you can't rule, and everyone may be refunded." : ''}`, 'postyes', id, `Post ${s.toUpperCase()}`, s),

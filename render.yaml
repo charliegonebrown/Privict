@@ -1,0 +1,25 @@
+# Privict's updater. Deploys the contracts on its first funded run, then keeps markets up to date.
+services:
+  - type: cron
+    name: privict-updater
+    runtime: node
+    plan: 0.5c-512mb
+    branch: main
+    schedule: "*/10 * * * *"
+    buildCommand: cd chain && npm install --omit=dev --ignore-scripts --no-audit --no-fund
+    startCommand: node chain/updater.mjs
+    buildFilter:
+      paths:
+        - chain/**
+        - docs/starknet.js
+        - docs/chain.json
+        - render.yaml
+    envVars:
+      # Made by Render. The updater's Starknet account comes from it, so never change it.
+      - key: PRIVICT_SECRET
+        generateValue: true
+      # Your wallet's public address. It gets control of Privict.
+      - key: ADMIN_ADDRESS
+        sync: false
+      - key: NODE_VERSION
+        value: "22"

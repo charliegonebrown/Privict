@@ -13,7 +13,7 @@ pub mod PrivictMarket {
     };
     use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
     use crate::interfaces::{
-        IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position, Status,
+        Details, IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position, Status,
     };
     use crate::ownable::OwnableComponent;
 
@@ -43,6 +43,7 @@ pub mod PrivictMarket {
         markets: Map<u64, Market>,
         questions: Map<u64, ByteArray>,
         sources: Map<u64, ByteArray>,
+        tags: Map<u64, ByteArray>,
         stakes: Map<u64, Map<ContractAddress, Map<bool, u256>>>,
         claimed: Map<u64, Map<ContractAddress, bool>>,
     }
@@ -156,6 +157,7 @@ pub mod PrivictMarket {
             ref self: ContractState,
             question: ByteArray,
             source: ByteArray,
+            tag: ByteArray,
             close_time: u64,
             resolve_by: u64,
             expected_id: u64,
@@ -189,6 +191,7 @@ pub mod PrivictMarket {
                 );
             self.questions.entry(market_id).write(question.clone());
             self.sources.entry(market_id).write(source);
+            self.tags.entry(market_id).write(tag);
             self.emit(MarketCreated { market_id, question, close_time, resolve_by });
             market_id
         }
@@ -376,8 +379,21 @@ pub mod PrivictMarket {
             list
         }
 
-        fn get_question(self: @ContractState, market_id: u64) -> (ByteArray, ByteArray) {
-            (self.questions.entry(market_id).read(), self.sources.entry(market_id).read())
+        fn get_details(self: @ContractState, first: u64, count: u64) -> Array<Details> {
+            let mut list = array![];
+            let mut market_id = first;
+            while market_id < first + count && market_id <= self.count.read() {
+                list
+                    .append(
+                        Details {
+                            question: self.questions.entry(market_id).read(),
+                            source: self.sources.entry(market_id).read(),
+                            tag: self.tags.entry(market_id).read(),
+                        },
+                    );
+                market_id += 1;
+            }
+            list
         }
 
         fn get_stake(

@@ -73,7 +73,7 @@ fn setup() -> Env {
         app: IPrivictMarketDispatcher { contract_address: app },
         token: IERC20Dispatcher { contract_address: token },
     };
-    env.act('owner').create_market("Will it rain?", "Met office", CLOSE, DEADLINE, 0);
+    env.act('owner').create_market("Will it rain?", "Met office", "tag", CLOSE, DEADLINE, 0);
     env
 }
 
@@ -81,8 +81,10 @@ fn setup() -> Env {
 fn creates_market() {
     let env = setup();
     assert!(env.app.market_count() == 1);
-    let (question, source) = env.app.get_question(1);
-    assert!(question == "Will it rain?" && source == "Met office");
+    let details = env.app.get_details(1, 5);
+    let first = details.at(0);
+    assert!(details.len() == 1 && first.tag == @"tag");
+    assert!(first.question == @"Will it rain?" && first.source == @"Met office");
     assert!(env.app.get_market(1).status == Status::Open);
 }
 
@@ -280,7 +282,7 @@ fn rejects_unknown_market() {
 #[test]
 #[should_panic(expected: 'NOT_OPERATOR')]
 fn strangers_cannot_create() {
-    setup().act('alice').create_market("Mine?", "Me", CLOSE, DEADLINE, 0);
+    setup().act('alice').create_market("Mine?", "Me", "tag", CLOSE, DEADLINE, 0);
 }
 
 #[test]
@@ -337,7 +339,7 @@ fn owner_cannot_cancel_after_result() {
 #[test]
 fn lists_markets_and_positions() {
     let env = setup();
-    env.act('owner').create_market("Second market?", "Source", CLOSE, DEADLINE, 0);
+    env.act('owner').create_market("Second market?", "Source", "tag", CLOSE, DEADLINE, 0);
     env.fill();
     let markets = env.app.get_markets(1, 10);
     assert!(markets.len() == 2);
@@ -453,5 +455,5 @@ fn nobody_rules_on_their_own_result() {
 #[test]
 #[should_panic(expected: 'ID_TAKEN')]
 fn expected_number_must_match() {
-    setup().act('operator').create_market("Another?", "Source", CLOSE, DEADLINE, 5);
+    setup().act('operator').create_market("Another?", "Source", "tag", CLOSE, DEADLINE, 5);
 }

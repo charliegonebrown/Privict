@@ -2,51 +2,58 @@
 // real app in a browser with a test wallet. Needs starknet-devnet (seed 0) on port 5050.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { Account } from 'starknet';
 import { Chain, DAY, STRK, seal, tx } from '../docs/starknet.js';
 
 process.env.RPC_URL = 'http://127.0.0.1:5050/rpc';
 process.env.PRIVICT_SECRET = 'local test secret, never used anywhere real';
-process.env.NEW_PER_RUN = '50';
+process.env.POLYMARKET_API = 'http://127.0.0.1:8099';
 const lib = await import('./lib.mjs');
-const { deploy } = await import('./deploy.mjs');
-const { keep } = await import('./keeper.mjs');
+const { run } = await import('./updater.mjs');
 
-const originalFeed = lib.readJson(lib.FEED_FILE);
+// A stand-in for Polymarket: 12 questions across categories.
+const later = h => new Date(Date.now() + h * 36e5).toISOString();
+const topics = { sports: ['Will Rovers win the cup final?', 'Will the tennis final go to five sets?', 'Will a rookie top the scoring chart?'], crypto: ['Will Bitcoin reach a new high?', 'Will Ethereum fees double?'], politics: ['Will the budget pass by spring?', 'Will turnout beat the last vote?'], geopolitics: ['Will the two countries sign a treaty?'], movies: ['Will the space film open first?', 'Will the sequel score above 80?'], tech: ['Will the new phone launch early?', 'Will the rocket fly again soon?'] };
+let n = 0;
+const questions = Object.entries(topics).flatMap(([tag, list]) => list.map(question => ({ tag, title: 'Event ' + ++n, m: { id: String(1000 + n), question, outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: later(48 + n), volumeNum: 100 - n, resolutionSource: 'https://www.example.org/x' } })));
+createServer((req, res) => {
+  const url = new URL(req.url, 'http://x'), id = url.pathname.match(/^\/markets\/(\d+)$/)?.[1], found = questions.find(q => q.m.id === id);
+  if (id && !found) return res.writeHead(404).end();
+  res.end(JSON.stringify(id ? found.m : questions.filter(q => q.tag === url.searchParams.get('tag_slug')).map(q => ({ slug: 'e', title: q.title, markets: [q.m] }))));
+}).listen(8099);
+const keep = async () => { const result = await run({ limit: 50 }); assert.equal(result?.failed, 0); return result; };
+
+const CHAIN_FILE = new URL('../docs/chain.json', import.meta.url);
 const step = name => console.log('\n== ' + name);
 mkdirSync('shots', { recursive: true });
 const rpc = (method, params) => fetch(process.env.RPC_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then(r => r.json()).then(r => { if (r.error) throw new Error(JSON.stringify(r.error)); return r.result; });
 
 try {
   const provider = await lib.connect();
-  const owner = lib.account(provider, 'owner');
+  const owner = lib.updater(provider);
   const people = (await rpc('devnet_getPredeployedAccounts', {})).map(p => new Account({ provider, address: p.address, signer: p.private_key }));
   assert.ok(people.length >= 10);
   const [alice, bob, judge, boss, friend] = people;
-  await assert.rejects(deploy(), /public Starknet address/);
+  await assert.rejects(run(), /public Starknet address/);
   process.env.ADMIN_ADDRESS = boss.address;
   step('asks for funds first');
-  assert.equal(await deploy(), false);
+  assert.equal(await run(), null);
   await rpc('devnet_mint', { address: owner.address, amount: 2000 * 1e18, unit: 'FRI' });
-  step('deploys');
-  assert.equal(await deploy(), true);
-  assert.equal(await deploy(), false, 'second run does nothing');
-
-  step('lists markets');
-  const feed = structuredClone(originalFeed), later = h => new Date(Date.now() + h * 36e5).toISOString();
-  feed.markets = feed.markets.filter(m => m.st === 'open').slice(0, 12).map((m, i) => ({ ...m, close: later(48 + i) }));
-  lib.saveJson(lib.FEED_FILE, feed);
-  await keep();
-  let config = lib.readJson(lib.CHAIN_FILE);
+  step('deploys and lists markets');
+  const { config } = await keep();
+  writeFileSync(CHAIN_FILE, JSON.stringify(config));
   const chain = new Chain(config);
   let markets = await chain.markets();
   assert.equal(markets.length, 12);
-  const [question] = (await chain.call(config.market, 'get_markets', [1, 1])).list(r => r.num());
-  assert.ok(question > 0);
+  const first = (await chain.details(1, 12))[0];
+  assert.ok(first.pm && first.q.endsWith('?') && first.c === 'Sport' && first.guide === 60 && first.e.startsWith('Event'));
   await keep();
   assert.equal((await chain.markets()).length, 12, 'running twice adds nothing');
+  rmSync(CHAIN_FILE);
+  assert.deepEqual((await keep()).config, config, 'finds the same contracts without a saved file');
+  writeFileSync(CHAIN_FILE, JSON.stringify(config));
 
   // ---- browser
   const types = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
@@ -125,9 +132,9 @@ try {
   await phone.reload(); await phone.waitForSelector('#groups article'); await phone.screenshot({ path: 'shots/phone-group.png' });
 
   step('results, payout and dispute');
-  const source = feed.markets.find(m => m.id === config.markets[betOn.id].pm); Object.assign(source, { st: 'done', r: 'yes' });
-  feed.markets.find(m => m !== source).st = 'locked';
-  lib.saveJson(lib.FEED_FILE, feed);
+  const listed = await chain.details(1, 12), source = questions.find(q => q.m.id === listed[betOn.id - 1].pm);
+  Object.assign(source.m, { closed: true, outcomePrices: '["1","0"]' });
+  questions.find(q => q !== source).m.acceptingOrders = false;
   await skip(DAY + 60);
   await keep();
   markets = await chain.markets();
@@ -164,15 +171,18 @@ try {
   assert.ok(BigInt(roles.arbiter) === BigInt(friend.address) && BigInt(roles.invited) === 0n && BigInt(roles.owner) === BigInt(boss.address));
 
   step('a missing question is called off');
-  feed.markets = feed.markets.filter(m => m !== feed.markets.at(-1)); lib.saveJson(lib.FEED_FILE, feed); await keep();
-  assert.ok((await chain.markets()).some(m => m.status === 'cancelled'));
+  const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);
+  const before = (await chain.markets()).filter(m => m.status === 'cancelled').length; await keep();
+  assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1);
+  const saved = questions.splice(0); await keep();
+  assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1, 'a Polymarket outage calls nothing off');
+  questions.push(...saved);
 
   for (const page of [phone, laptop, office]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
   console.log('\nEverything works.');
 } finally {
-  lib.saveJson(lib.FEED_FILE, originalFeed);
-  rmSync(lib.CHAIN_FILE, { force: true });
+  rmSync(CHAIN_FILE, { force: true });
 }
 process.exit(0);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closeTime, pick, similar, status } from './import-polymarket.mjs';
+import { closeTime, pick, similar, status } from './polymarket.mjs';
 
 const now = Date.parse('2026-12-17T12:00:00Z');
 const market = o => ({ id: '1', question: 'Will Team A win the final?', outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: '2026-12-25T00:00:00Z', volumeNum: 10, ...o });
@@ -9,11 +9,11 @@ const event = (markets, o) => ({ slug: 'final', title: 'Final', tags: [{ slug: '
 test('keeps a balanced YES/NO market', () => {
   const [m] = pick([event([market()])], 'Sport', now);
   assert.equal(m.p, 60);
-  assert.equal(m.url, 'https://polymarket.com/event/final');
+  assert.equal(m.close, Date.parse('2026-12-25T00:00:00Z') / 1000);
 });
 test('takes only the most traded market of an event', () => {
   const got = pick([event([market(), market({ id: '2', volumeNum: 99 })])], 'Sport', now);
-  assert.deepEqual(got.map(m => m.id), ['2']);
+  assert.deepEqual(got.map(m => m.pm), ['2']);
 });
 test('skips team-name outcomes, lopsided odds and markets about to close', () => {
   const bad = [{ outcomes: '["A","B"]' }, { outcomePrices: '["0.99","0.01"]' }, { endDate: '2026-12-17T13:00:00Z' }, { acceptingOrders: false }];

@@ -30,6 +30,15 @@ pub struct Market {
     pub bond_returned: bool,
 }
 
+/// The words that go with a market. They never change after listing.
+#[derive(Drop, Serde)]
+pub struct Details {
+    pub question: ByteArray,
+    pub source: ByteArray,
+    /// Category and other labels for apps.
+    pub tag: ByteArray,
+}
+
 #[derive(Drop, Copy, Serde)]
 pub struct Position {
     pub yes: u256,
@@ -53,6 +62,7 @@ pub trait IPrivictMarket<T> {
         ref self: T,
         question: ByteArray,
         source: ByteArray,
+        tag: ByteArray,
         close_time: u64,
         resolve_by: u64,
         expected_id: u64,
@@ -73,7 +83,7 @@ pub trait IPrivictMarket<T> {
     fn get_market(self: @T, market_id: u64) -> Market;
     fn get_markets(self: @T, first: u64, count: u64) -> Array<Market>;
     fn get_positions(self: @T, account: ContractAddress, first: u64, count: u64) -> Array<Position>;
-    fn get_question(self: @T, market_id: u64) -> (ByteArray, ByteArray);
+    fn get_details(self: @T, first: u64, count: u64) -> Array<Details>;
     fn get_stake(self: @T, market_id: u64, account: ContractAddress, yes: bool) -> u256;
     fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;
     fn market_count(self: @T) -> u64;

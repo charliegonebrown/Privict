@@ -18,6 +18,7 @@ export const SELECTORS = {
   get_roles: '0xcc01db6b962e0e97fb664e4be8868e734bbfdc96c6929be3ea8db9fb42a82c',
   get_owners: '0x37b1420a8a3db9d8a7cfbeb9e8b3a45377230ca52cd55fdcd7b685ab5b7d7',
   fees_accrued: '0xc9162399c8cf613da179fa05687ca9be74f169eac9c85b6e7f3c17284ecb2a',
+  get_details: '0x320fd3c65e13a766848bb334fb34a6e43986ce8ac8740ed79174ca0324aab27',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
@@ -62,12 +63,20 @@ class Reader {
   list(read) { return Array.from({ length: this.num() }, () => read(this)); }
 }
 
+/** Labels kept on-chain with each market: "pm:<Polymarket id>|<category>|<odds when listed>|<event>". */
+export const makeTag = ({ pm, c, p, e }) => [pm ? `pm:${pm}` : 'pitch', c, p ?? 50, e || ''].join('|');
+export function readTag(tag) {
+  const [kind = '', c = '', p, ...e] = tag.split('|'), odds = Number(p);
+  return { pm: kind.startsWith('pm:') ? kind.slice(3) : null, c, guide: odds >= 1 && odds <= 99 ? odds : 50, e: e.join('|') };
+}
+
 const MARKET_STATUS = ['open', 'proposed', 'disputed', 'settled', 'cancelled'];
 export const decode = {
   market: r => ({
     close: r.num(), resolveBy: r.num(), stageAt: r.num(), yes: r.u256(), no: r.u256(), status: MARKET_STATUS[r.num()],
     outcome: r.bool(), proposer: r.addr(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
   }),
+  details: r => ({ q: r.text(), s: r.text(), ...readTag(r.text()) }),
   position: r => ({ yes: r.u256(), no: r.u256(), claimable: r.u256(), claimed: r.bool() }),
   pitch: r => ({
     author: r.addr(), q: r.text(), s: r.text(), c: r.short(), close: r.num(), voteBy: r.num(), votes: r.num(),
@@ -118,6 +127,12 @@ export class Chain {
     const count = this.marketCount = (await this.call(this.config.market, 'market_count')).num();
     return (await this.pages(this.config.market, 'get_markets', count, decode.market)).map((m, i) => ({ id: i + 1, ...m }));
   }
+  /** Questions and labels, starting from market `first`. They never change, so callers can keep them. */
+  async details(first, count) {
+    const parts = [];
+    for (let at = first; at <= count; at += 20) parts.push(this.call(this.config.market, 'get_details', [at, 20]).then(r => r.list(decode.details)));
+    return (await Promise.all(parts)).flat();
+  }
   positions(account, count) { return this.pages(this.config.market, 'get_positions', count, decode.position, [account]); }
   async pitches() {
     const count = (await this.call(this.config.pitches, 'pitch_count')).num();
@@ -167,7 +182,7 @@ export const tx = {
   claim: (c, id) => [call(c.market, 'claim', [id])],
   market: (c, name, args) => call(c.market, name, args),
   // `expectedId` stops a label landing on the wrong market if two are listed at once.
-  createMarket: (c, q, s, close, expectedId) => call(c.market, 'create_market', [...text(q), ...text(s), close, close + 45 * DAY, expectedId]),
+  createMarket: (c, m, expectedId) => call(c.market, 'create_market', [...text(m.q), ...text(m.s), ...text(makeTag(m)), m.close, m.close + 45 * DAY, expectedId]),
   pitch: (c, q, s, category, close) => [call(c.pitches, 'pitch', [...text(q), ...text(s), shortString(category), close])],
   vote: (c, id, on) => [call(c.pitches, on ? 'vote' : 'unvote', [id])],
   review: (c, id, marketId) => call(c.pitches, marketId ? 'approve' : 'reject', marketId ? [id, marketId] : [id]),

@@ -2,7 +2,7 @@ name: Product test
 on:
   push:
     branches: [main]
-    paths: ["chain/**", "contracts/src/**", "contracts/Scarb.toml", "docs/*.js", "docs/index.html", ".github/workflows/product.yml"]
+    paths: ["chain/**", "!chain/release/**", "contracts/src/**", "contracts/Scarb.toml", "docs/*.js", "docs/index.html", ".github/workflows/product.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,9 +21,10 @@ jobs:
           scarb-version: "2.20.1"
       - run: scarb build
         working-directory: contracts
+      - run: node chain/pack.mjs
       - run: npm install --no-audit --no-fund
         working-directory: chain
-      - run: node --test test.mjs
+      - run: node --test test.mjs polymarket.test.mjs
         working-directory: chain
       - run: node preflight.mjs
         working-directory: chain
@@ -34,3 +35,27 @@ jobs:
         with:
           name: shots
           path: chain/shots
+
+  # Saves the tested contracts in the repository, so Render can deploy them.
+  release:
+    needs: e2e
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: software-mansion/setup-scarb@v1
+        with:
+          scarb-version: "2.20.1"
+      - run: scarb build
+        working-directory: contracts
+      - run: |
+          node chain/pack.mjs
+          git add chain/release
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Save compiled contracts"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main

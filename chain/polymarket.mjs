@@ -1,10 +1,5 @@
-// Pulls popular YES/NO questions and their results from Polymarket's public API
-// into docs/markets.json. Runs on a schedule (.github/workflows/markets.yml).
-import { readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-
-const API = 'https://gamma-api.polymarket.com';
-const OUT = new URL('../docs/markets.json', import.meta.url);
+// Finds YES/NO questions on Polymarket's public API, and reads their results.
+const API = process.env.POLYMARKET_API || 'https://gamma-api.polymarket.com';
 const HOUR = 36e5, DAY = 24 * HOUR;
 const PER_CATEGORY = 6;
 const CRIME = /\b(arrest\w*|charged|charges|indict\w*|convict\w*|guilty|acquit\w*|sentenc\w*|trial|verdict|prison|jail\w*|extradit\w*|pardon\w*|plea|fraud|lawsuit|sued?|court|bail)\b/i;
@@ -74,8 +69,8 @@ export function pick(events, category, now) {
         && /^.{12,110}\?$/.test(m.question || '') && allowed(m.question) && fits(event.title || '', m.question))
       .sort((a, b) => b.volume - a.volume)[0];
     if (best) found.push({
-      id: String(best.m.id), q: best.m.question.trim(), e: String(event.title || '').trim(), c: category, close: new Date(best.close).toISOString(),
-      p: Math.round(best.p * 100), s: source(best.m), url: `https://polymarket.com/event/${event.slug}`, st: 'open',
+      pm: String(best.m.id), q: best.m.question.trim(), e: String(event.title || '').trim().slice(0, 100), c: category,
+      close: Math.floor(best.close / 1000), p: Math.round(best.p * 100), s: source(best.m),
     });
   }
   return found;
@@ -95,48 +90,29 @@ async function get(path) {
   }
 }
 
-async function main() {
-  const now = Date.now();
-  let saved = [];
-  try { saved = JSON.parse(readFileSync(OUT, 'utf8')).markets; } catch { /* first run */ }
+/** The current state of one question, or null if Polymarket no longer has it. */
+export async function lookup(id, now) {
+  const m = await get(`/markets/${id}`);
+  return m && status(m, closeTime(m), now);
+}
 
-  // Refresh what is already listed, so people who bet on it get the real result.
-  const kept = [];
-  for (const old of saved) {
-    if (!allowed(old.q) || !CATEGORIES[old.c]) continue;
-    if (old.st === 'done') {
-      if (now - Date.parse(old.doneAt) < 30 * DAY) kept.push(old);
-      continue;
-    }
-    const m = await get(`/markets/${old.id}`);
-    if (!m) { kept.push({ ...old, st: 'done', r: 'void', doneAt: new Date(now).toISOString() }); continue; }
-    const close = closeTime(m), p = yesPrice(m), next = { ...old, ...status(m, close, now) };
-    if (Number.isFinite(close)) next.close = new Date(close).toISOString();
-    if (Number.isFinite(p) && next.st === 'open') next.p = Math.round(p * 100);
-    if (next.st === 'done') next.doneAt = new Date(now).toISOString();
-    kept.push(next);
-  }
-
-  const seen = new Set(kept.map(m => m.id)), live = kept.filter(m => m.st !== 'done');
-  const fresh = [];
+/** New questions to list, given the ones that are still open. */
+export async function findNew(open, listed, now, limit) {
+  const live = [...open], fresh = [];
   for (const [category, { tags }] of Object.entries(CATEGORIES)) {
-    let room = PER_CATEGORY - kept.filter(m => m.c === category && m.st === 'open').length;
+    let room = PER_CATEGORY - live.filter(m => m.c === category).length;
     for (const tag of tags) {
       if (room <= 0) break;
       const events = await get(`/events?limit=100&active=true&closed=false&order=volume24hr&ascending=false&tag_slug=${tag}`);
       for (const m of pick(events || [], category, now)) {
         if (room <= 0) break;
-        if (seen.has(m.id) || live.some(o => o.url === m.url || (o.c === m.c && similar(o.q, m.q)))) continue;
-        seen.add(m.id); live.push(m); fresh.push(m); room--;
+        if (listed.has(m.pm) || live.some(o => (o.e && o.e === m.e) || (o.c === m.c && similar(o.q, m.q)))) continue;
+        listed.add(m.pm); live.push(m); fresh.push(m); room--;
       }
     }
   }
-
-  const markets = [...kept, ...fresh], open = markets.filter(m => m.st === 'open');
-  if (!open.length) throw new Error('No open markets found. Keeping the old file.');
-  writeFileSync(OUT, JSON.stringify({ source: 'Polymarket Gamma API', updated: new Date(now).toISOString(), markets }, null, 1) + '\n');
-  console.log(`${open.length} open, ${fresh.length} new, ${markets.filter(m => m.st === 'done').length} finished`);
-  for (const m of open) console.log(`[${m.c}] ${m.p}% ${m.q} (closes ${m.close.slice(0, 10)})`);
+  // Mix the categories, so a short run still lists some of each.
+  const queues = Object.keys(CATEGORIES).map(c => fresh.filter(m => m.c === c)), mixed = [];
+  while (mixed.length < limit && queues.some(q => q.length)) for (const q of queues) if (q.length && mixed.length < limit) mixed.push(q.shift());
+  return mixed;
 }
-
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();

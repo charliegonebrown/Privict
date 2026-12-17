@@ -4,14 +4,23 @@
   "installCommand": "echo skip",
   "buildCommand": "echo ready",
   "outputDirectory": "docs",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- docs vercel.json ':!docs/markets.json' ':!docs/chain.json'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- docs vercel.json",
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ]
