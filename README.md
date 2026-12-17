@@ -54,3 +54,7 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 A new admin has to accept before anything changes, so a mistyped address can't take control. If the admin wallet is lost, nobody can replace it.
 
 To test a change, see `.github/workflows/product.yml`. It deploys everything to a local Starknet and uses the app in a browser.
+
+## Result alerts
+
+Bettors see an alert in the app when a result is posted on one of their bets. To also post alerts to a Telegram channel, add `TELEGRAM_TOKEN` (the bot's token) and `TELEGRAM_CHAT` (like `@yourchannel`) on Render, make the bot an admin of the channel, and add `"telegram": "https://t.me/yourchannel"` to `docs/chain.json`.

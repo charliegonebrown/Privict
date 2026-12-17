@@ -10,6 +10,9 @@ import { Chain, DAY, STRK, seal, tx } from '../docs/starknet.js';
 process.env.RPC_URL = 'http://127.0.0.1:5050/rpc';
 process.env.PRIVICT_SECRET = 'local test secret, never used anywhere real';
 process.env.POLYMARKET_API = 'http://127.0.0.1:8099';
+Object.assign(process.env, { TELEGRAM_API: 'http://127.0.0.1:8098', TELEGRAM_TOKEN: 'test', TELEGRAM_CHAT: '@test' });
+const sentAlerts = [];
+createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => { sentAlerts.push(JSON.parse(body).text); res.end('{}'); }); }).listen(8098);
 const lib = await import('./lib.mjs');
 const { run } = await import('./updater.mjs');
 
@@ -143,6 +146,11 @@ try {
   await keep();
   markets = await chain.markets();
   assert.equal(markets[betOn.id - 1].status, 'proposed');
+  assert.ok(sentAlerts.length === 1 && sentAlerts[0].startsWith('Result posted: YES') && sentAlerts[0].includes(listed[betOn.id - 1].q), 'one Telegram alert');
+  await laptop.goto('http://127.0.0.1:8080/'); await laptop.reload(); await laptop.waitForSelector('#alerts [data-a=checkresults]');
+  assert.match(await laptop.innerText('#alerts'), /Result posted: YES[\s\S]*You picked the other side/); await laptop.screenshot({ path: 'shots/laptop-alert.png' });
+  assert.ok(!(await office.isVisible('#alerts')), 'people who did not bet see no alert');
+  await laptop.click('#alerts [data-a=checkresults]'); await laptop.waitForSelector('#bets [data-a=dispute]'); assert.ok(!(await laptop.isVisible('#alerts')));
   assert.equal(markets.filter(m => m.status === 'open' && m.close <= markets[betOn.id - 1].stageAt).length, 1, 'locked market stopped betting');
   await laptop.goto('http://127.0.0.1:8080/#bets'); await laptop.reload(); await laptop.waitForSelector('#bets [data-a=dispute]');
   await laptop.click('#bets [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
@@ -152,6 +160,8 @@ try {
   assert.match(await phone.innerText('#bets [data-a=claim]'), /16\.76/);
   await phone.click('#bets [data-a=claim]'); await done(phone, 'Collected');
   assert.equal((await chain.positions(alice.address, 13))[betOn.id - 1].claimed, true);
+
+  await run({ limit: 50 }); assert.ok(sentAlerts.length >= 1);
 
   step('group result');
   await lib.send(judge, tx.group(config, 'judge', [1, 1]));

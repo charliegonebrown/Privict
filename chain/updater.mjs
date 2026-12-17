@@ -3,6 +3,7 @@
 // It keeps no files: everything it needs to remember is on Starknet.
 import { Chain, DAY, STRK, tx } from '../docs/starknet.js';
 import { contracts } from './deploy.mjs';
+import { notify, texts } from './notify.mjs';
 import { balance, box, connect, reason, send, strk, updater } from './lib.mjs';
 import { findNew, lookup } from './polymarket.mjs';
 
@@ -15,7 +16,10 @@ export async function run({ limit = 16 } = {}) {
   const chain = new Chain(config), now = await chain.now();
   const list = await chain.markets(), words = await chain.details(1, list.length);
   const markets = list.map((m, i) => ({ ...m, ...words[i] }));
-  const act = (name, ...args) => tx.market(config, name, args), jobs = [];
+  const act = (name, ...args) => tx.market(config, name, args), jobs = [], alerts = new Map();
+  // When the last good update began, so things other people did since then are announced once.
+  const since = Number(process.env.SINCE) || now - 330;
+  const done = async label => { console.log(label); if (alerts.has(label)) await notify(alerts.get(label)); };
 
   let missing = 0;
   for (const m of markets.filter(x => x.status === 'open' && x.pm)) {
@@ -30,12 +34,17 @@ export async function run({ limit = 16 } = {}) {
     if (m.status === 'open' && now > m.resolveBy) jobs.push([`refund ${m.id}`, act('expire', m.id)]);
     else if (m.status === 'open' && s) {
       const finished = s.st === 'done', empty = m.yes + m.no === 0n;
-      if (s.st === 'gone' ? trustMissing : finished && (s.r === 'void' || empty)) jobs.push([`call off ${m.id}`, act('cancel', m.id)]);
+      if (s.st === 'gone' ? trustMissing : finished && (s.r === 'void' || empty)) {
+        jobs.push([`call off ${m.id}`, act('cancel', m.id)]);
+        if (!empty) alerts.set(`call off ${m.id}`, texts.off(m));
+      }
       else if (s.st !== 'gone') {
         const calls = [];
         if (s.st !== 'open' && now < m.close) calls.push(act('close_betting', m.id));
         if (finished) calls.push(act('propose_result', m.id, s.r === 'yes' ? 1 : 0));
-        if (calls.length) jobs.push([`${finished ? `result ${s.r}` : 'stop betting'} ${m.id}`, ...calls]);
+        const label = `${finished ? `result ${s.r}` : 'stop betting'} ${m.id}`;
+        if (calls.length) jobs.push([label, ...calls]);
+        if (finished) alerts.set(label, texts.result(m, s.r === 'yes', now));
       }
     } else if (m.status === 'proposed' && now >= m.stageAt + DAY) jobs.push([`settle ${m.id}`, act('finalize', m.id)]);
     else if (m.status === 'disputed') {
@@ -43,13 +52,20 @@ export async function run({ limit = 16 } = {}) {
       else console.log(`DISPUTE: market ${m.id} needs a ruling on the Admin page before ${new Date((m.stageAt + 7 * DAY) * 1000).toUTCString()}. ${m.q}`);
     }
   }
+  for (const m of markets) {
+    if (m.status === 'proposed' && m.stageAt >= since && BigInt(m.proposer) !== BigInt(me.address)) await notify(texts.result(m, m.outcome, m.stageAt));
+    if (m.status === 'disputed' && m.stageAt >= since) await notify(texts.disputed(m));
+  }
   let failed = 0;
   for (let i = 0; i < jobs.length; i += BATCH) {
     const group = jobs.slice(i, i + BATCH);
-    try { await send(me, group.flatMap(([, ...calls]) => calls)); group.forEach(([label]) => console.log(label)); } catch {
+    let sent = true;
+    try { await send(me, group.flatMap(([, ...calls]) => calls)); } catch {
+      sent = false;
       // One bad call fails the whole batch, so try them one at a time.
-      for (const [label, ...calls] of group) try { await send(me, calls); console.log(label); } catch (error) { failed++; console.log(`FAILED ${label}: ${brief(error)}`); }
+      for (const [label, ...calls] of group) try { await send(me, calls); await done(label); } catch (error) { failed++; console.log(`FAILED ${label}: ${brief(error)}`); }
     }
+    if (sent) for (const [label] of group) await done(label);
   }
 
   const open = markets.filter(m => m.status === 'open' && m.close > now && (!m.source || m.source.st === 'open'));

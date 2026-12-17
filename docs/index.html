@@ -56,12 +56,13 @@ footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line)}
 <div class="shell">
 <aside class="side" id="left"></aside>
 <main>
+<div id="alerts" class="st" role="region" aria-label="Alerts" hidden></div>
 <section id="v-markets"><h1 class="web" id="mt" style="font-size:28px">Markets</h1><div id="cats" role="group" aria-label="Category"></div>
 <div class="ph"><div id="feat" tabindex="0" role="region" aria-label="Biggest pools"></div><div id="dots"></div><h2>Play your way</h2><div class="hubs"><button data-a="tab" data-id="groups" style="--g:#1b7263"><span class="ic" id="hg" style="--c:#ffefb3"></span><b>Group bets</b><span class="sm dim">Friends only, sealed picks</span></button><button data-a="tab" data-id="pitch" style="--g:#1b7263"><span class="ic" id="hp" style="--c:#ff9c87"></span><b>Pitch a bet</b><span class="sm dim">Win votes, go live</span></button></div><h2 style="margin-bottom:12px">All markets</h2></div>
 <input id="q" type="search" placeholder="Search markets" aria-label="Search markets"><div id="days" role="group" aria-label="Closing day"></div><div class="list" id="markets"></div></section>
 <section id="v-pitch" hidden><div class="row sp"><h1 style="font-size:28px">Pitch a bet</h1><button class="main" data-a="newpitch">Pitch yours</button></div><p class="dim" id="pitchinfo">Pitches with enough votes are reviewed, then become public markets.</p><div class="list" id="pitches"></div></section>
 <section id="v-groups" hidden><div class="row sp"><h1 style="font-size:28px">Group bets</h1><button class="main" data-a="newgroup">Start one</button></div><p class="dim">Same stake for everyone. Picks stay sealed until betting closes, and a judge who isn't betting enters the result.</p><div class="list" id="groups"></div></section>
-<section id="v-bets" hidden><h1 style="font-size:28px">My bets</h1><p class="dim">Winnings are ready 24 hours after a result is posted, unless someone disputes it.</p><div class="list" id="bets"></div></section>
+<section id="v-bets" hidden><h1 style="font-size:28px">My bets</h1><p class="dim">Winnings are ready 24 hours after a result is posted, unless someone disputes it.</p><p id="tg" hidden style="margin-top:8px"></p><div class="list" id="bets"></div></section>
 <section id="v-admin" hidden></section>
 <footer class="sm dim"><p id="foot">Question ideas, guide odds and results come from Polymarket. Privict is not affiliated with Polymarket.</p><p id="foot2" style="margin-top:6px"></p></footer>
 </main>

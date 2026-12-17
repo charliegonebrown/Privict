@@ -234,6 +234,20 @@ function betCard(m) {
 }
 const myMarkets = () => markets.filter(m => { const b = mine(m); return b.yes || b.no || b.claimable; }).reverse();
 
+// ---- alerts: results this person can still dispute
+const hasStake = m => mine(m).yes + mine(m).no > 0n;
+const toCheck = () => (me ? markets.filter(m => m.status === 'proposed' && now() < m.stageAt + DAY && hasStake(m)) : []);
+const alertKey = m => `${me}:${m.id}:${m.stageAt}`;
+const seenAlerts = () => { try { return JSON.parse(store.get('privict-seen') || '[]'); } catch { return []; } };
+function alertHTML() {
+  const seen = seenAlerts(), list = toCheck().filter(m => !seen.includes(alertKey(m)));
+  if (!list.length) return '';
+  const m = list[0], b = mine(m), won = m.outcome ? b.yes > 0n : b.no > 0n;
+  const title = list.length === 1 ? `Result posted: ${side(m.outcome)}` : `${list.length} results posted on your bets`;
+  const body = list.length === 1 ? `<h3>${esc(m.q)}</h3><p class="sm">${won ? 'You picked this side.' : 'You picked the other side.'} If the result is wrong, dispute it by <b>${exact(m.stageAt + DAY)}</b>.</p>` : `<p class="sm">If one is wrong, dispute it in time. The first deadline is <b>${exact(Math.min(...list.map(x => x.stageAt)) + DAY)}</b>.</p>`;
+  return `<div class="card" style="border-color:var(--ink);margin-bottom:14px"><p><b>${title}</b></p>${body}<div class="acts">${button('checkresults', '', list.length === 1 ? 'Check result' : 'Check results', 'main')}${button('seen', '', 'Dismiss')}</div></div>`;
+}
+
 // ---- admin. The contracts check every one of these again.
 const isOwner = () => !!roles && same(roles.owner, me);
 const isArbiter = () => !!roles && same(roles.arbiter, me);
@@ -265,12 +279,15 @@ function draw() {
   $('net').hidden = !chain;
   $('wal').innerHTML = me ? `${balance === null ? '' : strk(balance) + ' STRK'}` || short(me) : 'Connect'; $('wal').className = me ? '' : 'main';
   $('wal').setAttribute('aria-label', me ? `Wallet ${short(me)}` : 'Connect wallet');
-  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, ic(k) + v, '', k === tab ? 'aria-current="page"' : '')).join('') + (W && canAdmin() ? button('admin', '', `Admin${waiting() ? ` (${waiting()})` : ''}`, '', tab === 'admin' ? 'aria-current="page"' : '') : '');
+  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, ic(k) + v + (k === 'bets' && toCheck().length ? ` (${toCheck().length})` : ''), '', k === tab ? 'aria-current="page"' : '')).join('') + (W && canAdmin() ? button('admin', '', `Admin${waiting() ? ` (${waiting()})` : ''}`, '', tab === 'admin' ? 'aria-current="page"' : '') : '');
   if (tab === 'admin' && roles && !canAdmin()) tab = 'markets';
   $('v-admin').hidden = tab !== 'admin' || !canAdmin();
   const typing = $('v-admin').contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value;
   if (!$('v-admin').hidden && !typing) $('v-admin').innerHTML = adminHTML()
   for (const k in TABS) $('v-' + k).hidden = k !== tab;
+  const notice = alertHTML(); $('alerts').innerHTML = notice; $('alerts').hidden = !notice;
+  const tg = /^https:\/\/t\.me\/\w+$/.test(chain?.config.telegram || '') ? chain.config.telegram : '';
+  $('tg').hidden = !tg; if (tg) $('tg').innerHTML = `<a href="${tg}" target="_blank" rel="noopener">Get result alerts on Telegram</a>`;
   $('mt').hidden = !W; $('right').hidden = !W; $('left').hidden = !W && !(tab === 'bets' && me);
   const live = bets.filter(m => ['open', 'proposed', 'disputed'].includes(m.status)), collect = bets.reduce((sum, m) => sum + (mine(m).claimed ? 0n : mine(m).claimable), 0n) + groups.reduce((sum, g) => sum + g.claimable, 0n), openGroups = groups.filter(g => g.status === 'open');
   $('left').innerHTML = `<div class="card" style="background:linear-gradient(160deg,#1b7263,var(--card) 60%)">${me ? `<p class="dim">Balance</p><p class="big">${balance === null ? '…' : strk(balance)} <span style="font-size:16px">STRK</span></p><div class="stats sm">${[['Open bets', live.length], ['Groups', openGroups.length], ['To collect', strk(collect)]].map(x => `<span class="dim">${x[0]}<b style="color:var(--ink)">${x[1]}</b></span>`).join('')}</div>` : `<h3>Bet on real events</h3><p class="dim">Connect a Starknet wallet to place bets, start groups and vote on pitches.</p>${button('wallet', '', 'Connect wallet', 'main')}`}</div>${W && me ? `<div class="card" style="margin-top:14px"><h3>Open bets</h3><div class="mini sm">${live.slice(0, 4).map(m => { const b = mine(m); return `<div><b>${esc(m.q)}</b><br><span class="dim">${[b.yes && strk(b.yes) + ' on YES', b.no && strk(b.no) + ' on NO'].filter(Boolean).join(', ')}</span></div>`; }).join('') || '<p class="dim">Pick a side on any market to place one.</p>'}</div></div>` : ''}`;
@@ -370,6 +387,8 @@ const ACTIONS = {
   claim: id => send(tx.claim(chain.config, id), 'Collected.'),
   dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>If the result changes, you get it back. If not, it goes to the winners.</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
   disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
+  seen: () => { store.set('privict-seen', JSON.stringify([...seenAlerts(), ...toCheck().map(alertKey)].slice(-200))); draw(); },
+  checkresults: () => { ACTIONS.seen(); ACTIONS.tab('bets'); },
   admin: () => { shut(); location.hash = 'admin'; go('admin'); },
   accept: () => send(tx.becomeAdmin(chain.config), 'You now run Privict.'),
   approve: approveSheet,

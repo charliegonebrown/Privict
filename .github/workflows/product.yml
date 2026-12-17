@@ -24,7 +24,7 @@ jobs:
       - run: node chain/pack.mjs
       - run: npm install --no-audit --no-fund
         working-directory: chain
-      - run: node --test test.mjs polymarket.test.mjs match.test.mjs server.test.mjs
+      - run: node --test test.mjs polymarket.test.mjs match.test.mjs notify.test.mjs server.test.mjs
         working-directory: chain
       - run: node preflight.mjs
         working-directory: chain
