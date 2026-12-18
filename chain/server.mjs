@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { review } from './review.mjs';
 
 const EVERY = Number(process.env.EVERY_MS || 5 * 60_000), LIMIT = 15 * 60_000;
 const script = process.env.UPDATER || fileURLToPath(new URL('updater.mjs', import.meta.url));
@@ -29,6 +30,12 @@ function update() {
 
 createServer((req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
+  const asked = path.match(/^\/review\/(\d{1,6})$/);
+  if (asked && req.method === 'GET') {
+    const [status, body] = review(Number(asked[1]));
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
+    return res.end(JSON.stringify(body));
+  }
   if (path !== '/' && path !== '/healthz') return res.writeHead(404).end();
   // "/" reports trouble after 3 failed updates in a row, so the monitor can alert you.
   const down = path === '/' && failures >= 3;

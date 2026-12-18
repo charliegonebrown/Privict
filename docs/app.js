@@ -504,15 +504,42 @@ async function suggestPitch() {
   if (!$('p-q') || $('p-q').value.trim() !== q) return;
   $('p-m').innerHTML = matches.length ? `<p class="sm">Is it one of these? Its result will post automatically.</p>${matchCards('usematch', '', 'Use this question')}` : '';
 }
+// ---- advice from the AI that searches the web. It never approves anything itself.
+const advice = new Map();
+const CHECKED = { unknown: ['Answer still unknown', 'The answer may already be known'], clear: ['Clear YES or NO', 'People could disagree on the answer'], source: ['Source fits', "The source may not show the answer"], timing: ['Closes in time', 'The answer could come out before betting closes'], new: ['Not listed already', 'A similar market is already open'], allowed: ['Within the rules', 'It may break the market rules'] };
+function adviceHTML(id) {
+  const a = advice.get(id);
+  if (!a || a.state === 'working') return '<p class="dim">The AI is searching the web about this pitch…</p>';
+  if (a.state === 'off') return '<p class="sm dim">AI check is off. Add an AI key on Render to turn it on.</p>';
+  if (a.state !== 'done') return `<p class="sm dim">${esc(a.why || "The AI check isn't available right now.")}</p>`;
+  const checks = Object.entries(CHECKED).map(([k, [good, bad]]) => `<li>${a.checks?.[k] === true ? good : a.checks?.[k] === false ? `<b>${bad}</b>` : `Not sure: ${good.toLowerCase()}`}</li>`).join('');
+  const pages = (a.pages || []).filter(x => /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || 'Page it read')}</a>`).join('<br>');
+  return `<div class="note st" style="gap:8px"><p><b>AI advice: ${{ approve: 'looks good', fix: 'needs a closer look', reject: 'reject' }[a.advice] || 'needs a closer look'}</b></p><p>${esc(a.why)}</p><ul class="plain sm">${checks}</ul>${a.better ? `<p class="sm">Better wording: ${esc(a.better)}</p>` : ''}${pages ? `<p class="sm">${pages}</p>` : ''}${a.searched ? '' : "<p class=\"sm\">It didn't find any pages, so check this yourself.</p>"}<p class="sm dim">AI can be wrong. You decide.</p></div>`;
+}
+async function askAdvice(id) {
+  if (['done', 'off'].includes(advice.get(id)?.state)) return;
+  advice.delete(id);
+  for (let i = 0; i < 40 && $('dlg').open && $('dlg').querySelector(`[data-review="${id}"]`); i++) {
+    try { const res = await fetch(`/review/${id}`, { cache: 'no-store' }); if (!res.ok) throw 0; advice.set(id, await res.json()); } catch { advice.set(id, { state: 'failed' }); }
+    if (advice.get(id).state !== 'working') break;
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  if (!advice.get(id) || advice.get(id).state === 'working') advice.set(id, { state: 'failed', why: 'The AI check is taking too long. Close this and try again.' });
+  const box = $('dlg').querySelector(`[data-advice="${id}"]`);
+  if (box) box.innerHTML = adviceHTML(id);
+}
 async function approveSheet(id) {
   const p = pitches[id - 1], head = `<div class="st" data-review="${id}"><h2>Approve this pitch</h2><h3>${esc(p.q)}</h3>`;
   const own = p.close > now() + 3600 ? `${button('approveown', id, 'List as pitched, anyone can post the result')}` : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>';
   const host = site(p.s.split(':')[0]), checks = `<p>Decided by: ${esc(p.s)}${host ? `. <a href="https://${host}" target="_blank" rel="noopener noreferrer">Open ${host}</a>` : ''}</p><p class="sm"><b>Check before you approve</b></p><ul class="plain sm"><li>Is the answer still unknown today?</li><li>Will that source clearly show YES or NO?</li><li>Does betting close before the answer is out? It closes ${exact(p.close)}.</li></ul>`;
   const end = `<div class="st" style="gap:10px">${own}<button data-a="shut">Cancel</button></div></div>`;
-  open(`${head}${checks}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
+  const ai = () => `<div data-advice="${id}" aria-live="polite">${adviceHTML(id)}</div>`;
+  if (advice.get(id)?.state === 'failed') advice.delete(id);
+  open(`${head}${checks}${ai()}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
+  askAdvice(id);
   let note;
   try { matches = await searchMatches(p.q); note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : 'No match found. Anyone can post the result with a deposit.'; } catch { matches = []; note = "Couldn't search Polymarket right now. Cancel and try again, or list it as pitched."; }
-  if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}${checks}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
+  if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}${checks}${ai()}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
 }
 
 async function pitchSheet() {
