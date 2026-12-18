@@ -118,6 +118,30 @@ try {
   await laptop.screenshot({ path: 'shots/laptop.png' });
   assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
 
+  step('connecting a wallet');
+  const android = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36';
+  async function bare(setup, agent) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...(agent && { userAgent: agent }) }), page = await context.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    if (setup) await page.addInitScript(setup, [alice.address, config.chainId]);
+    await page.goto('http://127.0.0.1:8080/'); await page.waitForSelector('#markets article'); return page;
+  }
+  const connected = page => page.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'), null, { timeout: 20000 });
+  const none = await bare(null, android); await none.click('#wal'); await none.waitForSelector('[data-app=braavos]');
+  assert.equal(await none.getAttribute('[data-app=braavos]', 'href'), 'https://link.braavos.app/dapp/127.0.0.1:8080'); assert.match(await none.getAttribute('[data-app=xverse]', 'href'), /^https:\/\/connect\.xverse\.app\/browser\?url=http%3A/);
+  const desk = await bare(); await desk.click('#wal'); await desk.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No wallet found'));
+  // A wallet that appears only after the click still connects without another click.
+  const slow = await bare(([a, c]) => addEventListener('click', () => setTimeout(() => { window.starknet_late = { id: 'late', name: 'Late', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, 400), { once: true }));
+  await slow.click('#wal'); await connected(slow);
+  // A wallet that announces itself, and the one used last time is chosen over the other.
+  const two = ([a, c]) => { const request = async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c; window.starknet_a = { id: 'a', name: 'First', request }; const w = { name: 'Second', features: { 'starknet:walletApi': { id: 'b', request } } }, tell = api => api.register(w); addEventListener('wallet-standard:app-ready', e => tell(e.detail)); };
+  const both = await bare(two); await both.click('#wal'); await both.waitForSelector('[data-a=pick]'); assert.equal(await both.locator('[data-a=pick]').count(), 2); await both.click('[data-a=pick][data-id="1"]'); await connected(both);
+  assert.equal(await both.evaluate(() => localStorage.getItem('privict-wallet')), 'b'); await both.reload(); await connected(both);
+  // Inside a wallet app's browser it connects by itself, but not again after a disconnect.
+  const inside = await bare(([a, c]) => { window.starknet_x = { id: 'x', name: 'X', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, android);
+  await connected(inside); await inside.click('#wal'); await inside.click('dialog [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets article'); await inside.waitForTimeout(1500);
+  assert.match(await inside.innerText('#wal'), /Connect/);
+
   step('a private bet');
   await phone.click('#markets article >> nth=0 >> [data-s=yes]'); await phone.click('dialog [data-a=hide]');
   await phone.waitForFunction(() => document.querySelector('#dlg').textContent.includes('needs Ready X or Xverse')); await phone.click('dialog [data-a=shut]');

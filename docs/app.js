@@ -40,6 +40,18 @@ const pct = m => (pot(m) ? Math.round(Number((m.yes * 1000n) / pot(m)) / 10) : m
 const toast = html => { $('toast').innerHTML = html; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').innerHTML = ''; }, 6000); };
 
 // ---- wallet
+// Some wallets announce themselves instead of adding an object to the page. These are wrapped to look the same.
+const announced = [];
+const announce = { register: (...list) => {
+  for (const w of list) {
+    const api = w?.features?.['starknet:walletApi'];
+    if (api?.request && !announced.some(x => x.name === w.name)) announced.push({ id: api.id || w.name, name: w.name, request: q => api.request(q), on: (name, fn) => { if (name === 'accountsChanged') w.features['standard:events']?.on('change', e => { if (e.accounts) fn(e.accounts.map(a => a.address)); }); } });
+  }
+  return () => {};
+} };
+addEventListener('wallet-standard:register-wallet', e => { try { e.detail(announce); } catch { /* not a wallet we can use */ } });
+dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: announce }));
+const onPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 const injected = () => {
   const seen = new Set(), list = [];
   for (const key of Object.getOwnPropertyNames(window)) {
@@ -47,8 +59,23 @@ const injected = () => {
     const w = window[key];
     if (w && typeof w.request === 'function' && !seen.has(w.id || w)) { seen.add(w.id || w); list.push(w); }
   }
-  return list;
+  return [...list, ...announced.filter(a => !list.some(w => w.id === a.id || w.name === a.name))];
 };
+/** Wallets can take a moment to appear on the page. */
+async function findWallets(tries = 8) {
+  for (let i = 0; i < tries && !injected().length; i++) await new Promise(r => setTimeout(r, 150));
+  return injected();
+}
+// Links that open this site inside a wallet's app. Ready doesn't publish one.
+const APPS = { braavos: ['Braavos', () => `https://link.braavos.app/dapp/${location.host}`], xverse: ['Xverse', () => `https://connect.xverse.app/browser?url=${encodeURIComponent(location.href)}`] };
+const GET = [['Ready X', 'https://chromewebstore.google.com/detail/dlcobpjiigpikoobohmabehhmhfoodbb'], ['Braavos', 'https://chromewebstore.google.com/detail/jnlgamecbpmbajjfhmmmlhejkemejdma']];
+const FAUCET = '<p class="sm dim">Set your wallet to Sepolia. Free test STRK is at <a href="https://faucet.starknet.io" target="_blank" rel="noopener">faucet.starknet.io</a>.</p>';
+function noWallet() {
+  if (!onPhone) return open(`<div class="st"><h2>No wallet found</h2><p>Add a Starknet wallet to this browser, then reload this page.</p><div class="two">${GET.map(([n, u]) => `<a class="btn" href="${u}" target="_blank" rel="noopener">Get ${n}</a>`).join('')}</div>${FAUCET}<button data-a="shut">Close</button></div>`);
+  const last = APPS[store.get('privict-app')];
+  open(`<div class="st"><h2>${last ? `Opening ${last[0]}` : 'Open in your wallet app'}</h2><p>${last ? "Nothing happening? Choose your wallet below." : 'Choose your wallet. Privict will open inside its app and connect there.'}</p>${Object.entries(APPS).map(([id, [n, u]]) => `<a class="btn main" data-app="${id}" href="${esc(u())}">Open in ${n}</a>`).join('')}<button data-a="copy" data-id="${esc(location.href)}">Using Ready? Copy the page link</button><p class="sm dim">For Ready, paste the link into the browser inside the Ready app.</p>${FAUCET}<button data-a="shut">Close</button></div>`);
+  if (last) location.href = last[1]();
+}
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 async function useWallet(w, silent) {
@@ -97,11 +124,8 @@ async function rightNetwork(w) {
 }
 async function connect() {
   if (!chain) { open(`<div class="st"><h2>Opening soon</h2><p>Privict isn't on ${'Starknet Sepolia'} yet. You can look around until it opens.</p><button class="main" data-a="shut">OK</button></div>`); return false; }
-  const list = injected();
-  if (!list.length) {
-    open(`<div class="st"><h2>Connect a Starknet wallet</h2><p><b>On a phone:</b> open this page in the browser inside the Ready or Braavos app.</p><p class="dim">To bet privately, use Ready X or Xverse.</p><p><b>On a computer:</b> install the Ready or Braavos extension, then reload.</p><p class="dim">Set the wallet to Sepolia. You can get free test STRK at <a href="https://faucet.starknet.io" target="_blank" rel="noopener">faucet.starknet.io</a>.</p><div class="two"><button data-a="shut">Close</button><button class="main" data-a="copy" data-id="${esc(location.href)}">Copy page link</button></div></div>`);
-    return false;
-  }
+  const found = await findWallets(), last = found.find(w => (w.id || 'default') === store.get('privict-wallet')), list = last ? [last] : found;
+  if (!list.length) { noWallet(); return false; }
   if (list.length > 1) {
     open(`<div class="st"><h2>Choose a wallet</h2>${list.map((w, i) => `<button data-a="pick" data-id="${i}">${esc(w.name || w.id || 'Starknet wallet')}</button>`).join('')}</div>`);
     return false;
@@ -667,6 +691,7 @@ $('dlg').addEventListener('input', e => {
   if (e.target.id !== 'p-q' || !picked || e.target.value.trim() === picked.q) return;
   picked = null; $('p-d').disabled = $('p-s').disabled = false; $('p-s').value = ''; $('p-m').innerHTML = '';
 });
+$('dlg').addEventListener('click', e => { const app = e.target.closest?.('[data-app]'); if (app) store.set('privict-app', app.dataset.app); });
 $('q').addEventListener('input', drawList);
 $('feat').addEventListener('scroll', dots, { passive: true });
 for (const e of ['pointerdown', 'touchstart', 'wheel']) $('feat').addEventListener(e, rest, { passive: true });
@@ -697,6 +722,10 @@ if (chain && last) {
     if (w) { await useWallet(w, true).catch(() => {}); break; }
     await new Promise(r => setTimeout(r, 200));
   }
+} else if (chain && last === null && onPhone) {
+  // First visit inside a wallet's own browser: connect straight away. After a disconnect, wait to be asked.
+  const list = await findWallets();
+  if (list.length === 1 && !wallet) await useWallet(list[0], false).catch(() => {});
 }
 // These need the wallet or the finished page. Anything else is already showing.
 if (/^(g-\d+|admin|help-\w+)$/.test(location.hash.slice(1))) route();
