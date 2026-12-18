@@ -199,17 +199,43 @@ function row(m) {
 const byPool = (a, b) => Number(pot(b) > pot(a)) - Number(pot(b) < pot(a)) || a.close - b.close;
 const ORDER = { popular: byPool, soon: (a, b) => a.close - b.close, fresh: (a, b) => b.id - a.id, ended: (a, b) => b.close - a.close };
 const skeleton = '<div class="skel" aria-hidden="true"><div class="q"><span class="ic"></span><div><i></i><i></i></div></div></div>'.repeat(6);
+// ---- top markets: five cards that take turns
+let shownCards = '', playing = !matchMedia('(prefers-reduced-motion:reduce)').matches, restUntil = 0;
+const PLAY = { true: ['M9 5v14M15 5v14', 'Stop the cards moving'], false: ['M8 5l11 7-11 7z', 'Let the cards move'] };
+const step = () => ($('feat').children[0]?.offsetWidth || 1) + 12;
+const atEnd = () => { const el = $('feat'); return el.scrollLeft + el.clientWidth >= el.scrollWidth - 4; };
+function dots() {
+  const el = $('feat'), all = [...$('dots').children], n = atEnd() && el.scrollLeft > 0 ? all.length - 1 : Math.round(el.scrollLeft / step());
+  all.forEach((b, i) => b.setAttribute('aria-current', i === n));
+  const [d, label] = PLAY[playing]; $('play').hidden = all.length < 2;
+  if ($('play').ariaLabel !== label) { $('play').ariaLabel = label; $('play').innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; }
+}
+const slideTo = n => $('feat').scrollTo({ left: n * step(), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+/** Someone is using the cards, so leave them still for a while. */
+const rest = () => { restUntil = Date.now() + 12000; };
+function nextCard() {
+  const el = $('feat'), box = el.getBoundingClientRect();
+  if (!playing || document.hidden || Date.now() < restUntil || $('dlg').open || $('top').hidden || box.bottom < 80 || box.top > innerHeight || el.matches(':hover') || el.contains(document.activeElement)) return;
+  slideTo(atEnd() ? 0 : Math.round(el.scrollLeft / step()) + 1);
+}
+
 function drawList() {
   const q = $('q').value.trim().toLowerCase(), inCat = m => cat === 'All' || m.c === cat;
   $('cats').innerHTML = ['All', ...CATS].map(c => button('cat', c, c, '', `aria-pressed="${c === cat}"`)).join('');
   $('sorts').innerHTML = Object.entries(SORTS).map(([k, v]) => button('sort', k, v, '', `aria-pressed="${k === sort}"`)).join('');
   // A search looks through ended markets too.
   const list = markets.filter(m => inCat(m) && (q ? (m.q + ' ' + (m.e || '')).toLowerCase().includes(q) : isOpen(m) === (sort !== 'ended'))).sort((a, b) => isOpen(b) - isOpen(a) || ORDER[sort](a, b));
-  const top = !q && sort !== 'ended' && markets.filter(m => isOpen(m) && inCat(m)).sort(byPool)[0];
-  $('feat').innerHTML = top ? `<article class="feature"><h2>${link(top)}</h2><p class="meta"><span>${poolText(top)}</span><span>Closes ${exact(top.close)}</span></p>${split(top)}</article>` : '';
-  $('markets').innerHTML = list.filter(m => m !== top).map(row).join('') || (!ready && !failed ? skeleton
+  const top = !q && sort !== 'ended' ? markets.filter(m => isOpen(m) && inCat(m)).sort(byPool).slice(0, 5) : [];
+  const cards = top.map(m => `<article class="feature"><h2>${link(m)}</h2><p class="meta"><span>${m.c}</span><span>${poolText(m)}</span><span>Closes ${when(m.close)}</span></p>${split(m)}</article>`).join('');
+  if (cards !== shownCards) {
+    // Redraw only when something changed, and stay on the same card.
+    const x = $('feat').scrollLeft; $('feat').innerHTML = shownCards = cards; $('feat').scrollLeft = x;
+    $('dots').innerHTML = top.length > 1 ? top.map((m, n) => button('slide', n, '', '', `aria-label="Show market ${n + 1} of ${top.length}"`)).join('') : '';
+  }
+  $('top').hidden = !top.length; dots();
+  $('markets').innerHTML = list.map(row).join('') || (!ready && !failed ? skeleton
     : failed && !markets.length ? empty("Couldn't load markets", 'Starknet didn\'t answer. Check your connection and try again.', button('retry', '', 'Try again', 'main'))
-      : top ? '' : sort === 'ended' && !q ? empty('No ended markets yet', 'Results appear here after betting closes.')
+      : sort === 'ended' && !q ? empty('No ended markets yet', 'Results appear here after betting closes.')
         : empty('No markets found', 'Try another search or category, or pitch the market you want.', button('newpitch', '', 'Pitch a market', 'main')));
 }
 
@@ -436,7 +462,9 @@ const go = name => {
 };
 const ACTIONS = {
   tab: id => { location.hash = id; go(id); },
-  cat: id => { cat = id; drawList(); },
+  cat: id => { cat = id; $('feat').scrollLeft = 0; drawList(); },
+  slide: n => { rest(); slideTo(Number(n)); },
+  play: () => { playing = !playing; restUntil = 0; dots(); },
   sort: id => { sort = id; drawList(); },
   shut, retry: () => { failed = false; draw(); load(); },
   wallet: () => { if (!me) return connect(); open(`<div class="st"><h2>Your wallet</h2><p style="overflow-wrap:anywhere">${me}</p><p class="dim">${balance === null ? '' : strk(balance) + ' test STRK'}</p><p><a href="https://faucet.starknet.io" target="_blank" rel="noopener">Get free test STRK</a></p>${canAdmin() ? button('admin', '', `Admin page${waiting() ? ` (${waiting()} waiting)` : ''}`) : ''}<div class="two">${button('copy', me, 'Copy address')}${button('disconnect', '', 'Disconnect')}</div><button class="main" data-a="shut">Done</button></div>`); },
@@ -572,6 +600,14 @@ $('dlg').addEventListener('input', e => {
   picked = null; $('p-d').disabled = $('p-s').disabled = false; $('p-s').value = ''; $('p-m').innerHTML = '';
 });
 $('q').addEventListener('input', drawList);
+$('feat').addEventListener('scroll', dots, { passive: true });
+for (const e of ['pointerdown', 'touchstart', 'wheel']) $('feat').addEventListener(e, rest, { passive: true });
+$('feat').addEventListener('keydown', e => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!by || e.target !== $('feat')) return;
+  e.preventDefault(); rest(); slideTo(Math.round($('feat').scrollLeft / step()) + by);
+});
+setInterval(nextCard, 5000);
 wide.addEventListener('change', () => { if ($('dlg').querySelector('.slip')) shut(); draw(); });
 const route = () => {
   const h = location.hash.slice(1), g = h.match(/^g-(\d+)$/), m = h.match(/^m-(\d+)$/);

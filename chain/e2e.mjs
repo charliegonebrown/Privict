@@ -104,6 +104,9 @@ try {
   assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
 
   step('market pages, sorting and help');
+  await phone.mouse.move(5, 5); await phone.evaluate(() => document.activeElement.blur());
+  await phone.waitForFunction(() => document.querySelector('#feat').scrollLeft > 100, null, { timeout: 25000 }); // the top cards take turns
+  assert.equal(await phone.locator('#feat .feature').count(), 5);
   await laptop.click('.feature h2 a'); await laptop.waitForSelector('#v-market:not([hidden]) .steps'); assert.match(await laptop.innerText('#v-market'), /Your bet:[\s\S]*2 STRK on NO/); await laptop.screenshot({ path: 'shots/laptop-market.png' });
   await laptop.reload(); await laptop.waitForSelector('#v-market .split'); await laptop.click('.back'); await laptop.waitForSelector('#v-markets:not([hidden])');
   await laptop.click('[data-a=sort][data-id=ended]'); assert.match(await laptop.innerText('#markets'), /No ended markets yet/); await laptop.click('[data-a=sort][data-id=popular]');
