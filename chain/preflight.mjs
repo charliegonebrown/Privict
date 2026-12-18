@@ -12,6 +12,11 @@ for (const url of RPC) try {
   good++;
 } catch (error) { console.log('FAILED', url, String(error.message).slice(0, 200)); }
 if (!good) process.exit(1);
+// Private betting relies on Starknet's shared privacy contracts answering in the expected shape.
+const sepolia = new Chain({ rpc: RPC, token: TOKEN, chainId: '0x534e5f5345504f4c4941' });
+const [one, two] = [await sepolia.shadowAddress('0x1234'), await sepolia.shadowAddress('0x1235')];
+console.log('Private betting addresses:', one, two, 'privacy fee:', Number(await sepolia.privacyFee()) / 1e18, 'STRK');
+if (one === two) process.exit(1);
 const found = await findNew([], new Set(), Date.now(), 50);
 console.log(`Polymarket: ${found.length} questions`);
 for (const m of found) console.log(`  [${m.c}] ${m.p}% ${m.q}`);

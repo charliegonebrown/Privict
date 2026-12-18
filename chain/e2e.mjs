@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { Account } from 'starknet';
-import { Chain, DAY, STRK, seal, tx } from '../docs/starknet.js';
+import { Chain, DAY, PRIVACY, STRK, hex, seal, tx } from '../docs/starknet.js';
 
 process.env.RPC_URL = 'http://127.0.0.1:5050/rpc';
 process.env.PRIVICT_SECRET = 'local test secret, never used anywhere real';
@@ -68,17 +68,32 @@ try {
     const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
     try { const data = readFileSync(new URL('../docs/' + name, import.meta.url)); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { res.writeHead(404).end(); }
   }).listen(8080);
-  const browser = await chromium.launch({ channel: 'chrome' }), errors = [];
-  async function visit(person, viewport) {
+  const browser = await chromium.launch({ channel: 'chrome' }), errors = [], privateRequests = [];
+  const asCalls = calls => calls.map(c => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata }));
+  // `hidden` gives this person a wallet with a private balance. That account stands in for their private betting address.
+  async function visit(person, viewport, hidden) {
     const context = await browser.newContext({ viewport }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     await page.exposeFunction('walletRequest', async (type, params) => {
       if (type === 'wallet_requestAccounts') return [person.address];
       if (type === 'wallet_requestChainId') return config.chainId;
-      if (type === 'wallet_addInvokeTransaction') return { transaction_hash: (await person.execute(params.calls.map(c => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })))).transaction_hash };
+      if (type === 'wallet_addInvokeTransaction') return { transaction_hash: (await person.execute(asCalls(params.calls))).transaction_hash };
+      if (type === 'wallet_supportedWalletApi') return hidden ? ['0.7.2', '0.10.4'] : ['0.7.2'];
+      if (hidden && type === 'wallet_strk20ShadowAccountCommitment') { assert.deepEqual(params, { dapp_name: 'privict' }); return '0xabc'; }
+      if (hidden && type === 'wallet_strk20InvokeTransaction') {
+        privateRequests.push(params.actions);
+        const fund = params.actions.find(a => a.type === 'withdraw'), run = params.actions.at(-1);
+        if (fund) await lib.send(person, [tx.transfer(config, fund.recipient, BigInt(fund.amount))]);
+        return { transaction_hash: (await hidden.execute(asCalls(run.calls))).transaction_hash };
+      }
       throw new Error('unexpected ' + type);
     });
     await page.addInitScript(() => { window.starknet_test = { id: 'test', name: 'Test wallet', request: ({ type, params }) => window.walletRequest(type, params) }; });
+    if (hidden) await page.route('**/rpc', async route => {
+      const body = route.request().method() === 'POST' ? route.request().postDataJSON() : null, to = body?.method === 'starknet_call' ? hex(body.params.request.contract_address) : '';
+      const result = { [PRIVACY[hex(config.chainId)].shadows]: ['0x1', '0x0', hex(hidden.address), '0x0'], [PRIVACY[hex(config.chainId)].pool]: [hex(2n * STRK)] }[to];
+      return result ? route.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: 1, result }) }) : route.continue();
+    });
     await page.goto('http://127.0.0.1:8080/');
     await page.waitForSelector('#markets article');
     return page;
@@ -102,6 +117,21 @@ try {
   await laptop.click('#right [data-a=stake][data-id="1"]'); await laptop.click('#right form .main'); await done(laptop, '2 STRK on NO');
   await laptop.screenshot({ path: 'shots/laptop.png' });
   assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
+
+  step('a private bet');
+  await phone.click('#markets article >> nth=0 >> [data-s=yes]'); await phone.click('dialog [data-a=hide]');
+  await phone.waitForFunction(() => document.querySelector('#dlg').textContent.includes('needs Ready X or Xverse')); await phone.click('dialog [data-a=shut]');
+  const shade = people[5], quiet = await visit(friend, { width: 390, height: 844 }, shade), last = (await chain.details(1, 12)).findIndex(d => d.pm === '1012') + 1;
+  await quiet.click('#wal'); await quiet.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
+  await quiet.goto(`http://127.0.0.1:8080/#m-${last}`); await quiet.reload(); await quiet.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
+  await quiet.click(`#v-market [data-a=bet][data-s=no]`); await quiet.click('dialog [data-a=stake][data-id="1"]'); await quiet.click('dialog [data-a=hide]');
+  await quiet.waitForSelector('dialog [data-a=hide][aria-checked=true]'); assert.match(await quiet.innerText('dialog'), /costs 2 STRK/); await quiet.screenshot({ path: 'shots/phone-private.png' });
+  await quiet.click('dialog .main'); await done(quiet, '2 STRK on NO, privately');
+  assert.deepEqual(privateRequests[0].map(a => a.type), ['withdraw', 'shadow_account_invoke']);
+  assert.deepEqual(privateRequests[0][1].collect_policy, { type: 'exact', amount: '0x0' });
+  assert.equal((await chain.positions(friend.address, 12))[last - 1].no, 0n, 'the wallet itself has no bet');
+  assert.equal((await chain.positions(shade.address, 12))[last - 1].no, 2n * STRK);
+  await tab(quiet, 'bets'); assert.match(await quiet.innerText('#bets'), /2 STRK on NO \(private\)/); await quiet.screenshot({ path: 'shots/phone-private-bets.png' });
 
   step('market pages, sorting and help');
   await phone.mouse.move(5, 5); await phone.evaluate(() => document.activeElement.blur());
@@ -231,11 +261,17 @@ try {
   const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);
   const before = (await chain.markets()).filter(m => m.status === 'cancelled').length; await keep();
   assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1);
+  assert.equal((await chain.markets())[last - 1].status, 'cancelled');
+  await quiet.goto('http://127.0.0.1:8080/#bets'); await quiet.reload(); await quiet.waitForSelector('#bets [data-a=claimhidden]'); assert.match(await quiet.innerText('#bets [data-a=claimhidden]'), /Collect 2 STRK privately/);
+  await quiet.click('#bets [data-a=claimhidden]'); await done(quiet, 'Collected to your private balance');
+  assert.deepEqual(privateRequests[1].map(a => a.type), ['transfer', 'shadow_account_invoke']); assert.ok(privateRequests[1][0].amount === 'OPEN' && BigInt(privateRequests[1][0].recipient) === BigInt(friend.address) && privateRequests[1][1].collect_policy.type === 'all');
+  assert.equal((await chain.positions(shade.address, 12))[last - 1].claimed, true);
+  await quiet.click('#wal'); await quiet.click('dialog [data-a=disconnect]'); assert.equal(await quiet.evaluate(() => localStorage.getItem('privict-shadow')), '{}', 'disconnecting forgets the private address');
   const saved = questions.splice(0); await keep();
   assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1, 'a Polymarket outage calls nothing off');
   questions.push(...saved);
 
-  for (const page of [phone, laptop, office]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+  for (const page of [phone, laptop, office, quiet]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
   console.log('\nEverything works.');

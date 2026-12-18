@@ -19,9 +19,21 @@ export const SELECTORS = {
   get_owners: '0x37b1420a8a3db9d8a7cfbeb9e8b3a45377230ca52cd55fdcd7b685ab5b7d7',
   fees_accrued: '0xc9162399c8cf613da179fa05687ca9be74f169eac9c85b6e7f3c17284ecb2a',
   get_details: '0x320fd3c65e13a766848bb334fb34a6e43986ce8ac8740ed79174ca0324aab27',
+  get_shadow_accounts: '0x21108f52038fd171399fadd200a5243018cee55ae27e6a44e948df18d4b779f',
+  get_fee_amount: '0x3d323cd692ad43935b81ce230c47bfc57f69656249c5a33fe5223c17dd32ed2',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
+
+/** Starknet's shared privacy contracts, by network. Source: strk20.starknet.io/docs/contract-addresses */
+export const PRIVACY = {
+  '0x534e5f5345504f4c4941': {
+    pool: '0x254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91',
+    shadows: '0x10a2285310c107c731d997afc147afb7495daff6397c2d242133d9fe8d9b147',
+  },
+};
+// The name a private betting address is made from. Changing it would cut people off from their private bets.
+export const SHADOW_NAME = 'privict';
 const LOW = (1n << 128n) - 1n;
 
 export const hex = v => '0x' + BigInt(v).toString(16);
@@ -161,6 +173,16 @@ export class Chain {
       pitchOwner: pitchOwners.addr(), pitchInvited: pitchOwners.addr(), fees: fees.u256(),
     };
   }
+  /** The betting address Privict sees for someone's private bets. The commitment comes from their wallet. */
+  async shadowAddress(commitment) {
+    const r = await this.call(PRIVACY[hex(this.config.chainId)].shadows, 'get_shadow_accounts', [commitment, 0, 1, 0]);
+    if (r.num() !== 1 || r.num() !== 0) throw new Error("Couldn't find your private betting address. Try again.");
+    const address = r.addr();
+    if (BigInt(address) === 0n) throw new Error("Couldn't find your private betting address. Try again.");
+    return address;
+  }
+  /** What the privacy pool charges for each private transaction. */
+  async privacyFee() { return (await this.call(PRIVACY[hex(this.config.chainId)].pool, 'get_fee_amount')).felt(); }
   async groupCount() { return (await this.call(this.config.groups, 'group_count')).num(); }
   /** Waits until a transaction is in a block. Throws if it failed. */
   async wait(hash, tries = 90) {
@@ -197,6 +219,16 @@ export const tx = {
   becomeAdmin: c => [call(c.market, 'accept_owner'), call(c.pitches, 'accept_owner')],
   transfer: (c, to, amount) => call(c.token, 'transfer', [to, ...u256(amount)]),
 };
+
+/**
+ * Wraps calls so the person's private betting address makes them, not their wallet.
+ * `fund` moves STRK there from their private balance first. `collect` moves everything it holds back afterwards.
+ */
+export const shadow = (c, calls, { address, fund = 0n, collect = null }) => [
+  ...(fund ? [{ type: 'withdraw', token: c.token, amount: hex(fund), recipient: address }] : []),
+  ...(collect ? [{ type: 'transfer', token: c.token, amount: 'OPEN', recipient: collect }] : []),
+  { type: 'shadow_account_invoke', dapp_name: SHADOW_NAME, nonce: '0x0', calls, collect_policy: collect ? { type: 'all' } : { type: 'exact', amount: '0x0' } },
+];
 
 /** Hides a group pick: SHA-256 of salt, account and pick. Same as `seal` in groups.cairo. */
 export async function seal(account, pick, salt) {

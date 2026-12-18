@@ -1,4 +1,4 @@
-import { Chain, DAY, STRK, creatorPart, hex, newSalt, payout, posterPart, same, seal, tx } from './starknet.js';
+import { Chain, DAY, PRIVACY, SHADOW_NAME, STRK, creatorPart, hex, newSalt, payout, posterPart, same, seal, shadow, tx } from './starknet.js';
 import { searchQuery, suggest } from './match.js';
 
 const $ = id => document.getElementById(id);
@@ -21,6 +21,8 @@ let chain = null, feed = new Map(), wallet = null, me = null, clock = 0;
 let roles = null;
 const details = [];
 let markets = [], positions = [], pitches = [], votes = [], groups = [], balance = null, target = 10;
+// Private betting: the address that bets for this person, its positions and any STRK left in it.
+let secret = null, hide = false, privacyFee = null;
 let tab = 'markets', cat = 'All', sort = 'popular', openId = 0, lastScroll = 0, slip = null, ready = false, failed = false, busy = false, toastTimer;
 const now = () => Math.floor(Date.now() / 1000) + clock;
 
@@ -53,9 +55,40 @@ async function useWallet(w, silent) {
   const accounts = await w.request({ type: 'wallet_requestAccounts', params: { silent_mode: silent } });
   if (!accounts?.length) { if (silent) return; throw new Error('No account was shared.'); }
   if (!silent) await rightNetwork(w);
-  wallet = w; me = hex(accounts[0]); store.set('privict-wallet', w.id || 'default');
-  w.on?.('accountsChanged', a => { if (wallet === w) { me = a?.length ? hex(a[0]) : null; balance = null; positions = []; groups = []; votes = []; roles = null; load(); } });
+  wallet = w; me = hex(accounts[0]); store.set('privict-wallet', w.id || 'default'); recall();
+  w.on?.('accountsChanged', a => { if (wallet === w) { me = a?.length ? hex(a[0]) : null; balance = null; recall(); positions = []; groups = []; votes = []; roles = null; load(); } });
   draw(); await load();
+}
+// ---- private betting, through Starknet's privacy pool. The wallet keeps the keys and makes the proofs.
+const shadows = () => { try { return JSON.parse(store.get('privict-shadow')) || {}; } catch { return {}; } };
+/** Finds this account's private betting address if this device already knows it. */
+function recall() {
+  const address = me && shadows()[me];
+  secret = address ? { address, positions: [], loose: 0n } : null; hide = false;
+}
+async function canHide() {
+  try { return (await wallet.request({ type: 'wallet_supportedWalletApi' })).some(v => { const [a, b, c] = String(v).split('.').map(Number); return a > 0 || b > 10 || (b === 10 && c >= 4); }); } catch { return false; }
+}
+const sheet = (title, body, action = '') => open(`<div class="st"><h2>${title}</h2>${body}<div class="two"><button data-a="shut">Close</button>${action}</div></div>`);
+const SHIELD = `<ol class="plain"><li>Open Ready X or Xverse and set it to Sepolia.</li><li>Find its private or shielded balance, and move some test STRK there. Allow extra for fees.</li><li>Save the viewing key backup your wallet offers.</li><li>Come back here and try again.</li></ol>`;
+/** Asks the wallet which private address belongs to this person here. Returns true when private betting is ready. */
+async function unlock() {
+  if (secret) return true;
+  if (!me && !(await connect())) return false;
+  if (!(await canHide())) { sheet('Your wallet can\'t do this yet', '<p>Private betting needs Ready X or Xverse, updated to the latest version. You can keep betting publicly with this wallet.</p>'); return false; }
+  const account = me;
+  try {
+    open('<div class="st"><h2>Check your wallet</h2><p class="dim">It may ask to share your private betting address with Privict.</p></div>');
+    await rightNetwork(wallet);
+    const address = await chain.shadowAddress(await wallet.request({ type: 'wallet_strk20ShadowAccountCommitment', params: { dapp_name: SHADOW_NAME } }));
+    if (account !== me) { shut(); return false; }
+    store.set('privict-shadow', JSON.stringify({ ...shadows(), [me]: address }));
+    recall(); await load(); shut();
+    return true;
+  } catch (error) {
+    if (error?.code === 118) sheet('Set up your private balance', SHIELD); else sheet("That didn't work", `<p>${esc(reason(error))}</p>`);
+    return false;
+  }
 }
 async function rightNetwork(w) {
   if (same(await w.request({ type: 'wallet_requestChainId' }), chain.config.chainId)) return;
@@ -66,7 +99,7 @@ async function connect() {
   if (!chain) { open(`<div class="st"><h2>Opening soon</h2><p>Privict isn't on ${'Starknet Sepolia'} yet. You can look around until it opens.</p><button class="main" data-a="shut">OK</button></div>`); return false; }
   const list = injected();
   if (!list.length) {
-    open(`<div class="st"><h2>Connect a Starknet wallet</h2><p><b>On a phone:</b> open this page in the browser inside the Ready or Braavos app.</p><p><b>On a computer:</b> install the Ready or Braavos extension, then reload.</p><p class="dim">Set the wallet to Sepolia. You can get free test STRK at <a href="https://faucet.starknet.io" target="_blank" rel="noopener">faucet.starknet.io</a>.</p><div class="two"><button data-a="shut">Close</button><button class="main" data-a="copy" data-id="${esc(location.href)}">Copy page link</button></div></div>`);
+    open(`<div class="st"><h2>Connect a Starknet wallet</h2><p><b>On a phone:</b> open this page in the browser inside the Ready or Braavos app.</p><p class="dim">To bet privately, use Ready X or Xverse.</p><p><b>On a computer:</b> install the Ready or Braavos extension, then reload.</p><p class="dim">Set the wallet to Sepolia. You can get free test STRK at <a href="https://faucet.starknet.io" target="_blank" rel="noopener">faucet.starknet.io</a>.</p><div class="two"><button data-a="shut">Close</button><button class="main" data-a="copy" data-id="${esc(location.href)}">Copy page link</button></div></div>`);
     return false;
   }
   if (list.length > 1) {
@@ -79,20 +112,23 @@ async function connect() {
 // ---- transactions
 const REASONS = { OWN_RESULT: "You posted this result, so someone else has to rule on it.", NOT_OPERATOR: "This wallet isn't the admin.", NOT_OWNER: "This wallet isn't the admin.", NOT_ARBITER: "This wallet isn't the arbiter.", ARBITER_CANNOT_POST: 'You rule on disputes, so someone else has to post this result.', ARBITER_IS_OPERATOR: "The arbiter can't be the updater account.", ID_TAKEN: 'Another market was listed at the same moment. Try again.', NOT_ENOUGH_VOTES: "This pitch doesn't have enough votes.", BETTING_CLOSED: 'Betting has closed.', NOT_OPEN: 'This market is no longer open.', ALREADY_VOTED: 'You already voted.', ALREADY_JOINED: 'You already joined this group.', JUDGE_IS_BETTING: "The judge can't be one of the people betting.", WINDOW_CLOSED: 'The time to dispute has passed.', WRONG_PICK: "That doesn't match the pick you sealed.", TOO_LATE: 'The time for this has passed.', STILL_BETTING: 'Wait until betting closes.', NOTHING_TO_CLAIM: 'There is nothing to collect yet.', VOTING_CLOSED: 'Voting has closed.', GROUP_FULL: 'This group is full.', NOT_PROPOSED: 'This result was already disputed or settled.', 'u256_sub Overflow': 'You need more test STRK.', 'insufficient balance': 'You need more test STRK.' };
 function reason(error) {
+  if (error?.code === 118) return 'Set up the private balance in your wallet first, then try again.';
+  if (error?.code === 119) return 'Your private balance is too low for this and its fee. Move more STRK into it in your wallet.';
+  if (error?.code === 120) return 'Your wallet stopped this because it could link your bet to you.';
   const raw = [error?.message, error?.data && JSON.stringify(error.data), typeof error === 'string' ? error : ''].join(' ');
   for (const [code, words] of Object.entries(REASONS)) if (raw.includes(code) || raw.includes([...code].map(c => c.charCodeAt(0).toString(16)).join(''))) return words;
   if (error?.code === 113 || /abort|reject|refus|denied|cancel/i.test(raw)) return 'Cancelled in your wallet.';
   return String(error?.message || 'Something went wrong. Try again.').slice(0, 160);
 }
-/** Asks the wallet to send calls, then waits for Starknet. Returns true if it worked. */
-async function send(calls, done) {
+/** Asks the wallet to send calls, then waits for Starknet. Returns true if it worked. With `via`, the private address sends them. */
+async function send(calls, done, via = null) {
   if (busy) return false;
   if (!me && !(await connect())) return false;
   busy = true;
-  open('<div class="st"><h2>Confirm in your wallet</h2><p class="dim">Check the amount, then approve it.</p></div>');
+  open(`<div class="st"><h2>Confirm in your wallet</h2><p class="dim">Check the amount, then approve it.${via ? ' Private transactions can take a minute or two, so keep this page open.' : ''}</p></div>`);
   try {
     await rightNetwork(wallet);
-    const { transaction_hash: hash } = await wallet.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
+    const { transaction_hash: hash } = await wallet.request(via ? { type: 'wallet_strk20InvokeTransaction', params: { actions: shadow(chain.config, calls, { address: secret.address, ...via }) } } : { type: 'wallet_addInvokeTransaction', params: { calls } });
     const link = `<a href="${esc(chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">View transaction</a>`;
     open(`<div class="st"><h2>Sending to Starknet</h2><p class="dim">This usually takes a few seconds.</p><p>${link}</p></div>`);
     await chain.wait(hash);
@@ -147,7 +183,11 @@ async function refresh() {
     markets = list.filter(m => details[m.id - 1]).map(m => ({ ...m, ...details[m.id - 1], c: cleanCat(details[m.id - 1].c) }));
     pitches = ideas;
     if (me) {
-      const account = me;
+      const account = me, hidden = secret;
+      if (hidden) {
+        const [own, loose, fee] = await Promise.all([chain.positions(hidden.address, list.length), chain.balance(hidden.address), chain.privacyFee().catch(() => null)]);
+        if (hidden === secret) { hidden.positions = own; hidden.loose = loose; privacyFee = fee; }
+      }
       const [b, pos, v, g, who] = await Promise.all([chain.balance(account), chain.positions(account, list.length), chain.votes(account, ideas.length), chain.groupsOf(account), chain.roles()]);
       if (account === me) { balance = b; positions = pos; votes = v; groups = g; roles = who; }
     }
@@ -155,7 +195,15 @@ async function refresh() {
   } catch (error) { console.error(error); failed = true; }
   draw();
 }
-const mine = m => positions[m.id - 1] || { yes: 0n, no: 0n, claimable: 0n, claimed: false };
+const NONE = { yes: 0n, no: 0n, claimable: 0n, claimed: false };
+const publicBet = m => positions[m.id - 1] || NONE, hiddenBet = m => secret?.positions[m.id - 1] || NONE;
+const due = p => (p.claimed ? 0n : p.claimable);
+/** Public and private bets on a market together. */
+const mine = m => {
+  const a = publicBet(m), b = hiddenBet(m), left = due(a) + due(b);
+  return { yes: a.yes + b.yes, no: a.no + b.no, claimable: left || a.claimable + b.claimable, claimed: !left && (a.claimed || b.claimed) };
+};
+const hiddenDue = () => markets.filter(m => due(hiddenBet(m)));
 
 // ---- views
 const button = (a, id, label, cls = '', extra = '') => `<button class="${cls}" data-a="${a}" data-id="${id}" ${extra}>${label}</button>`;
@@ -272,13 +320,15 @@ const HELP = `<div class="head"><div><h1>How Privict works</h1></div></div><div 
 <section><h2>Group bets</h2><p>Bet against friends with the same stake each. Picks are sealed, so nobody can see them until betting closes. A judge you choose enters the result and can't bet. If two thirds of the group dispute it, everyone is refunded.</p></section>
 <section><h2>Pitching a market</h2><p>Anyone can pitch a question. At 10 votes it's reviewed and can become a public market. Its creator earns 1% of the pool when it settles, and can bet on it too. Markets show when their creator has bet.</p></section>
 <section id="help-rules"><h2>Market rules</h2><p>Questions need a clear answer, a closing date and a source that decides them. Markets about anyone being hurt or killed, or about people's health, relationships they've kept private or sex lives, aren't allowed.</p></section>
-<section><h2>Your wallet and privacy</h2><p>Privict never holds your keys. Stakes are held by a contract on Starknet, and only its rules can pay them out. Public bets and wallet addresses can be seen by anyone on Starknet.</p></section></div>`;
+<section><h2>Your wallet and privacy</h2><p>Privict never holds your keys. Stakes are held by a contract on Starknet, and only its rules can pay them out. </p></section>
+<section id="help-private"><h2>Betting privately</h2><p>Normal bets show your wallet address to anyone on Starknet. When you switch on <b>Bet privately</b>, the bet comes from a separate address that isn't publicly linked to your wallet. It's paid from your wallet's private balance, and winnings go back there.</p><p><b>What stays visible:</b> the amount, the side and the time of each bet, and that your private bets on Privict come from the same address. Moving STRK in or out of your private balance is public too. If you move 10 STRK in and bet 10 a minute later, people could guess it was you, so move a different amount, well before you bet.</p><p><b>What you need:</b> Ready X or Xverse, with some STRK in its private balance. Starknet's privacy pool charges a fee for each private transaction. Pitches, votes and posting results still use your normal address. Group picks stay sealed until betting closes.</p><p>Back up the viewing key in your wallet. It can't spend your money, but anyone who has it can see your private activity.</p></section></div>`;
 
 function slipHTML() {
-  const m = find(slip.id), p = pct(m), other = slip.yes ? m.no : m.yes;
-  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div><div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p>${creatorNote(m)}</div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)} STRK</button>`).join('')}</div></div>${other
+  const m = find(slip.id), p = pct(m), other = slip.yes ? m.no : m.yes, quiet = hide && !!secret;
+  const cloak = chain && PRIVACY[hex(chain.config.chainId)] ? `<button type="button" class="cloak" role="switch" aria-checked="${quiet}" data-a="hide"><span><b>Bet privately</b><span class="sm dim">${quiet ? `Your wallet address won't show. This uses your private balance and costs ${privacyFee ? `${strk(privacyFee)} STRK` : 'a fee'} plus network costs, now and when you collect.` : 'Keep your wallet address off this bet.'}</span></span><i></i></button>` : '';
+  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div><div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p>${creatorNote(m)}</div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)} STRK</button>`).join('')}</div></div>${cloak}${other
     ? `<div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay">${strk(payout(m, slip.yes, slip.amount))} STRK</span></div><p class="sm dim">Includes your stake, after a 2% fee${hasCreator(m) ? ', half of which goes to its creator' : ''}. It moves until betting closes.</p>`
-    : `<p class="note">Nobody has backed ${side(!slip.yes)} yet. If that doesn't change, you get your stake back.</p>`}<button class="main full" ${chain ? '' : 'disabled'}>${!chain ? 'Opens soon' : me ? `Bet ${strk(slip.amount)} STRK on ${side(slip.yes)}` : 'Connect wallet to bet'}</button></form>`;
+    : `<p class="note">Nobody has backed ${side(!slip.yes)} yet. If that doesn't change, you get your stake back.</p>`}<button class="main full" ${chain ? '' : 'disabled'}>${!chain ? 'Opens soon' : me ? `Bet ${strk(slip.amount)} STRK on ${side(slip.yes)}${quiet ? ' privately' : ''}` : 'Connect wallet to bet'}</button></form>`;
 }
 function pitchCard(p) {
   const open = p.status === 'voting' && now() < p.voteBy, passed = p.votes >= target, voted = votes[p.id - 1], own = me && same(p.author, me);
@@ -306,11 +356,12 @@ function groupCard(g) {
   return `<article class="card"><div class="row sp sm dim"><span>${esc(g.name)}</span><span>Judge: ${judge ? 'you' : short(g.judge)}</span></div><h3>${esc(g.q)}</h3><div class="seats">${ENV.repeat(Math.min(g.members, 12))}</div><p class="sm"><b>${strk(g.stake * BigInt(g.members))} STRK in the pot</b>, ${strk(g.stake)} each, ${g.members} ${g.members === 1 ? 'person' : 'people'}. ${pick}</p><p>${text}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}${m.joined && saved && !m.opened && t < g.close ? button('backup', g.id, 'Back up my pick', 'sm') : ''}</article>`;
 }
 const invite = id => location.origin + location.pathname + '#g-' + id;
-const stakeText = m => { const b = mine(m); return [b.yes && `${strk(b.yes)} STRK on <b>YES</b>`, b.no && `${strk(b.no)} STRK on <b>NO</b>`].filter(Boolean).join(' and ') || 'Dispute deposit'; };
+const stakeText = m => [[publicBet(m), ''], [hiddenBet(m), ' (private)']].flatMap(([b, how]) => [b.yes && `${strk(b.yes)} STRK on <b>YES</b>${how}`, b.no && `${strk(b.no)} STRK on <b>NO</b>${how}`]).filter(Boolean).join(' and ') || 'Dispute deposit';
 /** What this person can do with their bet now. */
 function betActs(m) {
   const b = mine(m), acts = [];
-  if (b.claimable && !b.claimed) acts.push(button('claim', m.id, `Collect ${strk(b.claimable)} STRK`, 'main'));
+  if (due(publicBet(m))) acts.push(button('claim', m.id, `Collect ${strk(due(publicBet(m)))} STRK`, 'main'));
+  if (due(hiddenBet(m))) { const all = hiddenDue(); acts.push(button('claimhidden', '', all.length > 1 ? `Collect all ${all.length} private payouts` : `Collect ${strk(due(hiddenBet(m)))} STRK privately`, 'main')); }
   if (needsResult(m)) acts.push(postButtons(m));
   if (m.status === 'proposed' && now() < m.stageAt + DAY && b.yes + b.no) acts.push(button('dispute', m.id, 'Dispute result'));
   return acts;
@@ -394,7 +445,8 @@ function draw() {
   const shown = pitches.filter(p => !BLOCKED.test(p.q) && (p.status !== 'rejected' || (me && same(p.author, me)))).sort((a, b) => (b.status === 'voting') - (a.status === 'voting') || b.votes - a.votes || b.id - a.id);
   $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Pitch the first one. Your own vote counts.', button('newpitch', '', 'New pitch', 'main'));
   $('groups').innerHTML = !chain ? soon : !me ? signIn : groups.map(groupCard).join('') || empty('No group bets yet', 'Start one and send the link to your friends.', button('newgroup', '', 'New group bet', 'main'));
-  $('bets').innerHTML = !chain ? soon : !me ? signIn : bets.map(betCard).join('') || empty('No bets yet', 'Your bets and winnings will show here.', button('tab', 'markets', 'See markets', 'main'));
+  const extra = secret?.loose ? `<div class="notice"><p>You have <b>${strk(secret.loose)} STRK</b> in your private betting address.</p><div class="acts">${button('sweep', '', 'Move to private balance', 'main')}</div></div>` : me && !secret && chain && PRIVACY[hex(chain.config.chainId)] ? `<p class="sm dim">Bet privately before? ${button('findhidden', '', 'Show private bets', 'link')}</p>` : '';
+  $('bets').innerHTML = !chain ? soon : !me ? signIn : extra + (bets.map(betCard).join('') || empty('No bets yet', 'Your bets and winnings will show here.', button('tab', 'markets', 'See markets', 'main')));
   $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket.${chain ? ` Privict runs on ${chain.config.network}, a test network, so STRK here has no value.` : ''}`;
   $('contract').hidden = !chain; if (chain) $('contract').href = `${chain.config.explorer}/contract/${chain.config.market}`;
 }
@@ -469,16 +521,30 @@ const ACTIONS = {
   shut, retry: () => { failed = false; draw(); load(); },
   wallet: () => { if (!me) return connect(); open(`<div class="st"><h2>Your wallet</h2><p style="overflow-wrap:anywhere">${me}</p><p class="dim">${balance === null ? '' : strk(balance) + ' test STRK'}</p><p><a href="https://faucet.starknet.io" target="_blank" rel="noopener">Get free test STRK</a></p>${canAdmin() ? button('admin', '', `Admin page${waiting() ? ` (${waiting()} waiting)` : ''}`) : ''}<div class="two">${button('copy', me, 'Copy address')}${button('disconnect', '', 'Disconnect')}</div><button class="main" data-a="shut">Done</button></div>`); },
   pick: async i => { shut(); try { await useWallet(injected()[i], false); } catch (error) { toast(esc(reason(error))); } },
-  disconnect: () => { wallet = me = balance = roles = null; if (tab === 'admin') tab = 'markets'; positions = []; votes = []; groups = []; store.set('privict-wallet', ''); shut(); draw(); },
+  disconnect: () => { if (me) { const { [me]: _, ...rest } = shadows(); store.set('privict-shadow', JSON.stringify(rest)); } wallet = me = balance = roles = null; recall(); if (tab === 'admin') tab = 'markets'; positions = []; votes = []; groups = []; store.set('privict-wallet', ''); shut(); draw(); },
   copy: async value => { try { await navigator.clipboard.writeText(value); toast('Copied'); } catch { open(`<div class="st"><h2>Copy this</h2><textarea readonly>${esc(value)}</textarea><button class="main" data-a="shut">Done</button></div>`); } },
   bet: (id, s) => { slip = { id: Number(id), yes: s === 'yes', amount: slip?.amount || STAKES[0] }; if (wide.matches) draw(); else open(slipHTML()); },
   side: (_, s) => { slip.yes = s === 'yes'; reslip(); },
   stake: i => { slip.amount = STAKES[i]; reslip(); },
   friends: id => groupSheet(find(id).q), pgroup: id => groupSheet(pitches[id - 1].q), newgroup: () => groupSheet(), newpitch: pitchSheet,
   vote: id => { const on = !votes[id - 1]; return send(tx.vote(chain.config, id, on), on ? 'Vote counted.' : 'Vote removed.'); },
+  hide: async () => {
+    if (hide) { hide = false; return reslip(); }
+    const m = find(slip.id), phone = !wide.matches;
+    if (!(await needWallet())) return;
+    if (hasCreator(m) && same(m.creator, me)) return sheet('Bet publicly on this one', '<p>You pitched this market and earn from it, so people should see when you bet on it.</p>');
+    if (isArbiter()) return sheet('Bet publicly', '<p>You rule on disputes, so people should be able to see your bets.</p>');
+    if (!(await unlock())) return;
+    hide = true;
+    if (phone) open(slipHTML()); else draw();
+  },
+  findhidden: async () => { if (await unlock()) { draw(); toast(myMarkets().some(m => hiddenBet(m).yes || hiddenBet(m).no) ? 'Your private bets are showing.' : 'No private bets on this account yet.'); } },
+  claimhidden: () => send(hiddenDue().flatMap(m => tx.claim(chain.config, m.id)), 'Collected to your private balance.', { collect: me }),
+  // Deposits won in a dispute are paid straight to the private address, so they need moving back.
+  sweep: () => send([tx.transfer(chain.config, secret.address, 0n)], 'Moved to your private balance.', { collect: me }),
   claim: id => send(tx.claim(chain.config, id), 'Collected.'),
   dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>${find(id).openResults ? `If you're right, you get it back, plus the ${strk(find(id).deposit)} STRK deposit of whoever posted the result and ${strk(posterPart(find(id)))} STRK. If not, yours goes to them.` : 'If the result changes, you get it back. If not, it goes to the winners.'}</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
-  disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
+  disputeyes: id => { const m = find(id), seen = publicBet(m).yes + publicBet(m).no; return send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.', seen ? null : { fund: 5n * STRK }); },
   seen: () => { store.set('privict-seen', JSON.stringify([...seenAlerts(), ...toCheck().map(alertKey)].slice(-200))); draw(); },
   checkresults: () => { ACTIONS.seen(); ACTIONS.tab('bets'); },
   admin: () => { shut(); location.hash = 'admin'; go('admin'); },
@@ -528,8 +594,10 @@ const FORMS = {
     if (!me) { await connect(); if (!me) return; }
     const m = find(slip.id), { yes, amount } = slip;
     if (!isOpen(m)) return 'Betting on this market has closed.';
-    if (balance !== null && balance < amount) return 'You need more test STRK. Get some at faucet.starknet.io.';
-    await send(tx.bet(chain.config, m.id, yes, amount), `${strk(amount)} STRK on ${side(yes)}.`);
+    const quiet = hide && !!secret;
+    if (quiet && hasCreator(m) && same(m.creator, me)) { hide = false; reslip(); return; }
+    if (!quiet && balance !== null && balance < amount) return 'You need more test STRK. Get some at faucet.starknet.io.';
+    await send(tx.bet(chain.config, m.id, yes, amount), `${strk(amount)} STRK on ${side(yes)}${quiet ? ', privately' : ''}.`, quiet ? { fund: amount } : null);
   },
   async group() {
     const q = $('g-q').value.trim(), name = $('g-name').value.trim(), judge = $('g-j').value.trim(), stake = BigInt($('g-st').value) * STRK;
