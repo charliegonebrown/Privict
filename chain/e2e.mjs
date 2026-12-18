@@ -202,7 +202,7 @@ try {
 
   step('a pitch matched to Polymarket settles by itself');
   const ends = new Date((await chain.now() + 20 * DAY) * 1000).toISOString();
-  const topic = { tag: 'pitched', title: 'Harbour bridge', m: { ...questions[0].m, id: '2001', question: 'Harbour bridge reopened before 5,000 crossings?', outcomePrices: '["0.4","0.6"]', closed: false, endDate: ends } };
+  const topic = { tag: 'pitched', title: 'Harbour bridge', m: { ...questions[0].m, id: '2001', question: 'Harbour bridge reopened before 5,000 crossings?', outcomePrices: '["0.4","0.6"]', closed: false, acceptingOrders: true, endDate: ends } };
   questions.unshift(topic);
   await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
   await phone.fill('#p-q', 'Will the harbour bridge be reopened before 4,000 crossings?'); await phone.press('#p-q', 'Tab');
