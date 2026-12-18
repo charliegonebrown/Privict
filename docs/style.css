@@ -17,7 +17,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .bar-in,.shell{max-width:1240px;margin:auto;padding-inline:16px}
 header{position:sticky;top:0;background:var(--night);border-bottom:1px solid var(--line);z-index:6}
 header .bar-in{display:flex;align-items:center;gap:12px;min-height:60px}
-.logo{display:flex;gap:8px;align-items:center;text-decoration:none;font-stretch:125%;font-weight:800;font-size:20px;letter-spacing:-.02em}.logo svg{width:26px}
+.logo{display:flex;gap:8px;align-items:center;text-decoration:none;font-stretch:125%;font-weight:800;font-size:20px;letter-spacing:-.02em}.logo svg{width:34px}
 #net{font-size:13px;color:var(--dim);margin-left:auto}#net[hidden]+#wal{margin-left:auto}
 #wal{min-height:40px}
 #nav{position:fixed;inset:auto 0 0;background:var(--night);border-top:1px solid var(--line);z-index:7;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px))}
