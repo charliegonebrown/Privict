@@ -239,12 +239,13 @@ export async function seal(account, pick, salt) {
 export const newSalt = () => BigInt('0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''));
 
 /** The creator earns 1% of the pool, and whoever is right about an open result earns 0.5%. */
-export const creatorPart = m => (m.yes && m.no ? ((m.yes + m.no) * 200n) / 10000n / 2n : 0n);
-export const posterPart = m => (m.yes && m.no ? ((m.yes + m.no) * 200n) / 10000n / 4n : 0n);
+/** The 2% fee, taken only from what the losing side staked, so winners always get their stake back. */
+const feeFor = (m, yes) => { const fee = ((m.yes + m.no) * 200n) / 10000n, lost = yes ? m.no : m.yes; return fee < lost ? fee : lost; };
+export const creatorPart = (m, yes = m.outcome) => feeFor(m, yes) / 2n;
+export const posterPart = (m, yes = m.outcome) => feeFor(m, yes) / 4n;
 
-/** What a winning stake gets back from a shared pool after the 2% fee. */
+/** What a stake gets back from a shared pool if its side wins. */
 export function payout(market, yes, amount) {
-  const pot = market.yes + market.no + amount, side = (yes ? market.yes : market.no) + amount;
-  if (side === pot) return amount;
-  return (amount * (pot - (pot * 200n) / 10000n)) / side;
+  const m = yes ? { yes: market.yes + amount, no: market.no } : { yes: market.yes, no: market.no + amount };
+  return (amount * (m.yes + m.no - feeFor(m, yes))) / (yes ? m.yes : m.no);
 }

@@ -15,7 +15,8 @@ test('sealed pick matches the contract test', async () => {
   const salt = 0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdefn;
   assert.equal(await seal('0x123', true, salt), 0x5df70bfe96c39c03abbb9dc935760948ef3503a9a26be8d72f4348a754b3c7d8n);
 });
-test('payout takes 2% and refunds one-sided pools', () => {
+test('payout takes 2%, but never from the winners', () => {
+  assert.equal(payout({ yes: 9000n, no: 100n }, true, 1000n), 1000n);
   assert.equal(payout({ yes: 500n, no: 5000n }, true, 1000n), 4246n);
   assert.equal(payout({ yes: 0n, no: 0n }, true, 1000n), 1000n);
 });

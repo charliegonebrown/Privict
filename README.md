@@ -6,7 +6,7 @@ Privict runs on **Starknet Sepolia, a test network**. The contracts have not bee
 
 ## What it does
 
-**Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. If nobody takes the other side, stakes are returned.
+**Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. The fee never takes more than the losing side staked. If everyone picks the right side, they get their stakes back. If everyone is wrong, Privict keeps the pool.
 
 **Group bets.** Start a bet, send the link, and everyone stakes the same amount. Picks are stored as hashes until betting closes. A judge who isn't betting enters the result. If two thirds of the group dispute it, everyone is refunded.
 

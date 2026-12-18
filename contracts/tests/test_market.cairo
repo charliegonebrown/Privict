@@ -116,13 +116,72 @@ fn no_side_can_win() {
 }
 
 #[test]
-fn one_sided_market_refunds_without_fee() {
+fn everyone_right_gets_the_stake_back() {
     let env = setup();
     env.act('alice').bet(1, true, 1000);
     env.settle(true);
-    assert!(env.app.get_market(1).status == Status::Cancelled);
+    assert!(env.app.get_market(1).status == Status::Settled);
     assert!(env.act('alice').claim(1) == 1000);
     assert!(env.app.fees_accrued() == 0);
+}
+
+#[test]
+fn everyone_wrong_loses_the_pool_to_the_platform() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    env.act('bob').bet(1, true, 500);
+    env.settle(false);
+    assert!(env.app.get_market(1).status == Status::Settled);
+    assert!(env.app.claimable(1, addr('alice')) == 0);
+    assert!(env.app.claimable(1, addr('bob')) == 0);
+    assert!(env.act('owner').withdraw_fees(addr('owner')) == 1500);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn everyone_wrong_also_loses_a_failed_dispute_bond() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    env.propose(false);
+    env.act('alice').dispute(1);
+    env.act('arbiter').rule(1, false);
+    assert!(env.app.claimable(1, addr('alice')) == 0);
+    assert!(env.act('owner').withdraw_fees(addr('owner')) == 1000 + BOND);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn a_dispute_saves_stakes_from_a_wrong_result() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    env.propose(false);
+    env.act('alice').dispute(1);
+    env.act('arbiter').rule(1, true);
+    assert!(env.act('alice').claim(1) == 1000 + BOND);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn a_market_without_bets_is_called_off() {
+    let env = setup();
+    env.settle(true);
+    assert!(env.app.get_market(1).status == Status::Cancelled);
+    assert!(env.app.fees_accrued() == 0);
+}
+
+#[test]
+fn winners_never_get_less_than_their_stake() {
+    let env = setup();
+    env.act('alice').bet(1, true, 5000);
+    env.act('bob').bet(1, true, 5000);
+    env.act('carol').bet(1, false, 100);
+    env.settle(true);
+    // 2% of the pool would be 202, but only 100 was lost.
+    assert!(env.app.fees_accrued() == 100);
+    assert!(env.act('alice').claim(1) == 5000);
+    assert!(env.act('bob').claim(1) == 5000);
+    env.act('owner').withdraw_fees(addr('owner'));
+    assert!(env.balance(env.app.contract_address) == 0);
 }
 
 #[test]
@@ -583,4 +642,22 @@ fn arbiter_cannot_post_a_result() {
 #[should_panic(expected: 'LOW_ALLOWANCE')]
 fn posting_needs_a_deposit() {
     pitched().act('anyone').propose_result(2, true);
+}
+
+#[test]
+fn everyone_wrong_still_pays_the_creator_and_poster() {
+    let env = setup();
+    env
+        .act('owner')
+        .create_market("Pitched?", "Source", "tag", CLOSE, DEADLINE, 2, addr('dave'), true);
+    env.act('alice').bet(2, true, 5000);
+    start_cheat_block_timestamp_global(CLOSE);
+    env.act('bob').propose_result(2, false);
+    env.act('alice').dispute(2);
+    env.act('arbiter').rule(2, false);
+    // 2% is 100: 50 for Dave and 25 for Bob, who also gets his deposit and Alice's bond.
+    assert!(env.balance(addr('dave')) == FUNDS + 50);
+    assert!(env.balance(addr('bob')) == FUNDS + BOND + 25);
+    assert!(env.act('owner').withdraw_fees(addr('owner')) == 4925);
+    assert!(env.balance(env.app.contract_address) == 0);
 }

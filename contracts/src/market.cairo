@@ -1,4 +1,5 @@
-/// Shared-pool YES/NO markets. Winners split the whole pool, minus a fee.
+/// Shared-pool YES/NO markets. Winners split the whole pool, minus a fee that never eats into
+/// their stake. If everyone was wrong, the platform keeps the pool.
 ///
 /// The owner is a person. The operator is the automatic updater: it can list markets,
 /// post results and call markets off, but it can't take fees or change who is in charge.
@@ -473,7 +474,10 @@ pub mod PrivictMarket {
                 market.no_pool
             };
             // Rounds down, so claims can never add up to more than the prize.
-            let prize = pot - self.fee_on(pot) + lost_bond;
+            if winning_pool == 0 {
+                return own_bond;
+            }
+            let prize = pot - self.fee_for(market) + lost_bond;
             stakes.entry(market.outcome).read() * prize / winning_pool + own_bond
         }
 
@@ -520,17 +524,28 @@ pub mod PrivictMarket {
             IERC20Dispatcher { contract_address: self.token.read() }
         }
 
-        fn fee_on(self: @ContractState, pot: u256) -> u256 {
-            pot * self.fee_bps.read().into() / BPS
+        /// The fee, taken only from what the losing side staked. Winners always get their stake back.
+        fn fee_for(self: @ContractState, market: Market) -> u256 {
+            let fee = (market.yes_pool + market.no_pool) * self.fee_bps.read().into() / BPS;
+            let lost = if market.outcome {
+                market.no_pool
+            } else {
+                market.yes_pool
+            };
+            if fee < lost {
+                fee
+            } else {
+                lost
+            }
         }
 
         fn settle(ref self: ContractState, market_id: u64, mut market: Market) {
-            // With nobody on one side there is nothing to win, so refund instead.
-            if market.yes_pool == 0 || market.no_pool == 0 {
+            let pot = market.yes_pool + market.no_pool;
+            if pot == 0 {
                 self.void(market_id, market);
                 return;
             }
-            let fee = self.fee_on(market.yes_pool + market.no_pool);
+            let fee = self.fee_for(market);
             let to_creator = if market.creator.is_non_zero() {
                 fee / CREATOR_PART
             } else {
@@ -552,10 +567,24 @@ pub mod PrivictMarket {
                     market.bond = 0;
                 }
             }
+            let winning_pool = if market.outcome {
+                market.yes_pool
+            } else {
+                market.no_pool
+            };
+            let mut taken = fee;
+            if winning_pool == 0 {
+                // Everyone was wrong, so the platform keeps the pool and any lost bond.
+                taken = pot;
+                if !market.bond_returned {
+                    taken += market.bond;
+                    market.bond = 0;
+                }
+            }
             market.status = Status::Settled;
             self.markets.entry(market_id).write(market);
-            self.fees.write(self.fees.read() + fee - to_creator - reward);
-            self.emit(MarketSettled { market_id, outcome: market.outcome, fee });
+            self.fees.write(self.fees.read() + taken - to_creator - reward);
+            self.emit(MarketSettled { market_id, outcome: market.outcome, fee: taken });
             self.pay(market_id, market.creator, to_creator);
             let right = if overturned {
                 market.disputer
