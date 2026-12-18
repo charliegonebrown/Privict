@@ -172,14 +172,17 @@ fn a_market_without_bets_is_called_off() {
 #[test]
 fn winners_never_get_less_than_their_stake() {
     let env = setup();
-    env.act('alice').bet(1, true, 5000);
-    env.act('bob').bet(1, true, 5000);
-    env.act('carol').bet(1, false, 100);
+    // 30,000 on YES against 500 on NO.
+    for _ in 0..3_u8 {
+        env.act('alice').bet(1, true, 5000);
+        env.act('bob').bet(1, true, 5000);
+    }
+    env.act('carol').bet(1, false, 500);
     env.settle(true);
-    // 2% of the pool would be 202, but only 100 was lost.
-    assert!(env.app.fees_accrued() == 100);
-    assert!(env.act('alice').claim(1) == 5000);
-    assert!(env.act('bob').claim(1) == 5000);
+    // 2% of the pool would be 610, but only 500 was lost.
+    assert!(env.app.fees_accrued() == 500);
+    assert!(env.act('alice').claim(1) == 15000);
+    assert!(env.act('bob').claim(1) == 15000);
     env.act('owner').withdraw_fees(addr('owner'));
     assert!(env.balance(env.app.contract_address) == 0);
 }
