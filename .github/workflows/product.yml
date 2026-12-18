@@ -1,7 +1,7 @@
 name: Product test
 on:
   push:
-    branches: [main]
+    branches: [main, next]
     paths: ["chain/**", "!chain/release/**", "contracts/src/**", "contracts/Scarb.toml", "docs/*.js", "docs/index.html", ".github/workflows/product.yml"]
   workflow_dispatch:
 permissions:

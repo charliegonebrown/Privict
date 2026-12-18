@@ -28,6 +28,14 @@ pub struct Market {
     pub bond: u256,
     /// True if the dispute succeeded or the market was called off.
     pub bond_returned: bool,
+    /// Who pitched the market, or zero. They earn half of the fee.
+    pub creator: ContractAddress,
+    /// True once the creator has bet, so everyone can see it.
+    pub creator_has_bet: bool,
+    /// True if anyone can post the result by paying a deposit.
+    pub open_results: bool,
+    /// What the person who posted the result paid.
+    pub deposit: u256,
 }
 
 /// The words that go with a market. They never change after listing.
@@ -66,6 +74,8 @@ pub trait IPrivictMarket<T> {
         close_time: u64,
         resolve_by: u64,
         expected_id: u64,
+        creator: ContractAddress,
+        open_results: bool,
     ) -> u64;
     fn bet(ref self: T, market_id: u64, yes: bool, amount: u256);
     fn close_betting(ref self: T, market_id: u64);

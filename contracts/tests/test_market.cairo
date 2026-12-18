@@ -63,7 +63,7 @@ fn setup() -> Env {
     calldata.append(200);
     let (app, _) = declare("PrivictMarket").unwrap().contract_class().deploy(@calldata).unwrap();
     let mint = IMintDispatcher { contract_address: token };
-    for who in array!['alice', 'bob', 'carol'] {
+    for who in array!['alice', 'bob', 'carol', 'dave'] {
         mint.mint(addr(who), FUNDS);
         start_cheat_caller_address(token, addr(who));
         mint.approve(app, FUNDS);
@@ -73,7 +73,7 @@ fn setup() -> Env {
         app: IPrivictMarketDispatcher { contract_address: app },
         token: IERC20Dispatcher { contract_address: token },
     };
-    env.act('owner').create_market("Will it rain?", "Met office", "tag", CLOSE, DEADLINE, 0);
+    env.act('owner').create_market("Will it rain?", "Met office", "tag", CLOSE, DEADLINE, 0, addr(0), false);
     env
 }
 
@@ -282,7 +282,7 @@ fn rejects_unknown_market() {
 #[test]
 #[should_panic(expected: 'NOT_OPERATOR')]
 fn strangers_cannot_create() {
-    setup().act('alice').create_market("Mine?", "Me", "tag", CLOSE, DEADLINE, 0);
+    setup().act('alice').create_market("Mine?", "Me", "tag", CLOSE, DEADLINE, 0, addr(0), false);
 }
 
 #[test]
@@ -339,7 +339,7 @@ fn owner_cannot_cancel_after_result() {
 #[test]
 fn lists_markets_and_positions() {
     let env = setup();
-    env.act('owner').create_market("Second market?", "Source", "tag", CLOSE, DEADLINE, 0);
+    env.act('owner').create_market("Second market?", "Source", "tag", CLOSE, DEADLINE, 0, addr(0), false);
     env.fill();
     let markets = env.app.get_markets(1, 10);
     assert!(markets.len() == 2);
@@ -455,5 +455,126 @@ fn nobody_rules_on_their_own_result() {
 #[test]
 #[should_panic(expected: 'ID_TAKEN')]
 fn expected_number_must_match() {
-    setup().act('operator').create_market("Another?", "Source", "tag", CLOSE, DEADLINE, 5);
+    setup().act('operator').create_market("Another?", "Source", "tag", CLOSE, DEADLINE, 5, addr(0), false);
+}
+
+/// Market 2 was pitched by Dave, and anyone can post its result. Pot 6,500, fee 130:
+/// 65 for Dave, 32 for whoever is right about the result and 33 for Privict.
+fn pitched() -> Env {
+    let env = setup();
+    env
+        .act('owner')
+        .create_market("Pitched?", "Source", "tag", CLOSE, DEADLINE, 2, addr('dave'), true);
+    env.act('alice').bet(2, true, 1000);
+    env.act('bob').bet(2, true, 500);
+    env.act('carol').bet(2, false, 5000);
+    start_cheat_block_timestamp_global(CLOSE);
+    env
+}
+
+#[test]
+fn right_poster_and_creator_are_paid() {
+    let env = pitched();
+    env.act('bob').propose_result(2, true);
+    assert!(env.balance(addr('bob')) == FUNDS - 500 - BOND);
+    start_cheat_block_timestamp_global(CLOSE + DAY);
+    env.act('anyone').finalize(2);
+    assert!(env.balance(addr('bob')) == FUNDS - 500 + 32);
+    assert!(env.balance(addr('dave')) == FUNDS + 65);
+    assert!(env.app.fees_accrued() == 33);
+    assert!(env.act('alice').claim(2) == 4246);
+    assert!(env.act('bob').claim(2) == 2123);
+    env.act('owner').withdraw_fees(addr('owner'));
+    assert!(env.balance(env.app.contract_address) == 1);
+}
+
+#[test]
+fn wrong_poster_pays_the_disputer() {
+    let env = pitched();
+    env.act('dave').propose_result(2, false);
+    env.act('alice').dispute(2);
+    env.act('arbiter').rule(2, true);
+    // Dave loses his deposit but still earns the creator's part.
+    assert!(env.balance(addr('dave')) == FUNDS - BOND + 65);
+    assert!(env.balance(addr('alice')) == FUNDS - 1000 - BOND + BOND + 32);
+    assert!(env.act('alice').claim(2) == 4246 + BOND);
+    assert!(env.act('bob').claim(2) == 2123);
+    env.act('owner').withdraw_fees(addr('owner'));
+    assert!(env.balance(env.app.contract_address) == 1);
+}
+
+#[test]
+fn failed_dispute_pays_the_poster() {
+    let env = pitched();
+    env.act('bob').propose_result(2, true);
+    env.act('carol').dispute(2);
+    env.act('arbiter').rule(2, true);
+    assert!(env.balance(addr('bob')) == FUNDS - 500 + BOND + 32);
+    assert!(env.app.claimable(2, addr('carol')) == 0);
+    assert!(env.act('alice').claim(2) == 4246);
+    assert!(env.act('bob').claim(2) == 2123);
+    env.act('owner').withdraw_fees(addr('owner'));
+    assert!(env.balance(env.app.contract_address) == 1);
+}
+
+#[test]
+fn unruled_dispute_returns_everything() {
+    let env = pitched();
+    env.act('bob').propose_result(2, true);
+    env.act('carol').dispute(2);
+    start_cheat_block_timestamp_global(CLOSE + 7 * DAY + 1);
+    env.act('anyone').expire(2);
+    assert!(env.balance(addr('bob')) == FUNDS - 500);
+    assert!(env.act('carol').claim(2) == 5000 + BOND);
+    assert!(env.act('alice').claim(2) == 1000);
+    assert!(env.act('bob').claim(2) == 500);
+    assert!(env.balance(addr('dave')) == FUNDS);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn one_sided_pitch_returns_the_deposit() {
+    let env = setup();
+    env
+        .act('owner')
+        .create_market("Pitched?", "Source", "tag", CLOSE, DEADLINE, 2, addr('dave'), true);
+    assert!(!env.app.get_market(2).creator_has_bet);
+    env.act('dave').bet(2, true, 1000);
+    assert!(env.app.get_market(2).creator_has_bet);
+    start_cheat_block_timestamp_global(CLOSE);
+    env.act('dave').propose_result(2, true);
+    start_cheat_block_timestamp_global(CLOSE + DAY);
+    env.act('anyone').finalize(2);
+    assert!(env.act('dave').claim(2) == 1000);
+    assert!(env.balance(addr('dave')) == FUNDS);
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn creator_earns_when_the_updater_posts() {
+    let env = setup();
+    env
+        .act('operator')
+        .create_market("Matched?", "Source", "tag", CLOSE, DEADLINE, 2, addr('dave'), false);
+    env.act('alice').bet(2, true, 1000);
+    env.act('carol').bet(2, false, 1000);
+    start_cheat_block_timestamp_global(CLOSE);
+    env.act('operator').propose_result(2, true);
+    start_cheat_block_timestamp_global(CLOSE + DAY);
+    env.act('anyone').finalize(2);
+    // Fee 40: half for Dave, half for Privict. The updater pays no deposit.
+    assert!(env.balance(addr('dave')) == FUNDS + 20 && env.app.fees_accrued() == 20);
+    assert!(env.act('alice').claim(2) == 1960);
+}
+
+#[test]
+#[should_panic(expected: 'ARBITER_CANNOT_POST')]
+fn arbiter_cannot_post_a_result() {
+    pitched().act('arbiter').propose_result(2, true);
+}
+
+#[test]
+#[should_panic(expected: 'LOW_ALLOWANCE')]
+fn posting_needs_a_deposit() {
+    pitched().act('anyone').propose_result(2, true);
 }

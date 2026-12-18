@@ -4,6 +4,11 @@
 /// post results and call markets off, but it can't take fees or change who is in charge.
 /// Nobody can move stakes except by settling or refunding a market.
 ///
+/// On markets with open results, anyone but the arbiter can post the result by paying a
+/// deposit. If it stands, they get the deposit back and a quarter of the fee. If the
+/// arbiter overturns it, both go to the person who disputed it. Whoever pitched a market
+/// earns half of its fee.
+///
 /// This version is NOT private: bettor addresses are public on-chain.
 #[starknet::contract]
 pub mod PrivictMarket {
@@ -27,6 +32,8 @@ pub mod PrivictMarket {
     const MAX_FEE_BPS: u16 = 500;
     const DISPUTE_WINDOW: u64 = 86400; // 24 hours
     const RULING_WINDOW: u64 = 604800; // 7 days
+    const CREATOR_PART: u256 = 2; // half of the fee
+    const POSTER_PART: u256 = 4; // a quarter of the fee
 
     #[storage]
     struct Storage {
@@ -59,6 +66,7 @@ pub mod PrivictMarket {
         ResultDisputed: ResultDisputed,
         MarketSettled: MarketSettled,
         MarketCancelled: MarketCancelled,
+        Paid: Paid,
         Claimed: Claimed,
         FeesWithdrawn: FeesWithdrawn,
     }
@@ -111,6 +119,16 @@ pub mod PrivictMarket {
         pub market_id: u64,
     }
 
+    /// Money sent to a market's creator, or to the person who was right about its result.
+    #[derive(Drop, starknet::Event)]
+    pub struct Paid {
+        #[key]
+        pub market_id: u64,
+        #[key]
+        pub account: ContractAddress,
+        pub amount: u256,
+    }
+
     #[derive(Drop, starknet::Event)]
     pub struct Claimed {
         #[key]
@@ -161,6 +179,8 @@ pub mod PrivictMarket {
             close_time: u64,
             resolve_by: u64,
             expected_id: u64,
+            creator: ContractAddress,
+            open_results: bool,
         ) -> u64 {
             self.assert_operator();
             assert(question.len() > 0, 'EMPTY_QUESTION');
@@ -187,6 +207,10 @@ pub mod PrivictMarket {
                         disputer: Zero::zero(),
                         bond: 0,
                         bond_returned: false,
+                        creator,
+                        creator_has_bet: false,
+                        open_results,
+                        deposit: 0,
                     },
                 );
             self.questions.entry(market_id).write(question.clone());
@@ -210,6 +234,9 @@ pub mod PrivictMarket {
             } else {
                 market.no_pool += amount;
             }
+            if account == market.creator {
+                market.creator_has_bet = true;
+            }
             self.markets.entry(market_id).write(market);
             let stake = self.stakes.entry(market_id).entry(account).entry(yes);
             stake.write(stake.read() + amount);
@@ -231,23 +258,38 @@ pub mod PrivictMarket {
         }
 
         fn propose_result(ref self: ContractState, market_id: u64, outcome: bool) {
-            self.assert_operator();
             let mut market = self.load(market_id);
+            let caller = get_caller_address();
+            if market.open_results {
+                // The arbiter has to stay free to rule on a dispute.
+                assert(caller != self.arbiter.read(), 'ARBITER_CANNOT_POST');
+                market.deposit = self.dispute_bond.read();
+            } else {
+                self.assert_operator();
+            }
             let now = get_block_timestamp();
             assert(market.status == Status::Open, 'NOT_OPEN');
             assert(now >= market.close_time, 'STILL_BETTING');
             assert(now <= market.resolve_by, 'TOO_LATE');
             market.status = Status::Proposed;
             market.outcome = outcome;
-            market.proposer = get_caller_address();
+            market.proposer = caller;
             market.stage_at = now;
             self.markets.entry(market_id).write(market);
             self.emit(ResultProposed { market_id, outcome });
+
+            if market.deposit > 0 {
+                let paid = self
+                    .erc20()
+                    .transfer_from(caller, get_contract_address(), market.deposit);
+                assert(paid, 'TRANSFER_FAILED');
+            }
         }
 
         /// Anyone with a stake can send the result to the arbiter within 24 hours by
         /// paying a deposit. They get it back if the result changes or the market is
-        /// called off. Otherwise it is shared between the winners.
+        /// called off. Otherwise it goes to whoever posted the result with a deposit, or is
+        /// shared between the winners.
         fn dispute(ref self: ContractState, market_id: u64) {
             let mut market = self.load(market_id);
             let now = get_block_timestamp();
@@ -489,10 +531,37 @@ pub mod PrivictMarket {
                 return;
             }
             let fee = self.fee_on(market.yes_pool + market.no_pool);
+            let to_creator = if market.creator.is_non_zero() {
+                fee / CREATOR_PART
+            } else {
+                0
+            };
+            let reward = if market.open_results {
+                fee / POSTER_PART
+            } else {
+                0
+            };
+            // The disputer was right if their bond is coming back.
+            let overturned = market.disputer.is_non_zero() && market.bond_returned;
+            let mut to_right = 0;
+            if market.open_results {
+                to_right = reward + market.deposit;
+                if market.disputer.is_non_zero() && !overturned {
+                    // The lost bond goes to the poster, not into the prize.
+                    to_right += market.bond;
+                    market.bond = 0;
+                }
+            }
             market.status = Status::Settled;
             self.markets.entry(market_id).write(market);
-            self.fees.write(self.fees.read() + fee);
+            self.fees.write(self.fees.read() + fee - to_creator - reward);
             self.emit(MarketSettled { market_id, outcome: market.outcome, fee });
+            self.pay(market_id, market.creator, to_creator);
+            self.pay(market_id, if overturned {
+                market.disputer
+            } else {
+                market.proposer
+            }, to_right);
         }
 
         fn void(ref self: ContractState, market_id: u64, mut market: Market) {
@@ -500,6 +569,15 @@ pub mod PrivictMarket {
             market.bond_returned = true;
             self.markets.entry(market_id).write(market);
             self.emit(MarketCancelled { market_id });
+            self.pay(market_id, market.proposer, market.deposit);
+        }
+
+        fn pay(ref self: ContractState, market_id: u64, account: ContractAddress, amount: u256) {
+            if amount == 0 {
+                return;
+            }
+            self.emit(Paid { market_id, account, amount });
+            assert(self.erc20().transfer(account, amount), 'TRANSFER_FAILED');
         }
     }
 }

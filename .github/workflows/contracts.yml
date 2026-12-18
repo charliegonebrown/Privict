@@ -1,7 +1,7 @@
 name: Contracts
 on:
   push:
-    branches: [main]
+    branches: [main, next]
     paths: ["contracts/**", ".github/workflows/contracts.yml"]
   pull_request:
   workflow_dispatch:
