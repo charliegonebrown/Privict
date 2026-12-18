@@ -65,11 +65,11 @@ try {
   // ---- browser
   const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json' };
   // The AI service answers with a fixed reply. Everything around it is the real code.
-  process.env.ANTHROPIC_API_KEY = 'test'; process.env.CLAUDE_URL = 'http://127.0.0.1:8099/';
+  process.env.ANTHROPIC_API_KEY = 'test'; process.env.CLAUDE_URL = 'http://127.0.0.1:8101/';
   createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => {
     assert.match(body, /PITCH>>>/);
     res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ url: 'https://www.fide.com/x', title: 'FIDE calendar' }] }, { type: 'text', text: JSON.stringify({ advice: 'approve', why: 'The <b>game</b> has not been played yet.', checks: { unknown: true, clear: true, source: true, timing: true, new: true, allowed: true }, better: '', pages: ['https://www.fide.com/x'] }) }] }));
-  }); }).listen(8099);
+  }); }).listen(8101);
   const server = createServer((req, res) => {
     if (req.url.startsWith('/review/')) return res.end(JSON.stringify(review(Number(req.url.split('/')[2]))[1]));
     if (req.url.startsWith('/find?')) return fetch(process.env.POLYMARKET_API + '/public-search' + req.url.slice(5)).then(r => r.text()).then(t => res.end(t)); // Vercel does this on the live site
