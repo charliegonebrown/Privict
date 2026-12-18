@@ -524,7 +524,7 @@ pub mod PrivictMarket {
             IERC20Dispatcher { contract_address: self.token.read() }
         }
 
-        /// The fee, taken only from what the losing side staked. Winners always get their stake back.
+        /// The fee, taken only from what the losing side staked, so winners keep their stake.
         fn fee_for(self: @ContractState, market: Market) -> u256 {
             let fee = (market.yes_pool + market.no_pool) * self.fee_bps.read().into() / BPS;
             let lost = if market.outcome {
