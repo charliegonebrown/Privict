@@ -20,29 +20,31 @@ export async function contracts(provider, me) {
   if (same(admin, me.address)) throw new Error("ADMIN_ADDRESS must be your own wallet, not the updater's account.");
 
   const plan = [
-    ['PrivictMarket', [me.address, me.address, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200].map(hex)],
-    ['PrivictPitches', [me.address, 10].map(hex)],
-    ['PrivictGroups', [TOKEN].map(hex)],
-  ].map(([name, calldata]) => {
+    ['PrivictMarket', [me.address, me.address, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200].map(hex), '0x2'],
+    ['PrivictPitches', [me.address, 10].map(hex), '0x2'],
+    ['PrivictGroups', [TOKEN].map(hex), '0x1'], // unchanged since the first version, so group bets carry on
+  ].map(([name, calldata, salt]) => {
     const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));
     const contract = file('contract_class'), classHash = hash.computeContractClassHash(contract);
     // The address depends only on the code and settings, so running twice can't make two copies.
-    return { name, calldata, contract, casm: () => file('compiled_contract_class'), classHash, address: hash.calculateContractAddressFromHash('0x1', classHash, calldata, 0) };
+    return { name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address: hash.calculateContractAddressFromHash(salt, classHash, calldata, 0) };
   });
   const config = settings(...plan.map(p => p.address));
 
-  if (!(await exists(provider, config.market))) {
+  const missing = [];
+  for (const p of plan) if (!(await exists(provider, p.address))) missing.push(p);
+  if (missing.length) {
     const funds = await balance(me.address);
     if (funds < NEEDED) {
       box(['SEND TEST STRK TO THIS ADDRESS', '', me.address, '', `It has ${strk(funds)} and needs at least ${strk(NEEDED)}.`, 'Get it at https://faucet.starknet.io (choose Sepolia). Never send real STRK.', 'The next update will carry on by itself, within about 5 minutes.']);
       return null;
     }
     await me.ensureDeployed();
-    for (const p of plan) {
+    for (const p of missing) {
       try { await declare(p.contract, p.casm()); } catch (error) { throw new Error(`Could not prepare ${p.name}.\n\n${error.message}`); }
       console.log('Prepared', p.name);
     }
-    const { transaction_hash } = await me.deploy(plan.map(p => ({ classHash: p.classHash, constructorCalldata: p.calldata, salt: '0x1', unique: false })));
+    const { transaction_hash } = await me.deploy(missing.map(p => ({ classHash: p.classHash, constructorCalldata: p.calldata, salt: p.salt, unique: false })));
     const receipt = await provider.waitForTransaction(transaction_hash);
     if (receipt.execution_status === 'REVERTED') throw new Error(receipt.revert_reason);
     if (!(await exists(provider, config.market))) throw new Error('The contracts are not at the expected addresses.');

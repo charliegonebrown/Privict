@@ -1,4 +1,4 @@
-import { Chain, DAY, STRK, hex, newSalt, payout, same, seal, tx } from './starknet.js';
+import { Chain, DAY, STRK, creatorPart, hex, newSalt, payout, posterPart, same, seal, tx } from './starknet.js';
 import { searchQuery, suggest } from './match.js';
 
 const $ = id => document.getElementById(id);
@@ -77,7 +77,7 @@ async function connect() {
 }
 
 // ---- transactions
-const REASONS = { OWN_RESULT: "You posted this result, so someone else has to rule on it.", NOT_OPERATOR: "This wallet isn't the admin.", NOT_OWNER: "This wallet isn't the admin.", NOT_ARBITER: "This wallet isn't the arbiter.", ARBITER_IS_OPERATOR: "The arbiter can't be the updater account.", ID_TAKEN: 'Another market was listed at the same moment. Try again.', NOT_ENOUGH_VOTES: "This pitch doesn't have enough votes.", BETTING_CLOSED: 'Betting has closed.', NOT_OPEN: 'This market is no longer open.', ALREADY_VOTED: 'You already voted.', ALREADY_JOINED: 'You already joined this group.', JUDGE_IS_BETTING: "The judge can't be one of the people betting.", WINDOW_CLOSED: 'The time to dispute has passed.', WRONG_PICK: "That doesn't match the pick you sealed.", TOO_LATE: 'The time for this has passed.', STILL_BETTING: 'Wait until betting closes.', NOTHING_TO_CLAIM: 'There is nothing to collect yet.', VOTING_CLOSED: 'Voting has closed.', GROUP_FULL: 'This group is full.', NOT_PROPOSED: 'This result was already disputed or settled.', 'u256_sub Overflow': 'You need more test STRK.', 'insufficient balance': 'You need more test STRK.' };
+const REASONS = { OWN_RESULT: "You posted this result, so someone else has to rule on it.", NOT_OPERATOR: "This wallet isn't the admin.", NOT_OWNER: "This wallet isn't the admin.", NOT_ARBITER: "This wallet isn't the arbiter.", ARBITER_CANNOT_POST: 'You rule on disputes, so someone else has to post this result.', ARBITER_IS_OPERATOR: "The arbiter can't be the updater account.", ID_TAKEN: 'Another market was listed at the same moment. Try again.', NOT_ENOUGH_VOTES: "This pitch doesn't have enough votes.", BETTING_CLOSED: 'Betting has closed.', NOT_OPEN: 'This market is no longer open.', ALREADY_VOTED: 'You already voted.', ALREADY_JOINED: 'You already joined this group.', JUDGE_IS_BETTING: "The judge can't be one of the people betting.", WINDOW_CLOSED: 'The time to dispute has passed.', WRONG_PICK: "That doesn't match the pick you sealed.", TOO_LATE: 'The time for this has passed.', STILL_BETTING: 'Wait until betting closes.', NOTHING_TO_CLAIM: 'There is nothing to collect yet.', VOTING_CLOSED: 'Voting has closed.', GROUP_FULL: 'This group is full.', NOT_PROPOSED: 'This result was already disputed or settled.', 'u256_sub Overflow': 'You need more test STRK.', 'insufficient balance': 'You need more test STRK.' };
 function reason(error) {
   const raw = [error?.message, error?.data && JSON.stringify(error.data), typeof error === 'string' ? error : ''].join(' ');
   for (const [code, words] of Object.entries(REASONS)) if (raw.includes(code) || raw.includes([...code].map(c => c.charCodeAt(0).toString(16)).join(''))) return words;
@@ -144,8 +144,7 @@ async function refresh() {
     const [list, ideas, goal] = await Promise.all([chain.markets(), chain.pitches(), chain.voteTarget()]);
     target = goal;
     if (details.length < list.length) details.push(...await chain.details(details.length + 1, list.length));
-    const pitched = new Map(ideas.filter(p => p.marketId).map(p => [p.marketId, p.author]));
-    markets = list.filter(m => details[m.id - 1]).map(m => ({ ...m, ...details[m.id - 1], c: cleanCat(details[m.id - 1].c), by: pitched.get(m.id) }));
+    markets = list.filter(m => details[m.id - 1]).map(m => ({ ...m, ...details[m.id - 1], c: cleanCat(details[m.id - 1].c) }));
     pitches = ideas;
     if (me) {
       const account = me;
@@ -164,7 +163,16 @@ const bet = (m, yes, label) => button('bet', m.id, label, (yes ? 'y' : 'n') + (w
 const empty = (title, body, action = '') => `<div class="empty"><h3>${title}</h3><p class="dim">${body}</p>${action}</div>`;
 const sub = m => (m.e && m.e.replace(/\W/g, '') !== m.q.replace(/\W/g, '') ? `<p class="sm dim">${esc(m.e)}</p>` : '');
 
+// ---- results that anyone can post
+const DEPOSIT = 5n * STRK;
+const hasCreator = m => !!m.creator && BigInt(m.creator) !== 0n;
+const creatorNote = m => (m.creatorBet ? '<p class="sm"><b>The person who pitched this has bet on it.</b></p>' : '');
+const needsResult = m => m.openResults && m.status === 'open' && m.close <= now() && now() <= m.resolveBy;
+/** The arbiter can't post, so they stay free to rule on a dispute. */
+const postButtons = m => (roles && same(roles.arbiter, me) ? '<p class="sm dim">You rule on disputes, so someone else has to post this result.</p>' : button('post', m.id, 'Result: YES', 'y', 'data-s="yes"') + button('post', m.id, 'Result: NO', 'n', 'data-s="no"'));
+
 function state(m) {
+  if (needsResult(m)) return `<b>Betting closed.</b> Do you know the result? Post it to earn ${strk(posterPart(m))} STRK. Needed by ${exact(m.resolveBy)}, or everyone is refunded.`;
   if (m.status === 'settled') return `<b>${side(m.outcome)} won.</b>`;
   if (m.status === 'cancelled') return '<b>Called off.</b> All stakes can be taken back.';
   if (m.status === 'disputed') return '<b>Result disputed.</b> An arbiter is deciding.';
@@ -173,9 +181,9 @@ function state(m) {
 }
 function card(m) {
   const p = pct(m);
-  return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${m.by ? `Pitched by ${short(m.by)} · ` : ''}${isOpen(m) ? 'Closes' : 'Closed'} ${when(m.close)}</p><h3>${esc(m.q)}</h3>${sub(m)}</div></div><div class="bar"><i style="width:${p}%"></i></div>${isOpen(m)
+  return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${hasCreator(m) ? `Pitched by ${me && same(m.creator, me) ? 'you' : short(m.creator)} · ` : ''}${isOpen(m) ? 'Closes' : 'Closed'} ${when(m.close)}</p><h3>${esc(m.q)}</h3>${sub(m)}${creatorNote(m)}</div></div><div class="bar"><i style="width:${p}%"></i></div>${isOpen(m)
     ? `<div class="two">${bet(m, true, `YES ${p}%`)}${bet(m, false, `NO ${100 - p}%`)}</div><div class="row sp"><span class="sm dim">${pot(m) ? `${strk(pot(m))} STRK in pool` : 'Guide odds. No bets yet.'}</span>${button('friends', m.id, 'Bet with friends', 'sm')}</div>`
-    : `<p>${state(m)}</p>`}</article>`;
+    : `<p>${state(m)}</p>${needsResult(m) ? `<div class="acts">${postButtons(m)}</div>` : ''}`}</article>`;
 }
 function drawList() {
   const q = $('q').value.trim().toLowerCase(), inCat = m => cat === 'All' || m.c === cat;
@@ -192,14 +200,15 @@ function drawList() {
 }
 function slipHTML() {
   const m = find(slip.id), p = pct(m), other = slip.yes ? m.no : m.yes;
-  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div class="qh">${tile(m.c)}<div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p></div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake in test STRK</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)}</button>`).join('')}</div></div>${other
-    ? `<div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay">${strk(payout(m, slip.yes, slip.amount))} STRK</span></div><p class="sm dim">Includes your stake, after a 2% fee. It moves until betting closes.</p>`
+  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div class="qh">${tile(m.c)}<div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p>${creatorNote(m)}</div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake in test STRK</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)}</button>`).join('')}</div></div>${other
+    ? `<div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay">${strk(payout(m, slip.yes, slip.amount))} STRK</span></div><p class="sm dim">Includes your stake, after a 2% fee${hasCreator(m) ? ', half of which goes to the person who pitched this' : ''}. It moves until betting closes.</p>`
     : `<p class="note">Nobody has backed ${side(!slip.yes)} yet. If that doesn't change, you get your stake back.</p>`}<p class="sm dim">Bets and wallet addresses are public on Starknet.</p><button class="main full" ${chain ? '' : 'disabled'}>${!chain ? 'Opens soon' : me ? `Bet ${strk(slip.amount)} on ${side(slip.yes)}` : 'Connect to bet'}</button></form>`;
 }
 function pitchCard(p) {
   const open = p.status === 'voting' && now() < p.voteBy, passed = p.votes >= target, voted = votes[p.id - 1], own = me && same(p.author, me);
   const label = p.status === 'approved' ? 'Live as a market' : p.status === 'rejected' ? 'Not accepted' : passed ? 'In review' : open ? `Voting ends ${when(p.voteBy)}` : 'Not enough votes';
-  return `<article class="card"><div class="qh">${tile(cleanCat(p.c))}<div><p class="sm dim">${own ? 'Your pitch' : 'By ' + short(p.author)} · ${label}</p><h3>${esc(p.q)}</h3></div></div><p class="sm dim">Decided by: ${esc(p.s)}. Betting would close ${when(p.close)}.</p><div><div class="bar v"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="two">${button('vote', p.id, voted ? 'Remove vote' : 'Vote', voted ? '' : 'main')}${button('pgroup', p.id, 'Run as group')}</div>` : ''}</article>`;
+  const live = p.marketId && find(p.marketId), earned = own && live && live.status === 'settled' && hasCreator(live) ? `<p>You earned <b>${strk(creatorPart(live))} STRK</b>. It's in your wallet.</p>` : '';
+  return `<article class="card"><div class="qh">${tile(cleanCat(p.c))}<div><p class="sm dim">${own ? 'Your pitch' : 'By ' + short(p.author)} · ${label}</p><h3>${esc(p.q)}</h3></div></div><p class="sm dim">Decided by: ${esc(p.s)}. Betting would close ${when(p.close)}.</p>${earned}<div><div class="bar v"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="two">${button('vote', p.id, voted ? 'Remove vote' : 'Vote', voted ? '' : 'main')}${button('pgroup', p.id, 'Run as group')}</div>` : ''}</article>`;
 }
 function groupCard(g) {
   const t = now(), judge = me && same(g.judge, me), m = g.me, saved = m.joined && savedPick(g), windowEnd = g.judgedAt + DAY, openEnd = g.judgedAt + 3 * DAY, acts = [];
@@ -229,6 +238,7 @@ function betCard(m) {
   else if (m.status === 'settled') text = `${state(m)} This one didn't win.`;
   else if (isOpen(m)) text = `Betting closes ${exact(m.close)}.`;
   else text = state(m);
+  if (needsResult(m)) acts.push(postButtons(m));
   if (m.status === 'proposed' && now() < m.stageAt + DAY) acts.push(button('dispute', m.id, 'Dispute result'));
   return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${parts.join(' and ') || 'Dispute deposit'}</p><h3>${esc(m.q)}</h3></div></div><p>${text}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</article>`;
 }
@@ -254,9 +264,9 @@ const isArbiter = () => !!roles && same(roles.arbiter, me);
 const isInvited = () => !!roles && BigInt(roles.invited) !== 0n && same(roles.invited, me);
 const canAdmin = () => !!me && (isOwner() || isArbiter() || isInvited());
 const toReview = () => (isOwner() ? pitches.map(p => ({ ...p })).filter(p => p.status === 'voting' && (p.votes >= target || (now() < p.voteBy && BLOCKED.test(p.q)))) : []);
-const toPost = () => (isOwner() ? markets.filter(m => !m.pm && m.status === 'open' && m.close <= now()) : []);
+const toPost = () => (isOwner() ? markets.filter(needsResult) : []);
 const toRule = () => (isArbiter() ? markets.filter(m => m.status === 'disputed') : []);
-const waiting = () => toReview().length + toPost().length + toRule().length + (isInvited() ? 1 : 0);
+const waiting = () => toReview().length + toRule().length + (isInvited() ? 1 : 0);
 const yesNo = (a, id) => button(a, id, 'YES', 'y', 'data-s="yes"') + button(a, id, 'NO', 'n', 'data-s="no"');
 function adminHTML() {
   const part = (title, list, none) => `<h2 style="margin-top:26px">${title}</h2><div class="list">${list.join('') || `<p class="dim">${none}</p>`}</div>`;
@@ -267,9 +277,9 @@ function adminHTML() {
   if (!isOwner()) return out;
   const live = markets.filter(isOpen);
   out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id} · ${p.votes} votes · ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
-  out += part('Results to post', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${yesNo('post', m.id)}${button('call', m.id, 'Call off')}`)), 'Pitched markets without a Polymarket match appear here after betting closes. Other results are posted automatically.');
+  out += part('Waiting for a result', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${isArbiter() ? '<p class="sm dim">Anyone but you can post this, because you rule on disputes.</p>' : postButtons(m)}${button('call', m.id, 'Call off')}`)), 'Pitched markets without a Polymarket match appear here after betting closes. Anyone can post their results.');
   out += `<h2 style="margin-top:26px">Fees</h2><div class="card" style="margin-top:14px"><p class="big">${strk(roles.fees)} <span style="font-size:16px">STRK</span></p>${button('fees', '', 'Collect fees', 'main', roles.fees ? '' : 'disabled')}</div>`;
-  out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. Choose someone else if you post results yourself.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
+  out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. They can't post results on pitched markets.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
   out += `<details style="margin-top:26px"><summary style="cursor:pointer;min-height:44px;font-weight:600;font-size:18px">Call off an open market (${live.length})</summary><div class="mini sm">${live.map(m => `<div class="row sp"><span style="flex:1 1 200px"><b>${esc(m.q)}</b><br><span class="dim">Market ${m.id} · ${strk(pot(m))} STRK in pool</span></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
   return out;
 }
@@ -298,7 +308,7 @@ function draw() {
   $('feat').scrollLeft = x;
   $('dots').innerHTML = top.map((m, i) => button('slide', i, '', '', `aria-label="Card ${i + 1} of ${top.length}"`)).join(''); dots();
   drawList();
-  $('pitchinfo').textContent = `At ${target} votes, a pitch is reviewed and can become a public market.`;
+  $('pitchinfo').textContent = `At ${target} votes, a pitch is reviewed and can become a public market. Its creator earns 1% of the pool.`;
   const soon = empty('Opening soon', 'This starts when Privict goes live on Starknet Sepolia.');
   const shown = pitches.filter(p => !BLOCKED.test(p.q) && (p.status !== 'rejected' || (me && same(p.author, me)))).sort((a, b) => (b.status === 'voting') - (a.status === 'voting') || b.votes - a.votes || b.id - a.id);
   $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Be the first to pitch a market.', button('newpitch', '', 'Pitch a bet', 'main'));
@@ -342,18 +352,18 @@ async function suggestPitch() {
 }
 async function approveSheet(id) {
   const p = pitches[id - 1], head = `<div class="st" data-review="${id}"><h2>Approve this pitch</h2><h3>${esc(p.q)}</h3>`;
-  const own = p.close > now() + 3600 ? `${button('approveown', id, "List as pitched, I'll post the result")}` : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>';
+  const own = p.close > now() + 3600 ? `${button('approveown', id, 'List as pitched, anyone can post the result')}` : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>';
   const end = `<div class="st" style="gap:10px">${own}<button data-a="shut">Cancel</button></div></div>`;
   open(`${head}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
   let note;
-  try { matches = await searchMatches(p.q); note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : "No match found. You'd post the result yourself."; } catch { matches = []; note = "Couldn't search Polymarket right now. Cancel and try again, or post the result yourself."; }
+  try { matches = await searchMatches(p.q); note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : 'No match found. Anyone can post the result with a deposit.'; } catch { matches = []; note = "Couldn't search Polymarket right now. Cancel and try again, or list it as pitched."; }
   if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
 }
 
 async function pitchSheet() {
   if (!(await needWallet())) return;
   matches = []; picked = null;
-  open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts.</p>${foot('Submit pitch')}</form>`);
+  open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts. If it goes live, you earn 1% of the pool once it settles.</p>${foot('Submit pitch')}</form>`);
 }
 async function joinSheet(id) {
   if (!chain) return;
@@ -385,7 +395,7 @@ const ACTIONS = {
   friends: id => groupSheet(find(id).q), pgroup: id => groupSheet(pitches[id - 1].q), newgroup: () => groupSheet(), newpitch: pitchSheet,
   vote: id => { const on = !votes[id - 1]; return send(tx.vote(chain.config, id, on), on ? 'Vote counted.' : 'Vote removed.'); },
   claim: id => send(tx.claim(chain.config, id), 'Collected.'),
-  dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>If the result changes, you get it back. If not, it goes to the winners.</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
+  dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>${find(id).openResults ? `If you're right, you get it back, plus the ${strk(find(id).deposit)} STRK deposit of whoever posted the result and ${strk(posterPart(find(id)))} STRK. If not, yours goes to them.` : 'If the result changes, you get it back. If not, it goes to the winners.'}</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
   disputeyes: id => send(tx.dispute(chain.config, id, 5n * STRK), 'Dispute sent to the arbiter.'),
   seen: () => { store.set('privict-seen', JSON.stringify([...seenAlerts(), ...toCheck().map(alertKey)].slice(-200))); draw(); },
   checkresults: () => { ACTIONS.seen(); ACTIONS.tab('bets'); },
@@ -395,18 +405,24 @@ const ACTIONS = {
   approvematch: (id, i) => {
     const m = matches[i], p = pitches[id - 1], live = markets.find(x => x.pm === m.pm && isOpen(x)), next = chain.marketCount + 1;
     if (live) return send([tx.review(chain.config, id, live.id)], 'Already listed, so the pitch now points to that market.');
-    return send([tx.createMarket(chain.config, { ...m, c: cleanCat(p.c) }, next), tx.review(chain.config, id, next)], 'Pitch is live. Its result will post automatically.');
+    return send([tx.createMarket(chain.config, { ...m, c: cleanCat(p.c), creator: p.author }, next), tx.review(chain.config, id, next)], 'Pitch is live. Its result will post automatically.');
   },
   usematch: (_, i) => {
     picked = matches[i]; $('p-q').value = picked.q; $('p-s').value = picked.s;
     $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = true;
     $('p-m').innerHTML = `<p class="note">Matched. Betting would close ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
   },
-  approveown: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
+  approveown: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close, creator: p.author, openResults: true }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
   reject: id => confirm('Reject this pitch?', pitches[id - 1].q, 'rejectyes', id, 'Reject'),
   rejectyes: id => send([tx.review(chain.config, id, 0)], 'Pitch rejected.'),
-  post: (id, s) => confirm(`Post ${s.toUpperCase()} as the result?`, `${find(id).q} Bettors get 24 hours to dispute it.${isArbiter() ? " You're also the arbiter, so if someone disputes it you can't rule, and everyone may be refunded." : ''}`, 'postyes', id, `Post ${s.toUpperCase()}`, s),
-  postyes: (id, s) => send([tx.market(chain.config, 'propose_result', [id, s === 'yes' ? 1 : 0])], 'Result posted.'),
+  post: async (id, s) => {
+    if (!(await needWallet())) return;
+    if (isArbiter()) return toast('You rule on disputes, so someone else has to post this result.');
+    const m = find(id), word = s.toUpperCase();
+    if (balance !== null && balance < DEPOSIT) return toast('You need 5 test STRK for the deposit.');
+    open(`<div class="st"><h2>Post ${word} as the result?</h2><h3>${esc(m.q)}</h3><p class="sm dim">Decided by: ${esc(m.s)}</p><p>You pay a <b>${strk(DEPOSIT)} STRK deposit</b>. Bettors then have 24 hours to dispute it.</p><p>If the result stands, you get it back, plus ${strk(posterPart(m))} STRK. If it's ruled wrong, you lose it.</p><div class="two"><button data-a="shut">Cancel</button>${button('postyes', id, `Post ${word}`, 'main', `data-s="${s}"`)}</div></div>`);
+  },
+  postyes: (id, s) => send(tx.post(chain.config, id, s === 'yes', DEPOSIT), 'Result posted.'),
   rule: (id, s) => confirm(`Make ${s.toUpperCase()} the final result?`, `${find(id).q} This can't be changed.`, 'ruleyes', id, `Rule ${s.toUpperCase()}`, s),
   ruleyes: (id, s) => send([tx.market(chain.config, 'rule', [id, s === 'yes' ? 1 : 0])], 'Final result saved.'),
   call: id => confirm('Call off this market?', `${find(id).q} Everyone gets their stake back. This can't be undone.`, 'callyes', id, 'Call off'),

@@ -75,6 +75,7 @@ export const decode = {
   market: r => ({
     close: r.num(), resolveBy: r.num(), stageAt: r.num(), yes: r.u256(), no: r.u256(), status: MARKET_STATUS[r.num()],
     outcome: r.bool(), proposer: r.addr(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
+    creator: r.addr(), creatorBet: r.bool(), openResults: r.bool(), deposit: r.u256(),
   }),
   details: r => ({ q: r.text(), s: r.text(), ...readTag(r.text()) }),
   position: r => ({ yes: r.u256(), no: r.u256(), claimable: r.u256(), claimed: r.bool() }),
@@ -182,7 +183,9 @@ export const tx = {
   claim: (c, id) => [call(c.market, 'claim', [id])],
   market: (c, name, args) => call(c.market, name, args),
   // `expectedId` stops a label landing on the wrong market if two are listed at once.
-  createMarket: (c, m, expectedId) => call(c.market, 'create_market', [...text(m.q), ...text(m.s), ...text(makeTag(m)), m.close, m.close + 45 * DAY, expectedId]),
+  createMarket: (c, m, expectedId) => call(c.market, 'create_market', [...text(m.q), ...text(m.s), ...text(makeTag(m)), m.close, m.close + 45 * DAY, expectedId, m.creator || 0, bool(m.openResults)]),
+  // Anyone can post the result of a market with open results, by paying a deposit.
+  post: (c, id, yes, deposit) => [call(c.token, 'approve', [c.market, ...u256(deposit)]), call(c.market, 'propose_result', [id, bool(yes)])],
   pitch: (c, q, s, category, close) => [call(c.pitches, 'pitch', [...text(q), ...text(s), shortString(category), close])],
   vote: (c, id, on) => [call(c.pitches, on ? 'vote' : 'unvote', [id])],
   review: (c, id, marketId) => call(c.pitches, marketId ? 'approve' : 'reject', marketId ? [id, marketId] : [id]),
@@ -202,6 +205,10 @@ export async function seal(account, pick, salt) {
   return BigInt('0x' + [...hash].map(b => b.toString(16).padStart(2, '0')).join(''));
 }
 export const newSalt = () => BigInt('0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''));
+
+/** The creator earns 1% of the pool, and whoever is right about an open result earns 0.5%. */
+export const creatorPart = m => (m.yes && m.no ? ((m.yes + m.no) * 200n) / 10000n / 2n : 0n);
+export const posterPart = m => (m.yes && m.no ? ((m.yes + m.no) * 200n) / 10000n / 4n : 0n);
 
 /** What a winning stake gets back from a shared pool after the 2% fee. */
 export function payout(market, yes, amount) {

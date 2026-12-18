@@ -73,7 +73,9 @@ fn setup() -> Env {
         app: IPrivictMarketDispatcher { contract_address: app },
         token: IERC20Dispatcher { contract_address: token },
     };
-    env.act('owner').create_market("Will it rain?", "Met office", "tag", CLOSE, DEADLINE, 0, addr(0), false);
+    env
+        .act('owner')
+        .create_market("Will it rain?", "Met office", "tag", CLOSE, DEADLINE, 0, addr(0), false);
     env
 }
 
@@ -339,7 +341,9 @@ fn owner_cannot_cancel_after_result() {
 #[test]
 fn lists_markets_and_positions() {
     let env = setup();
-    env.act('owner').create_market("Second market?", "Source", "tag", CLOSE, DEADLINE, 0, addr(0), false);
+    env
+        .act('owner')
+        .create_market("Second market?", "Source", "tag", CLOSE, DEADLINE, 0, addr(0), false);
     env.fill();
     let markets = env.app.get_markets(1, 10);
     assert!(markets.len() == 2);
@@ -455,7 +459,9 @@ fn nobody_rules_on_their_own_result() {
 #[test]
 #[should_panic(expected: 'ID_TAKEN')]
 fn expected_number_must_match() {
-    setup().act('operator').create_market("Another?", "Source", "tag", CLOSE, DEADLINE, 5, addr(0), false);
+    setup()
+        .act('operator')
+        .create_market("Another?", "Source", "tag", CLOSE, DEADLINE, 5, addr(0), false);
 }
 
 /// Market 2 was pitched by Dave, and anyone can post its result. Pot 6,500, fee 130:

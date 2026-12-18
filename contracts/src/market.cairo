@@ -557,11 +557,12 @@ pub mod PrivictMarket {
             self.fees.write(self.fees.read() + fee - to_creator - reward);
             self.emit(MarketSettled { market_id, outcome: market.outcome, fee });
             self.pay(market_id, market.creator, to_creator);
-            self.pay(market_id, if overturned {
+            let right = if overturned {
                 market.disputer
             } else {
                 market.proposer
-            }, to_right);
+            };
+            self.pay(market_id, right, to_right);
         }
 
         fn void(ref self: ContractState, market_id: u64, mut market: Market) {

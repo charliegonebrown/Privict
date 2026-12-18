@@ -6,7 +6,7 @@ Privict runs on **Starknet Sepolia, a test network**. The contracts have not bee
 
 ## What it does
 
-**Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. If nobody takes the other side, stakes are returned.
+**Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. If nobody takes the other side, stakes are returned.
 
 **Group bets.** Start a bet, send the link, and everyone stakes the same amount. Picks are stored as hashes until betting closes. A judge who isn't betting enters the result. If two thirds of the group dispute it, everyone is refunded.
 
@@ -17,6 +17,8 @@ Privict runs on **Starknet Sepolia, a test network**. The contracts have not bee
 1. A result is posted after betting closes.
 2. Anyone with a stake has 24 hours to dispute it with a 5 STRK deposit.
 3. A separate arbiter account decides. If the result changes, the deposit is returned. If not, it goes to the winners.
+
+Pitched markets without a Polymarket match work differently. Anyone except the arbiter can post the result with a 5 STRK deposit. If it stands, they get the deposit back and a quarter of the fee. If someone disputes it, whoever was wrong loses their deposit to whoever was right. The app shows when the person who pitched a market has bet on it.
 4. Stakes are returned if a market is called off, or if no result or ruling arrives in time.
 
 ## Privacy today
@@ -47,9 +49,9 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 
 | Role | Can | Can't |
 |---|---|---|
-| **Admin** (your wallet) | Approve pitches, post results, call off markets, collect fees, choose the arbiter, invite a new admin | Take stakes, or rule on a result it posted |
+| **Admin** (your wallet) | Approve pitches, call off markets, collect fees, choose the arbiter, invite a new admin | Take stakes, or rule on a result it posted |
 | **Updater** (automatic) | List markets, post results, call off markets | Take fees, or change any role |
-| **Arbiter** (you at first) | Rule on disputed results | Rule on a result it posted |
+| **Arbiter** (you at first) | Rule on disputed results | Post results on pitched markets |
 
 A new admin has to accept before anything changes, so a mistyped address can't take control. If the admin wallet is lost, nobody can replace it.
 

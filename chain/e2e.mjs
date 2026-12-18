@@ -171,10 +171,20 @@ try {
   await phone.click('[data-a=gclaim]'); await done(phone, 'Collected');
   assert.equal(await seal(alice.address, true, 5n) === await seal(alice.address, false, 5n), false);
 
-  step('the admin settles a pitched market, takes fees and hands over');
+  step('anyone posts a pitched result, the admin rules on the dispute, and takes fees');
   await skip(12 * DAY); await adminPage();
-  await office.click('[data-a=post][data-id="13"][data-s=no]'); await office.click('[data-a=postyes]'); await done(office, 'Result posted');
-  await skip(DAY + 60); await keep();
+  assert.ok(!(await office.isVisible('[data-a=post]')), 'the arbiter cannot post');
+  const pitchedMarket = (await chain.markets())[12]; assert.ok(pitchedMarket.creatorBet && pitchedMarket.openResults && BigInt(pitchedMarket.creator) === BigInt(alice.address));
+  await phone.goto('http://127.0.0.1:8080/#bets'); await phone.reload(); await phone.waitForSelector('#bets [data-a=post][data-id="13"]'); await phone.screenshot({ path: 'shots/phone-post.png' });
+  await phone.click('#bets [data-a=post][data-id="13"][data-s=yes]'); await phone.click('[data-a=postyes]'); await done(phone, 'Result posted');
+  const told = sentAlerts.length; await keep(); assert.ok(sentAlerts.length > told, 'bettors hear about results that other people post');
+  await laptop.goto('http://127.0.0.1:8080/#bets'); await laptop.reload(); await laptop.waitForSelector('#bets [data-a=dispute][data-id="13"]');
+  assert.match(await laptop.innerText('#bets'), /has bet on it|Result posted: YES/);
+  await laptop.click('#bets [data-a=dispute][data-id="13"]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
+  await adminPage(); const wallets = () => Promise.all([chain.balance(alice.address), chain.balance(bob.address)]), [a0, b0] = await wallets();
+  await office.click('[data-a=rule][data-id="13"][data-s=no]'); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
+  const [a1, b1] = await wallets(); // pool 2 STRK, fee 0.04
+  assert.equal(a1 - a0, STRK / 50n, 'the creator earns half of the fee'); assert.equal(b1 - b0, 5n * STRK + STRK / 100n, 'the disputer gets the lost deposit and the reward');
   assert.equal((await chain.markets())[12].status, 'settled');
   await adminPage(); await office.click('[data-a=fees]'); await done(office, 'Fees collected');
   assert.equal((await chain.roles()).fees, 0n);
@@ -204,8 +214,9 @@ try {
   await lib.send(alice, tx.bet(config, id, true, STRK)); await lib.send(bob, tx.bet(config, id, false, STRK));
   Object.assign(topic.m, { closed: true, outcomePrices: '["1","0"]' }); await keep();
   let own = (await chain.markets())[id - 1]; assert.ok(own.status === 'proposed' && own.outcome, 'the updater posts the result');
-  await skip(DAY + 60); await keep();
+  await skip(DAY + 60); const early = await chain.balance(alice.address); await keep();
   assert.equal((await chain.markets())[id - 1].status, 'settled');
+  assert.equal((await chain.balance(alice.address)) - early, STRK / 50n, 'the creator is paid on matched pitches too');
 
   step('a missing question is called off');
   const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);
