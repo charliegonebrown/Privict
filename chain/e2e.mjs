@@ -62,7 +62,7 @@ try {
   writeFileSync(CHAIN_FILE, JSON.stringify(config));
 
   // ---- browser
-  const types = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
+  const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json' };
   const server = createServer((req, res) => {
     if (req.url.startsWith('/find?')) return fetch(process.env.POLYMARKET_API + '/public-search' + req.url.slice(5)).then(r => r.text()).then(t => res.end(t)); // Vercel does this on the live site
     const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
@@ -98,10 +98,16 @@ try {
   const betOn = (await chain.markets()).find(m => m.yes > 0n);
   assert.equal(betOn.yes, 10n * STRK);
   await laptop.click('#wal'); await laptop.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await laptop.click(`#markets [data-a=bet][data-id="${betOn.id}"][data-s=no]`);
+  await laptop.click(`#v-markets [data-a=bet][data-id="${betOn.id}"][data-s=no]`);
   await laptop.click('#right [data-a=stake][data-id="1"]'); await laptop.click('#right form .main'); await done(laptop, '2 STRK on NO');
   await laptop.screenshot({ path: 'shots/laptop.png' });
   assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
+
+  step('market pages, sorting and help');
+  await laptop.click('.feature h2 a'); await laptop.waitForSelector('#v-market:not([hidden]) .steps'); assert.match(await laptop.innerText('#v-market'), /Your bet:[\s\S]*2 STRK on NO/); await laptop.screenshot({ path: 'shots/laptop-market.png' });
+  await laptop.reload(); await laptop.waitForSelector('#v-market .split'); await laptop.click('.back'); await laptop.waitForSelector('#v-markets:not([hidden])');
+  await laptop.click('[data-a=sort][data-id=ended]'); assert.match(await laptop.innerText('#markets'), /No ended markets yet/); await laptop.click('[data-a=sort][data-id=popular]');
+  await laptop.click('footer a[href="#help-results"]'); await laptop.waitForSelector('#help-results'); await laptop.goto('http://127.0.0.1:8080/#markets'); await laptop.reload(); await laptop.waitForSelector('#markets article');
 
   step('the admin wallet accepts control');
   assert.equal(await phone.evaluate(() => { location.hash = 'admin'; return document.querySelector('#v-admin').hidden; }), true, 'others cannot open the admin page');
@@ -121,7 +127,7 @@ try {
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
   await adminPage(); await office.screenshot({ path: 'shots/admin.png' });
   await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
-  await phone.reload(); await phone.fill('#q', 'chess'); await tab(phone, 'markets'); await phone.waitForSelector('#markets article');
+  await phone.reload(); await phone.waitForSelector('#pitches article'); await tab(phone, 'markets'); await phone.fill('#q', 'chess'); await phone.waitForSelector('#markets article');
   assert.match(await phone.innerText('#markets article'), /Will a chess game between champions be drawn/);
   await lib.send(alice, tx.bet(config, 13, true, STRK)); await lib.send(bob, tx.bet(config, 13, false, STRK));
   assert.equal((await chain.pitches())[0].marketId, 13);

@@ -1,73 +1,45 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Privict</title>
-<meta name="claude:search" content="Privict, a prediction market app on the Starknet Sepolia test network. A person connects a Starknet wallet, bets YES or NO on sport, crypto, politics and other markets, starts sealed group bets with a judge, and votes on pitched markets. Deep green and butter design with a three-column dashboard on laptops and bottom tabs on phones.">
-<meta name="description" content="Bet on real events, challenge your friends, and pitch the next market. On Starknet.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23013e37'/%3E%3Cpath d='M16 4c4.500 6 9 9.400 9 15.200a9 9 0 0 1-18 0C7 13.400 11.500 10 16 4z' fill='%23ffefb3'/%3E%3C/svg%3E">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#013e37">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Molle:ital@1&family=Poppins:wght@400;600;700&display=swap">
-<style>
-:root{color-scheme:dark;--bg:#013e37;--card:#07493f;--up:#125a4f;--line:#2b7164;--ink:#ffefb3;--dim:#cfd6ae;--lime:#ffefb3;--red:#ff9c87;--k:#013e37}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h1,h2{font-weight:600;line-height:1.2;letter-spacing:-.02em}h2{font-size:22px}h3{font-size:16px;font-weight:600;line-height:1.35}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid transparent;border-radius:99px;padding:8px 18px;font-weight:600;background:var(--up)}
-:focus-visible{outline:2px solid var(--lime);outline-offset:3px}button:disabled{opacity:.45;cursor:default}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}.dim{color:var(--dim)}.sm{font-size:13px}.full{width:100%}
-.main{background:var(--lime);color:var(--k)}.y{background:none;border-color:var(--lime);color:var(--lime)}.n{background:none;border-color:var(--red);color:var(--red)}.y.on,.y:hover{background:var(--lime);color:var(--k)}.n.on,.n:hover{background:var(--red);color:#013e37}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{position:sticky;top:0;background:var(--bg);z-index:6}header>div,.shell{max-width:1360px;margin:auto;padding-inline:16px}
-header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
-.logo{display:flex;gap:9px;align-items:center;font:italic 400 28px/1 Molle,'Brush Script MT',cursive;color:var(--lime)}.logo svg{width:30px}
-.logo{margin-right:auto}#net{font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-right:auto;color:var(--dim)}.logo:has(+#net:not([hidden])){margin-right:0}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:7;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
-nav button{background:none;display:grid;justify-items:center;gap:2px;padding:4px;font-size:13px;color:var(--dim);border-radius:12px}nav [aria-current=page]{color:var(--lime)}
-.shell{display:grid;gap:16px;padding-block:4px 100px}
-@media(min-width:1000px){header{border-bottom:1px solid var(--line)}nav{position:static;border:0;display:flex;gap:6px;padding:0;background:none}nav button{display:flex;align-items:center;gap:8px;font-size:14px;padding:8px 16px}nav [aria-current=page]{background:var(--up)}
-.shell{grid-template-columns:270px minmax(0,1fr) 320px;padding-block:22px 40px;align-items:start;gap:18px}.side{position:sticky;top:92px}}
-</style>
-<header><div><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c5 7 11 11 11 18a11 11 0 0 1-22 0C5 13 11 9 16 2z" fill="#ffefb3"/><path d="M10 19c3 3.4 9 3.4 12 0" stroke="#013e37" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M12 22.2l-1 2M16 23v2.2M20 22.2l1 2" stroke="#013e37" stroke-width="2" stroke-linecap="round"/></svg>Privict</span><span id="net" hidden>Testnet</span><nav id="nav" aria-label="Main"></nav><button id="wal" data-a="wallet"></button></div></header>
-<style>
-#cats{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}#cats button{flex:none;background:none;border-radius:0;padding:4px 0;font-size:17px;color:#a9bd9d}#cats svg{display:none}#cats [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px}
-#feat{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
-#feat .card{flex:0 0 88%;scroll-snap-align:start;min-height:290px;background:radial-gradient(130% 80% at 0 0,var(--g),var(--card) 62%);justify-content:space-between}#feat h2{font-size:25px}
-.ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--c);color:#013e37;flex:none}.side-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.side-row button{min-width:92px}.side-row i{display:block;height:4px;border-radius:2px;margin-top:5px;background:var(--lime)}.side-row i.r{background:var(--red)}
-#dots{display:flex;justify-content:center;gap:2px;margin-block:4px 10px}#dots button{min-height:32px;padding:0;width:24px;background:none;display:grid;place-items:center}#dots button::before{content:"";width:9px;height:9px;border-radius:9px;background:#5d9184}#dots [aria-current=true]::before{width:22px;background:var(--ink)}
-.hubs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 26px}.hubs button{border-radius:20px;border-color:var(--line);padding:20px 12px;display:grid;justify-items:center;gap:6px;background:radial-gradient(120% 90% at 0 0,var(--g),var(--card) 65%)}.hubs b{font-size:18px}.hubs span:last-child{font-weight:400}
-@media(min-width:1000px){.ph{display:none!important}#cats{gap:4px;justify-content:space-between;margin:14px 0}#cats button{display:grid;justify-items:center;gap:6px;font-size:13px;min-width:56px}#cats svg{display:block;box-sizing:content-box;padding:13px;border-radius:50%;background:var(--up)}#cats [aria-pressed=true]{text-decoration:none}#cats [aria-pressed=true] svg{background:var(--lime);color:var(--k)}}
-#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-block:14px}#days button{padding:8px 0;display:grid;justify-items:center;border-radius:99px;background:none;font-size:15px;position:relative;line-height:1.35}#days span{font-size:13px;font-weight:400;color:var(--dim)}#days i{width:5px;height:5px;border-radius:5px;margin-top:3px}#days i.h{background:var(--lime)}#days [aria-pressed=true],#days [aria-pressed=true] span{background:var(--lime);color:var(--k)}#days [aria-pressed=true] i.h{background:var(--k)}
-input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--up);padding:8px 14px;font-size:16px}input::placeholder{color:#b9c7a3}
-.list{display:grid;gap:12px;margin-top:14px}@media(min-width:660px) and (max-width:999px){.list{grid-template-columns:1fr 1fr}}
-.qh{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:start}
-.bar{height:6px;border-radius:6px;background:var(--red);overflow:hidden}.bar i{display:block;height:100%;background:var(--lime)}.bar.v{background:var(--up)}
-.acts{display:flex;gap:8px;flex-wrap:wrap}.note{background:var(--up);border-radius:14px;padding:10px 12px;font-size:14px}a{color:inherit}textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:14px;background:var(--up);color:inherit;padding:10px 14px;font:inherit;font-size:16px}.wait{opacity:.7}.empty{border:1px dashed var(--line);border-radius:20px;padding:24px;text-align:center;display:grid;gap:10px;justify-items:center;grid-column:1/-1}.seats{display:flex;flex-wrap:wrap;gap:7px}.seats svg{width:40px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:12px}.stats b{display:block;font-size:20px}.big{font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.03em}
-.pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pills button{padding:8px 4px}.pills [aria-pressed=true]{background:var(--ink);color:var(--k)}
-.mini{display:grid;gap:8px}.mini div{background:var(--up);border-radius:14px;padding:10px 12px}
-dialog{border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);width:min(460px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:20px}dialog::backdrop{background:#000b}form,.st{display:grid;gap:14px}label{display:grid;gap:5px;font-weight:600}.err{color:var(--red);font-weight:600}.err:empty{display:none}
-.see{display:grid;gap:8px}.see div{background:var(--up);border-radius:14px;padding:12px}
-#toast{position:fixed;bottom:96px;left:50%;translate:-50%;background:var(--ink);color:var(--k);padding:10px 18px;border-radius:99px;font-weight:600;width:max-content;max-width:calc(100vw - 32px);z-index:9}#toast:empty{display:none}
-footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--line)}
-</style>
+<meta name="description" content="Bet YES or NO on sport, crypto, politics and more. Bet privately with friends, or pitch a market and earn from it.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#00120b">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Privict"><meta property="og:title" content="Privict"><meta property="og:description" content="Bet YES or NO on sport, crypto, politics and more."><meta property="og:image" content="https://privict.vercel.app/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<a class="skip" href="#main-content" data-skip>Skip to content</a>
+<header><div class="bar-in">
+  <a class="logo" href="#markets" aria-label="Privict home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.500c5.200 7.200 11.500 11.200 11.500 18.200a11.500 11.500 0 0 1-23 0C4.500 12.700 10.800 8.700 16 1.500z" fill="#c200fb"/><path d="M9.500 18.500c3.400 3.800 9.600 3.800 13 0M11.600 21.700l-1.300 2.200M16 22.700v2.500M20.400 21.700l1.300 2.200" stroke="#00120b" stroke-width="2.300" fill="none" stroke-linecap="round"/></svg><span>Privict</span></a>
+  <nav id="nav" aria-label="Main"></nav>
+  <span id="net" hidden>Testnet</span>
+  <button id="wal" data-a="wallet"></button>
+</div></header>
 <div class="shell">
-<aside class="side" id="left"></aside>
-<main>
-<div id="alerts" class="st" role="region" aria-label="Alerts" hidden></div>
-<section id="v-markets"><h1 class="web" id="mt" style="font-size:28px">Markets</h1><div id="cats" role="group" aria-label="Category"></div>
-<div class="ph"><div id="feat" tabindex="0" role="region" aria-label="Biggest pools"></div><div id="dots"></div><h2>Play your way</h2><div class="hubs"><button data-a="tab" data-id="groups" style="--g:#1b7263"><span class="ic" id="hg" style="--c:#ffefb3"></span><b>Group bets</b><span class="sm dim">Friends only, sealed picks</span></button><button data-a="tab" data-id="pitch" style="--g:#1b7263"><span class="ic" id="hp" style="--c:#ff9c87"></span><b>Pitch a bet</b><span class="sm dim">Win votes, go live</span></button></div><h2 style="margin-bottom:12px">All markets</h2></div>
-<input id="q" type="search" placeholder="Search markets" aria-label="Search markets"><div id="days" role="group" aria-label="Closing day"></div><div class="list" id="markets"></div></section>
-<section id="v-pitch" hidden><div class="row sp"><h1 style="font-size:28px">Pitch a bet</h1><button class="main" data-a="newpitch">Pitch yours</button></div><p class="dim" id="pitchinfo">Pitches with enough votes are reviewed, then become public markets.</p><div class="list" id="pitches"></div></section>
-<section id="v-groups" hidden><div class="row sp"><h1 style="font-size:28px">Group bets</h1><button class="main" data-a="newgroup">Start one</button></div><p class="dim">Same stake for everyone. Picks stay sealed until betting closes, and a judge who isn't betting enters the result.</p><div class="list" id="groups"></div></section>
-<section id="v-bets" hidden><h1 style="font-size:28px">My bets</h1><p class="dim">Winnings are ready 24 hours after a result is posted, unless someone disputes it.</p><p id="tg" hidden style="margin-top:8px"></p><div class="list" id="bets"></div></section>
-<section id="v-admin" hidden></section>
-<footer class="sm dim"><p id="foot">Question ideas, guide odds and results come from Polymarket. Privict is not affiliated with Polymarket.</p><p id="foot2" style="margin-top:6px"></p></footer>
+<main id="main-content" tabindex="-1">
+  <div id="alerts" role="region" aria-label="Alerts" hidden></div>
+  <section id="v-markets">
+    <h1 class="vh">Markets</h1>
+    <div id="cats" role="group" aria-label="Category"></div>
+    <div id="feat"></div>
+    <div id="intro" hidden></div>
+    <div class="tools"><div id="sorts" class="seg" role="group" aria-label="Show"></div><input id="q" type="search" placeholder="Search markets" aria-label="Search markets"></div>
+    <div class="rows" id="markets"></div>
+  </section>
+  <section id="v-market" hidden></section>
+  <section id="v-pitch" hidden><div class="head"><div><h1>Pitch a market</h1><p class="dim" id="pitchinfo"></p></div><button class="main" data-a="newpitch">New pitch</button></div><div class="rows" id="pitches"></div></section>
+  <section id="v-groups" hidden><div class="head"><div><h1>Group bets</h1><p class="dim">Everyone stakes the same amount. Picks stay sealed until betting closes, then a judge who isn't betting enters the result.</p></div><button class="main" data-a="newgroup">New group bet</button></div><div class="list" id="groups"></div></section>
+  <section id="v-bets" hidden><div class="head"><div><h1>My bets</h1><p class="dim">Winnings are ready 24 hours after a result is posted, unless someone disputes it.</p></div></div><div id="left"></div><p id="tg" hidden></p><div class="rows" id="bets"></div></section>
+  <section id="v-help" hidden></section>
+  <section id="v-admin" hidden></section>
 </main>
-<aside class="side web" id="right"></aside>
+<aside id="right" aria-label="Bet slip"></aside>
 </div>
+<footer><div class="bar-in">
+  <nav aria-label="Help"><a href="#help">How it works</a><a href="#help-fees">Fees</a><a href="#help-results">Results and disputes</a><a href="#help-rules">Market rules</a><a id="contract" hidden target="_blank" rel="noopener">Contract</a></nav>
+  <p id="foot"></p>
+</div></footer>
 <dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body></html>

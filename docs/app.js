@@ -6,21 +6,22 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const wide = matchMedia('(min-width:1000px)');
 const CATS = ['Sport', 'Crypto', 'Politics', 'World', 'Entertainment', 'Tech', 'Crime', 'Gossip'];
 const TABS = { markets: 'Markets', pitch: 'Pitch', groups: 'Groups', bets: 'My bets' };
+const SORTS = { popular: 'Popular', soon: 'Closing soon', fresh: 'New', ended: 'Ended' };
 const STAKES = [1, 2, 10].map(n => BigInt(n) * STRK);
 // Same rule as the importer: no bets on people being hurt, or on their private lives.
 const BLOCKED = /\b(die|dies|died|deaths?|dead|kill\w*|murdered|assassin\w*|shot|shooting|stab\w*|kidnap\w*|suicide|overdose|injur\w*|rap(e|ed|ist)|affairs?|cheat\w*|sex\w*|nudes?|pregnan\w*|abortion|cancer|diagnos\w*)\b/i;
 
-const P = { All: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', Sport: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M16 11l4.6-1.5M14.5 15.5l2.7 4M9.5 15.5l-2.7 4M8 11L3.4 9.5', Crypto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7l4 5-4 5-4-5z', Politics: 'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18', World: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', Entertainment: 'M4 10h16v10H4zM4 10l-.6-3.6L18.7 4l.6 3.5zM9 6l2.5 3.5M14 5l2.5 3.5', Tech: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', Crime: 'M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', Gossip: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5', markets: 'M5 19V11M12 19V5M19 19v-6', pitch: 'M4 10v4l11 5V5zM15 9a3 3 0 0 1 0 6M7 15.5V20h3v-3', groups: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6', bets: 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12' };
+const P = { back: 'M15 5l-7 7 7 7', All: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', Sport: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11zM12 3v5M16 11l4.6-1.5M14.5 15.5l2.7 4M9.5 15.5l-2.7 4M8 11L3.4 9.5', Crypto: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7l4 5-4 5-4-5z', Politics: 'M3 9l9-5 9 5zM5 9v8M10 9v8M14 9v8M19 9v8M3 20h18', World: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18', Entertainment: 'M4 10h16v10H4zM4 10l-.6-3.6L18.7 4l.6 3.5zM9 6l2.5 3.5M14 5l2.5 3.5', Tech: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', Crime: 'M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', Gossip: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5', markets: 'M5 19V11M12 19V5M19 19v-6', pitch: 'M4 10v4l11 5V5zM15 9a3 3 0 0 1 0 6M7 15.5V20h3v-3', groups: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6', bets: 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12' };
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
-const tile = c => `<span class="ic" style="--c:#ffefb3">${ic(c)}</span>`;
-const ENV = '<svg viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect width="46" height="34" rx="5" fill="#ffefb3"/><path d="M0 4l23 17L46 4v25a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5z" fill="#e6cf7f"/><path d="M1 3l22 17L45 3" fill="#fff9e0"/><circle cx="23" cy="20" r="6" fill="#013e37"/></svg>';
+const tile = c => `<span class="ic">${ic(c)}</span>`;
+const ENV = '<svg viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect width="46" height="34" rx="5" fill="#e08aff"/><path d="M0 4l23 17L46 4v25a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5z" fill="#c200fb"/><path d="M1 3l22 17L45 3" fill="#f0bfff"/><circle cx="23" cy="20" r="6" fill="#00120b"/></svg>';
 
 // ---- state
 let chain = null, feed = new Map(), wallet = null, me = null, clock = 0;
 let roles = null;
 const details = [];
 let markets = [], positions = [], pitches = [], votes = [], groups = [], balance = null, target = 10;
-let tab = 'markets', cat = 'All', day = null, slip = null, ready = false, failed = false, busy = false, toastTimer;
+let tab = 'markets', cat = 'All', sort = 'popular', openId = 0, lastScroll = 0, slip = null, ready = false, failed = false, busy = false, toastTimer;
 const now = () => Math.floor(Date.now() / 1000) + clock;
 
 // ---- formatting
@@ -28,7 +29,6 @@ const strk = v => { const n = Number((v * 100n) / STRK) / 100; return n.toLocale
 const short = a => '0x' + hex(a).slice(2).padStart(64, '0').slice(0, 4) + '…' + hex(a).slice(-4);
 const when = t => new Date(t * 1000).toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' });
 const exact = t => new Date(t * 1000).toLocaleString('en', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-const dkey = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
 const side = yes => (yes ? 'YES' : 'NO');
 const isOpen = m => m.status === 'open' && m.close > now();
 const find = id => markets.find(m => m.id === Number(id));
@@ -161,12 +161,15 @@ const mine = m => positions[m.id - 1] || { yes: 0n, no: 0n, claimable: 0n, claim
 const button = (a, id, label, cls = '', extra = '') => `<button class="${cls}" data-a="${a}" data-id="${id}" ${extra}>${label}</button>`;
 const bet = (m, yes, label) => button('bet', m.id, label, (yes ? 'y' : 'n') + (wide.matches && slip?.id === m.id && slip.yes === yes ? ' on' : ''), `data-s="${yes ? 'yes' : 'no'}"`);
 const empty = (title, body, action = '') => `<div class="empty"><h3>${title}</h3><p class="dim">${body}</p>${action}</div>`;
-const sub = m => (m.e && m.e.replace(/\W/g, '') !== m.q.replace(/\W/g, '') ? `<p class="sm dim">${esc(m.e)}</p>` : '');
+const link = m => `<a href="#m-${m.id}">${esc(m.q)}</a>`;
+const poolText = m => (pot(m) ? `${strk(pot(m))} STRK pool` : 'No bets yet');
+// Polymarket titles with a gap in them ("above ___") say nothing the question doesn't.
+const sub = m => (m.e && !/_{2,}|\.{3}|…/.test(m.e) && m.e.replace(/\W/g, '') !== m.q.replace(/\W/g, '') ? `<p class="sm dim">${esc(m.e)}</p>` : '');
 
 // ---- results that anyone can post
 const DEPOSIT = 5n * STRK;
 const hasCreator = m => !!m.creator && BigInt(m.creator) !== 0n;
-const creatorNote = m => (m.creatorBet ? '<p class="sm"><b>The person who pitched this has bet on it.</b></p>' : '');
+const creatorNote = m => (m.creatorBet ? '<p class="sm"><b>The creator has bet on this market.</b></p>' : '');
 const needsResult = m => m.openResults && m.status === 'open' && m.close <= now() && now() <= m.resolveBy;
 /** The arbiter can't post, so they stay free to rule on a dispute. */
 const postButtons = m => (roles && same(roles.arbiter, me) ? '<p class="sm dim">You rule on disputes, so someone else has to post this result.</p>' : button('post', m.id, 'Result: YES', 'y', 'data-s="yes"') + button('post', m.id, 'Result: NO', 'n', 'data-s="no"'));
@@ -179,36 +182,83 @@ function state(m) {
   if (m.status === 'proposed') return `<b>Result posted: ${side(m.outcome)}.</b> ${now() < m.stageAt + DAY ? `Can be disputed until ${exact(m.stageAt + DAY)}.` : 'Being completed.'}`;
   return '<b>Betting closed.</b> Waiting for the result.';
 }
-function card(m) {
-  const p = pct(m);
-  return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${hasCreator(m) ? `Pitched by ${me && same(m.creator, me) ? 'you' : short(m.creator)} · ` : ''}${isOpen(m) ? 'Closes' : 'Closed'} ${when(m.close)}</p><h3>${esc(m.q)}</h3>${sub(m)}${creatorNote(m)}</div></div><div class="bar"><i style="width:${p}%"></i></div>${isOpen(m)
-    ? `<div class="two">${bet(m, true, `YES ${p}%`)}${bet(m, false, `NO ${100 - p}%`)}</div><div class="row sp"><span class="sm dim">${pot(m) ? `${strk(pot(m))} STRK in pool` : 'Guide odds. No bets yet.'}</span>${button('friends', m.id, 'Bet with friends', 'sm')}</div>`
-    : `<p>${state(m)}</p>${needsResult(m) ? `<div class="acts">${postButtons(m)}</div>` : ''}`}</article>`;
+/** The odds as a split: the purple side is as wide as YES is likely. */
+function split(m) {
+  const p = pct(m), half = (yes, v) => (isOpen(m)
+    ? `<button class="s-${yes ? 'y' : 'n'}" style="flex-grow:${v}" data-a="bet" data-id="${m.id}" data-s="${yes ? 'yes' : 'no'}" aria-label="Bet ${side(yes)}, ${v}%"><span>${side(yes)}</span><b>${v}%</b></button>`
+    : `<div class="s-${yes ? 'y' : 'n'}" style="flex-grow:${v}"><span>${side(yes)}</span><b>${v}%</b></div>`);
+  return `<div class="split">${half(true, p)}${half(false, 100 - p)}</div>`;
 }
+const ended = m => ({ settled: `${side(m.outcome)} won`, cancelled: 'Called off', disputed: 'Disputed', proposed: `Result posted: ${side(m.outcome)}` })[m.status] || (needsResult(m) ? 'Needs a result' : 'Waiting for result');
+function row(m) {
+  const p = pct(m);
+  return `<article><div class="q">${tile(m.c)}<div><h3>${link(m)}</h3><p class="meta"><span>${poolText(m)}</span><span>${isOpen(m) ? 'Closes' : 'Closed'} ${when(m.close)}</span>${hasCreator(m) ? `<span>By ${me && same(m.creator, me) ? 'you' : short(m.creator)}</span>` : ''}</p></div></div>${isOpen(m)
+    ? `<div class="two odds">${bet(m, true, `YES ${p}%`)}${bet(m, false, `NO ${100 - p}%`)}</div>`
+    : `<div class="odds"><b>${ended(m)}</b></div>`}</article>`;
+}
+const byPool = (a, b) => Number(pot(b) > pot(a)) - Number(pot(b) < pot(a)) || a.close - b.close;
+const ORDER = { popular: byPool, soon: (a, b) => a.close - b.close, fresh: (a, b) => b.id - a.id, ended: (a, b) => b.close - a.close };
+const skeleton = '<div class="skel" aria-hidden="true"><div class="q"><span class="ic"></span><div><i></i><i></i></div></div></div>'.repeat(6);
 function drawList() {
   const q = $('q').value.trim().toLowerCase(), inCat = m => cat === 'All' || m.c === cat;
-  $('cats').innerHTML = ['All', ...CATS].map(c => button('cat', c, ic(c) + c, '', `aria-pressed="${c === cat}"`)).join('');
-  $('days').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(i => {
-    const d = new Date(now() * 1000); d.setDate(d.getDate() + i); const t = d / 1000, k = dkey(t);
-    return button('day', k, `<span>${d.toLocaleDateString('en', { weekday: 'short' })}</span>${d.getDate()}<i class="${markets.some(m => isOpen(m) && inCat(m) && dkey(m.close) === k) ? 'h' : ''}"></i>`, '', `aria-pressed="${k === day}" aria-label="Closing ${when(t)}"`);
-  }).join('');
-  const list = markets.filter(m => inCat(m) && (!day || dkey(m.close) === day) && (m.q + ' ' + (m.e || '')).toLowerCase().includes(q) && (isOpen(m) || now() - m.close < 14 * DAY))
-    .sort((a, b) => isOpen(b) - isOpen(a) || Number(pot(b) > pot(a)) - Number(pot(b) < pot(a)) || a.close - b.close);
-  $('markets').innerHTML = list.map(card).join('') || (!ready && !failed ? empty('Loading markets', 'Reading them from Starknet.')
-    : failed && !markets.length ? empty("Couldn't reach Starknet", 'Check your connection and try again.', button('retry', '', 'Try again', 'main'))
-      : empty('No markets here', 'Clear the search, day or category, or pitch your own.', button('newpitch', '', 'Pitch a bet', 'main')));
+  $('cats').innerHTML = ['All', ...CATS].map(c => button('cat', c, c, '', `aria-pressed="${c === cat}"`)).join('');
+  $('sorts').innerHTML = Object.entries(SORTS).map(([k, v]) => button('sort', k, v, '', `aria-pressed="${k === sort}"`)).join('');
+  // A search looks through ended markets too.
+  const list = markets.filter(m => inCat(m) && (q ? (m.q + ' ' + (m.e || '')).toLowerCase().includes(q) : isOpen(m) === (sort !== 'ended'))).sort((a, b) => isOpen(b) - isOpen(a) || ORDER[sort](a, b));
+  const top = !q && sort !== 'ended' && markets.filter(m => isOpen(m) && inCat(m)).sort(byPool)[0];
+  $('feat').innerHTML = top ? `<article class="feature"><h2>${link(top)}</h2><p class="meta"><span>${poolText(top)}</span><span>Closes ${exact(top.close)}</span></p>${split(top)}</article>` : '';
+  $('markets').innerHTML = list.filter(m => m !== top).map(row).join('') || (!ready && !failed ? skeleton
+    : failed && !markets.length ? empty("Couldn't load markets", 'Starknet didn\'t answer. Check your connection and try again.', button('retry', '', 'Try again', 'main'))
+      : top ? '' : sort === 'ended' && !q ? empty('No ended markets yet', 'Results appear here after betting closes.')
+        : empty('No markets found', 'Try another search or category, or pitch the market you want.', button('newpitch', '', 'Pitch a market', 'main')));
 }
+
+// ---- one market
+function steps(m) {
+  const t = now(), off = m.status === 'cancelled', done = m.status === 'settled', posted = ['proposed', 'disputed', 'settled'].includes(m.status);
+  const list = [
+    [`Betting closes`, exact(m.close), t >= m.close],
+    [posted ? `Result posted: ${side(m.outcome)}` : 'Result posted', m.pm ? 'Posted automatically once Polymarket\'s result is final.' : `Anyone can post it with a ${strk(DEPOSIT)} STRK deposit.`, posted],
+    [m.status === 'disputed' ? 'Disputed' : '24 hours to dispute', m.status === 'disputed' ? 'The arbiter is deciding.' : m.status === 'proposed' ? `Until ${exact(m.stageAt + DAY)}.` : 'Anyone who bet can challenge the result.', done],
+    ['Winners collect', 'The losing side\'s stakes are shared between them.', done],
+  ];
+  if (off) return '<p class="note">This market was called off. Everyone can take their stake back.</p>';
+  const here = list.findIndex(x => !x[2]);
+  return `<ol class="steps">${list.map(([a, b, past], i) => `<li class="${past ? 'past' : i === here ? 'here' : ''}"${i === here ? ' aria-current="step"' : ''}><b>${a}</b>${b}</li>`).join('')}</ol>`;
+}
+function marketHTML(m) {
+  if (!m) return `<a class="back" href="#markets">${ic('back')}All markets</a>${ready ? empty('Market not found', 'This link may be from an older version of Privict.') : '<div class="rows">' + skeleton.slice(0, skeleton.length / 6) + '</div>'}`;
+  const b = mine(m), stake = b.yes + b.no > 0n, acts = betActs(m);
+  const fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  return `<a class="back" href="#markets">${ic('back')}All markets</a><div class="page"><div><h1>${esc(m.q)}</h1>${sub(m)}${creatorNote(m)}</div>${split(m)}
+    ${isOpen(m) ? '' : `<div class="box"><p>${state(m)}</p>${!stake && needsResult(m) ? `<div class="acts">${postButtons(m)}</div>` : ''}</div>`}
+    ${stake || b.claimable ? `<div class="box"><p><b>Your bet:</b> ${stakeText(m)}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>` : ''}
+    <dl class="facts">${fact('Pool', `${strk(pot(m))} STRK`)}${fact('On YES', `${strk(m.yes)} STRK`)}${fact('On NO', `${strk(m.no)} STRK`)}${fact('Category', m.c)}${fact('Decided by', esc(m.s))}${hasCreator(m) ? fact('Pitched by', me && same(m.creator, me) ? 'You' : short(m.creator)) : ''}</dl>
+    ${pot(m) ? '' : '<p class="sm dim">Nobody has bet yet, so these are the odds Polymarket showed when the market was listed. Bets on Privict will replace them.</p>'}
+    <div><h2>What happens next</h2>${steps(m)}</div>
+    <div class="acts">${button('copy', location.origin + location.pathname + '#m-' + m.id, 'Copy link')}${isOpen(m) ? button('friends', m.id, 'Bet on this with friends') : ''}</div></div>`;
+}
+
+const HELP = `<div class="head"><div><h1>How Privict works</h1></div></div><div class="help">
+<section><p>Every market is a question with a YES or NO answer. Pick a side and stake 1, 2 or 10 STRK. All stakes go into one pool, and when the answer is known, the winning side shares it.</p><p>The odds show how the pool is split, so they move with every bet until betting closes. If nobody takes the other side, you get your stake back.</p></section>
+<section id="help-fees"><h2>Fees</h2><p>Privict takes 2% of a pool when it pays out. There is no fee when a market is called off or refunded.</p><table><tr><th>Market</th><th>Where the 2% goes</th></tr><tr><td>Listed by Privict</td><td>All to Privict</td></tr><tr><td>Pitched, settled automatically</td><td>1% to its creator, 1% to Privict</td></tr><tr><td>Pitched, settled by the community</td><td>1% to its creator, 0.5% to whoever is right about the result, 0.5% to Privict</td></tr></table><p>Starknet also charges a small network fee for each transaction.</p></section>
+<section id="help-results"><h2>Results and disputes</h2><p>Most results come from Polymarket and post automatically once they're final. For other pitched markets, anyone except the arbiter can post the result with a 5 STRK deposit.</p><p>After a result is posted, anyone who bet has 24 hours to dispute it with a 5 STRK deposit. An arbiter then decides. If the result was wrong, the deposit comes back. If it was right, the deposit is lost.</p><p>If no result is posted in time, or the arbiter doesn't decide within 7 days, everyone can take their stake back.</p></section>
+<section><h2>Group bets</h2><p>Bet against friends with the same stake each. Picks are sealed, so nobody can see them until betting closes. A judge you choose enters the result and can't bet. If two thirds of the group dispute it, everyone is refunded.</p></section>
+<section><h2>Pitching a market</h2><p>Anyone can pitch a question. At 10 votes it's reviewed and can become a public market. Its creator earns 1% of the pool when it settles, and can bet on it too. Markets show when their creator has bet.</p></section>
+<section id="help-rules"><h2>Market rules</h2><p>Questions need a clear answer, a closing date and a source that decides them. Markets about anyone being hurt or killed, or about people's health, relationships they've kept private or sex lives, aren't allowed.</p></section>
+<section><h2>Your wallet and privacy</h2><p>Privict never holds your keys. Stakes are held by a contract on Starknet, and only its rules can pay them out. Public bets and wallet addresses can be seen by anyone on Starknet.</p></section></div>`;
+
 function slipHTML() {
   const m = find(slip.id), p = pct(m), other = slip.yes ? m.no : m.yes;
-  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div class="qh">${tile(m.c)}<div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p>${creatorNote(m)}</div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake in test STRK</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)}</button>`).join('')}</div></div>${other
-    ? `<div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay">${strk(payout(m, slip.yes, slip.amount))} STRK</span></div><p class="sm dim">Includes your stake, after a 2% fee${hasCreator(m) ? ', half of which goes to the person who pitched this' : ''}. It moves until betting closes.</p>`
-    : `<p class="note">Nobody has backed ${side(!slip.yes)} yet. If that doesn't change, you get your stake back.</p>`}<p class="sm dim">Bets and wallet addresses are public on Starknet.</p><button class="main full" ${chain ? '' : 'disabled'}>${!chain ? 'Opens soon' : me ? `Bet ${strk(slip.amount)} on ${side(slip.yes)}` : 'Connect to bet'}</button></form>`;
+  return `<form data-f="bet" class="slip"><div class="row sp"><h2>Bet slip</h2>${wide.matches ? '' : '<button type="button" data-a="shut">Close</button>'}</div><div><div><h3>${esc(m.q)}</h3>${sub(m)}<p class="sm dim">Decided by: ${esc(m.s)}</p>${creatorNote(m)}</div></div><div class="two">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === slip.yes ? ' on' : ''}" data-a="side" data-s="${y ? 'yes' : 'no'}">${side(y)} ${y ? p : 100 - p}%</button>`).join('')}</div><div><p class="sm dim" style="margin-bottom:6px">Stake</p><div class="pills">${STAKES.map((x, i) => `<button type="button" data-a="stake" data-id="${i}" aria-pressed="${x === slip.amount}">${strk(x)} STRK</button>`).join('')}</div></div>${other
+    ? `<div class="row sp"><span class="dim">Pays about</span><span class="big" id="pay">${strk(payout(m, slip.yes, slip.amount))} STRK</span></div><p class="sm dim">Includes your stake, after a 2% fee${hasCreator(m) ? ', half of which goes to its creator' : ''}. It moves until betting closes.</p>`
+    : `<p class="note">Nobody has backed ${side(!slip.yes)} yet. If that doesn't change, you get your stake back.</p>`}<button class="main full" ${chain ? '' : 'disabled'}>${!chain ? 'Opens soon' : me ? `Bet ${strk(slip.amount)} STRK on ${side(slip.yes)}` : 'Connect wallet to bet'}</button></form>`;
 }
 function pitchCard(p) {
   const open = p.status === 'voting' && now() < p.voteBy, passed = p.votes >= target, voted = votes[p.id - 1], own = me && same(p.author, me);
   const label = p.status === 'approved' ? 'Live as a market' : p.status === 'rejected' ? 'Not accepted' : passed ? 'In review' : open ? `Voting ends ${when(p.voteBy)}` : 'Not enough votes';
   const live = p.marketId && find(p.marketId), earned = own && live && live.status === 'settled' && hasCreator(live) ? `<p>You earned <b>${strk(creatorPart(live))} STRK</b>. It's in your wallet.</p>` : '';
-  return `<article class="card"><div class="qh">${tile(cleanCat(p.c))}<div><p class="sm dim">${own ? 'Your pitch' : 'By ' + short(p.author)} · ${label}</p><h3>${esc(p.q)}</h3></div></div><p class="sm dim">Decided by: ${esc(p.s)}. Betting would close ${when(p.close)}.</p>${earned}<div><div class="bar v"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="two">${button('vote', p.id, voted ? 'Remove vote' : 'Vote', voted ? '' : 'main')}${button('pgroup', p.id, 'Run as group')}</div>` : ''}</article>`;
+  return `<article><div class="q">${tile(cleanCat(p.c))}<div><h3>${live ? link({ id: live.id, q: p.q }) : esc(p.q)}</h3><p class="meta"><span>${own ? 'Your pitch' : 'By ' + short(p.author)}</span><span>${label}</span><span>Decided by ${esc(p.s)}</span><span>Betting closes ${when(p.close)}</span></p></div></div>${earned}<div><div class="bar"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="acts">${button('vote', p.id, voted ? 'Remove vote' : 'Vote for this', voted ? '' : 'main')}${button('pgroup', p.id, 'Bet on it with friends')}</div>` : ''}</article>`;
 }
 function groupCard(g) {
   const t = now(), judge = me && same(g.judge, me), m = g.me, saved = m.joined && savedPick(g), windowEnd = g.judgedAt + DAY, openEnd = g.judgedAt + 3 * DAY, acts = [];
@@ -230,17 +280,19 @@ function groupCard(g) {
   return `<article class="card"><div class="row sp sm dim"><span>${esc(g.name)}</span><span>Judge: ${judge ? 'you' : short(g.judge)}</span></div><h3>${esc(g.q)}</h3><div class="seats">${ENV.repeat(Math.min(g.members, 12))}</div><p class="sm"><b>${strk(g.stake * BigInt(g.members))} STRK in the pot</b>, ${strk(g.stake)} each, ${g.members} ${g.members === 1 ? 'person' : 'people'}. ${pick}</p><p>${text}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}${m.joined && saved && !m.opened && t < g.close ? button('backup', g.id, 'Back up my pick', 'sm') : ''}</article>`;
 }
 const invite = id => location.origin + location.pathname + '#g-' + id;
-function betCard(m) {
-  const b = mine(m), acts = [], parts = [b.yes && `${strk(b.yes)} STRK on <b style="color:var(--lime)">YES</b>`, b.no && `${strk(b.no)} STRK on <b style="color:var(--red)">NO</b>`].filter(Boolean);
-  let text;
-  if (b.claimed) text = '<b>Collected.</b>';
-  else if (b.claimable) { text = state(m); acts.push(button('claim', m.id, `Collect ${strk(b.claimable)} STRK`, 'main')); }
-  else if (m.status === 'settled') text = `${state(m)} This one didn't win.`;
-  else if (isOpen(m)) text = `Betting closes ${exact(m.close)}.`;
-  else text = state(m);
+const stakeText = m => { const b = mine(m); return [b.yes && `${strk(b.yes)} STRK on <b>YES</b>`, b.no && `${strk(b.no)} STRK on <b>NO</b>`].filter(Boolean).join(' and ') || 'Dispute deposit'; };
+/** What this person can do with their bet now. */
+function betActs(m) {
+  const b = mine(m), acts = [];
+  if (b.claimable && !b.claimed) acts.push(button('claim', m.id, `Collect ${strk(b.claimable)} STRK`, 'main'));
   if (needsResult(m)) acts.push(postButtons(m));
-  if (m.status === 'proposed' && now() < m.stageAt + DAY) acts.push(button('dispute', m.id, 'Dispute result'));
-  return `<article class="card"><div class="qh">${tile(m.c)}<div><p class="sm dim">${parts.join(' and ') || 'Dispute deposit'}</p><h3>${esc(m.q)}</h3></div></div><p>${text}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</article>`;
+  if (m.status === 'proposed' && now() < m.stageAt + DAY && b.yes + b.no) acts.push(button('dispute', m.id, 'Dispute result'));
+  return acts;
+}
+function betCard(m) {
+  const b = mine(m), acts = betActs(m);
+  const text = b.claimed ? '<b>Collected.</b>' : isOpen(m) ? `Betting closes ${exact(m.close)}.` : m.status === 'settled' && !b.claimable ? `${state(m)} This one didn't win.` : state(m);
+  return `<article><div class="q">${tile(m.c)}<div><h3>${link(m)}</h3><p>${stakeText(m)}</p></div></div><p class="dim">${text}</p>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</article>`;
 }
 const myMarkets = () => markets.filter(m => { const b = mine(m); return b.yes || b.no || b.claimable; }).reverse();
 
@@ -255,7 +307,7 @@ function alertHTML() {
   const m = list[0], b = mine(m), won = m.outcome ? b.yes > 0n : b.no > 0n;
   const title = list.length === 1 ? `Result posted: ${side(m.outcome)}` : `${list.length} results posted on your bets`;
   const body = list.length === 1 ? `<h3>${esc(m.q)}</h3><p class="sm">${won ? 'You picked this side.' : 'You picked the other side.'} If the result is wrong, dispute it by <b>${exact(m.stageAt + DAY)}</b>.</p>` : `<p class="sm">If one is wrong, dispute it in time. The first deadline is <b>${exact(Math.min(...list.map(x => x.stageAt)) + DAY)}</b>.</p>`;
-  return `<div class="card" style="border-color:var(--ink);margin-bottom:14px"><p><b>${title}</b></p>${body}<div class="acts">${button('checkresults', '', list.length === 1 ? 'Check result' : 'Check results', 'main')}${button('seen', '', 'Dismiss')}</div></div>`;
+  return `<div class="notice"><p><b>${title}</b></p>${body}<div class="acts">${button('checkresults', '', list.length === 1 ? 'Check result' : 'Check results', 'main')}${button('seen', '', 'Dismiss')}</div></div>`;
 }
 
 // ---- admin. The contracts check every one of these again.
@@ -271,16 +323,16 @@ const yesNo = (a, id) => button(a, id, 'YES', 'y', 'data-s="yes"') + button(a, i
 function adminHTML() {
   const part = (title, list, none) => `<h2 style="margin-top:26px">${title}</h2><div class="list">${list.join('') || `<p class="dim">${none}</p>`}</div>`;
   const item = (id, q, info, acts) => `<article class="card"><div><p class="sm dim">${id}</p><h3>${esc(q)}</h3></div><p class="sm dim">${info}</p><div class="acts">${acts}</div></article>`;
-  let out = '<h1 style="font-size:28px">Admin</h1><p class="dim">Only you can see this page. Every action is signed by your wallet.</p>';
+  let out = '<h1>Admin</h1><p class="dim">Only you can see this page. Every action is signed by your wallet.</p>';
   if (isInvited()) out += `<div class="card" style="margin-top:16px"><h3>You've been invited to run Privict</h3><p class="dim">Accept to take control from this wallet. Keep its recovery phrase safe, because it can't be replaced by anyone else.</p>${button('accept', '', 'Accept', 'main')}</div>`;
-  if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id} · result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
+  if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id}, result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
   if (!isOwner()) return out;
   const live = markets.filter(isOpen);
-  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id} · ${p.votes} votes · ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
+  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id}, ${p.votes} votes, ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
   out += part('Waiting for a result', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${isArbiter() ? '<p class="sm dim">Anyone but you can post this, because you rule on disputes.</p>' : postButtons(m)}${button('call', m.id, 'Call off')}`)), 'Pitched markets without a Polymarket match appear here after betting closes. Anyone can post their results.');
   out += `<h2 style="margin-top:26px">Fees</h2><div class="card" style="margin-top:14px"><p class="big">${strk(roles.fees)} <span style="font-size:16px">STRK</span></p>${button('fees', '', 'Collect fees', 'main', roles.fees ? '' : 'disabled')}</div>`;
   out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. They can't post results on pitched markets.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
-  out += `<details style="margin-top:26px"><summary style="cursor:pointer;min-height:44px;font-weight:600;font-size:18px">Call off an open market (${live.length})</summary><div class="mini sm">${live.map(m => `<div class="row sp"><span style="flex:1 1 200px"><b>${esc(m.q)}</b><br><span class="dim">Market ${m.id} · ${strk(pot(m))} STRK in pool</span></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
+  out += `<details style="margin-top:26px"><summary style="cursor:pointer;min-height:44px;font-weight:600;font-size:18px">Call off an open market (${live.length})</summary><div class="mini sm">${live.map(m => `<div class="row sp"><span style="flex:1 1 200px"><b>${esc(m.q)}</b><br><span class="dim">Market ${m.id}, ${strk(pot(m))} STRK in pool</span></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
   return out;
 }
 
@@ -289,38 +341,36 @@ function draw() {
   $('net').hidden = !chain;
   $('wal').innerHTML = me ? `${balance === null ? '' : strk(balance) + ' STRK'}` || short(me) : 'Connect'; $('wal').className = me ? '' : 'main';
   $('wal').setAttribute('aria-label', me ? `Wallet ${short(me)}` : 'Connect wallet');
-  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, ic(k) + v + (k === 'bets' && toCheck().length ? ` (${toCheck().length})` : ''), '', k === tab ? 'aria-current="page"' : '')).join('') + (W && canAdmin() ? button('admin', '', `Admin${waiting() ? ` (${waiting()})` : ''}`, '', tab === 'admin' ? 'aria-current="page"' : '') : '');
+  $('nav').innerHTML = Object.entries(TABS).map(([k, v]) => button('tab', k, `${ic(k)}<span>${v}${k === 'bets' && toCheck().length ? ` (${toCheck().length})` : ''}</span>`, '', k === (tab === 'market' ? 'markets' : tab) ? 'aria-current="page"' : '')).join('') + (W && canAdmin() ? button('admin', '', `Admin${waiting() ? ` (${waiting()})` : ''}`, '', tab === 'admin' ? 'aria-current="page"' : '') : '');
   if (tab === 'admin' && roles && !canAdmin()) tab = 'markets';
   $('v-admin').hidden = tab !== 'admin' || !canAdmin();
   const typing = $('v-admin').contains(document.activeElement) && document.activeElement.matches('input') && document.activeElement.value;
   if (!$('v-admin').hidden && !typing) $('v-admin').innerHTML = adminHTML()
-  for (const k in TABS) $('v-' + k).hidden = k !== tab;
-  const notice = alertHTML(); $('alerts').innerHTML = notice; $('alerts').hidden = !notice;
+  for (const k of [...Object.keys(TABS), 'market', 'help']) $('v-' + k).hidden = k !== tab;
+  if (tab === 'market') $('v-market').innerHTML = marketHTML(find(openId));
+  if (tab === 'help' && !$('v-help').innerHTML) $('v-help').innerHTML = HELP;
+  document.title = tab === 'market' && find(openId) ? `${find(openId).q} | Privict` : 'Privict';
+  const slipOn = W && ['markets', 'market'].includes(tab);
+  document.querySelector('.shell').classList.toggle('solo', W && !slipOn);
+  $('intro').hidden = !!me || !ready; $('intro').innerHTML = `<p><b>New to Privict?</b> Pick YES or NO, stake STRK from a Starknet wallet, and share the pool if you're right.</p><div class="acts">${button('tab', 'help', 'How it works')}${button('wallet', '', 'Connect wallet', 'main')}</div>`;
+  const notice = tab === 'markets' ? alertHTML() : ''; $('alerts').innerHTML = notice; $('alerts').hidden = !notice;
   const tg = /^https:\/\/t\.me\/\w+$/.test(chain?.config.telegram || '') ? chain.config.telegram : '';
   $('tg').hidden = !tg; if (tg) $('tg').innerHTML = `<a href="${tg}" target="_blank" rel="noopener">Get result alerts on Telegram</a>`;
-  $('mt').hidden = !W; $('right').hidden = !W; $('left').hidden = !W && !(tab === 'bets' && me);
+  $('right').hidden = !slipOn; $('left').hidden = !me;
   const live = bets.filter(m => ['open', 'proposed', 'disputed'].includes(m.status)), collect = bets.reduce((sum, m) => sum + (mine(m).claimed ? 0n : mine(m).claimable), 0n) + groups.reduce((sum, g) => sum + g.claimable, 0n), openGroups = groups.filter(g => g.status === 'open');
-  $('left').innerHTML = `<div class="card" style="background:linear-gradient(160deg,#1b7263,var(--card) 60%)">${me ? `<p class="dim">Balance</p><p class="big">${balance === null ? '…' : strk(balance)} <span style="font-size:16px">STRK</span></p><div class="stats sm">${[['Open bets', live.length], ['Groups', openGroups.length], ['To collect', strk(collect)]].map(x => `<span class="dim">${x[0]}<b style="color:var(--ink)">${x[1]}</b></span>`).join('')}</div>` : `<h3>Bet on real events</h3><p class="dim">Connect a Starknet wallet to place bets, start groups and vote on pitches.</p>${button('wallet', '', 'Connect wallet', 'main')}`}</div>${W && me ? `<div class="card" style="margin-top:14px"><h3>Open bets</h3><div class="mini sm">${live.slice(0, 4).map(m => { const b = mine(m); return `<div><b>${esc(m.q)}</b><br><span class="dim">${[b.yes && strk(b.yes) + ' on YES', b.no && strk(b.no) + ' on NO'].filter(Boolean).join(', ')}</span></div>`; }).join('') || '<p class="dim">Pick a side on any market to place one.</p>'}</div></div>` : ''}`;
-  if (!slip || !find(slip.id) || !isOpen(find(slip.id))) { const m = markets.find(isOpen); slip = m ? { id: m.id, yes: true, amount: STAKES[0] } : null; }
-  $('right').innerHTML = W ? `<div class="card" style="background:radial-gradient(120% 60% at 100% 0,#1b7263,var(--card) 60%)">${slip ? slipHTML() : `<h2>Bet slip</h2><p class="dim">${ready ? 'No open markets right now.' : 'Loading markets.'}</p>`}</div>${button('newgroup', '', 'Start a group bet', 'full', 'style="margin-top:14px"')}` : '';
-  const top = markets.filter(m => isOpen(m) && (cat === 'All' || m.c === cat)).sort((a, b) => Number(pot(b) > pot(a)) - Number(pot(b) < pot(a)) || a.close - b.close).slice(0, 5), x = $('feat').scrollLeft;
-  $('feat').innerHTML = top.map(m => { const p = pct(m), row = (y, v) => `<div class="side-row"><div>${side(y)}<i class="${y ? '' : 'r'}" style="width:${v}%"></i></div>${button('bet', m.id, v + '%', y ? 'y' : 'n', `data-s="${y ? 'yes' : 'no'}" aria-label="${side(y)} ${v}%"`)}</div>`; return `<article class="card" style="--g:#1b7263"><div class="row">${tile(m.c)}<div><b>${m.c}</b><p class="sm dim">Closes ${when(m.close)}</p></div></div><h2>${esc(m.q)}</h2><div class="st" style="gap:8px">${row(true, p)}${row(false, 100 - p)}</div><p class="sm dim">${pot(m) ? `${strk(pot(m))} STRK in pool` : 'Guide odds. No bets yet.'}</p></article>`; }).join('');
-  $('feat').scrollLeft = x;
-  $('dots').innerHTML = top.map((m, i) => button('slide', i, '', '', `aria-label="Card ${i + 1} of ${top.length}"`)).join(''); dots();
+  $('left').innerHTML = me ? `<div class="sum">${[['Balance', balance === null ? '…' : strk(balance) + ' STRK'], ['Open bets', live.length], ['Open groups', openGroups.length], ['To collect', strk(collect) + ' STRK']].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div>` : '';
+  if (!slip || !find(slip.id) || !isOpen(find(slip.id))) { const m = markets.filter(isOpen).sort(byPool)[0]; slip = m ? { id: m.id, yes: true, amount: STAKES[0] } : null; }
+  if (tab === 'market' && find(openId) && isOpen(find(openId)) && slip?.id !== openId) slip = { id: openId, yes: true, amount: slip?.amount || STAKES[0] };
+  $('right').innerHTML = slipOn ? `<div class="card">${slip ? slipHTML() : `<h2>Bet slip</h2><p class="dim">${ready ? 'No open markets right now.' : 'Loading markets.'}</p>`}</div>` : '';
   drawList();
-  $('pitchinfo').textContent = `At ${target} votes, a pitch is reviewed and can become a public market. Its creator earns 1% of the pool.`;
+  $('pitchinfo').textContent = `Ask a question people want to bet on. At ${target} votes it's reviewed and can go live, and you earn 1% of its pool.`;
   const soon = empty('Opening soon', 'This starts when Privict goes live on Starknet Sepolia.');
   const shown = pitches.filter(p => !BLOCKED.test(p.q) && (p.status !== 'rejected' || (me && same(p.author, me)))).sort((a, b) => (b.status === 'voting') - (a.status === 'voting') || b.votes - a.votes || b.id - a.id);
-  $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Be the first to pitch a market.', button('newpitch', '', 'Pitch a bet', 'main'));
-  $('groups').innerHTML = !chain ? soon : !me ? signIn : groups.map(groupCard).join('') || empty('No group bets yet', 'Start one and send the link to your friends.', button('newgroup', '', 'Start a group bet', 'main'));
-  $('bets').innerHTML = !chain ? soon : !me ? signIn : bets.map(betCard).join('') || empty('No bets yet', 'Pick a side on any market.', button('tab', 'markets', 'See markets', 'main'));
-  $('foot').textContent = `${chain ? 'Question' : 'Sample question'} ideas, guide odds and results come from Polymarket. Guide odds are from when a market was listed. Privict is not affiliated with Polymarket.`;
-  if (chain) $('foot2').innerHTML = `Privict runs on ${esc(chain.config.network)}, a test network. Test STRK has no value. <a href="${esc(chain.config.explorer)}/contract/${esc(chain.config.market)}" target="_blank" rel="noopener">See the contract</a>`;
-}
-function dots() {
-  const el = $('feat'), w = el.firstElementChild?.offsetWidth + 12 || 1, end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-  const n = end && el.scrollLeft > 0 ? el.children.length - 1 : Math.round(el.scrollLeft / w);
-  [...$('dots').children].forEach((b, i) => b.setAttribute('aria-current', i === n));
+  $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Pitch the first one. Your own vote counts.', button('newpitch', '', 'New pitch', 'main'));
+  $('groups').innerHTML = !chain ? soon : !me ? signIn : groups.map(groupCard).join('') || empty('No group bets yet', 'Start one and send the link to your friends.', button('newgroup', '', 'New group bet', 'main'));
+  $('bets').innerHTML = !chain ? soon : !me ? signIn : bets.map(betCard).join('') || empty('No bets yet', 'Your bets and winnings will show here.', button('tab', 'markets', 'See markets', 'main'));
+  $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket.${chain ? ` Privict runs on ${chain.config.network}, a test network, so STRK here has no value.` : ''}`;
+  $('contract').hidden = !chain; if (chain) $('contract').href = `${chain.config.explorer}/contract/${chain.config.market}`;
 }
 
 // ---- dialogs
@@ -333,7 +383,7 @@ const needWallet = async () => !!me || connect();
 
 async function groupSheet(q = '') {
   if (!(await needWallet())) return;
-  open(`<form data-f="group"><h2>Start a group bet</h2><label>Question<input id="g-q" maxlength="130" required value="${esc(q)}" placeholder="Will…?"></label><label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><div class="two"><label>Stake each<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}">${n} STRK</option>`).join('')}</select></label>${pickField}</div><label>Judge's wallet address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Choose someone you all trust. They can't bet.</p><div class="two"><label>Betting closes in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>${foot('Create group')}</form>`);
+  open(`<form data-f="group"><h2>New group bet</h2><label>Question<input id="g-q" maxlength="130" required value="${esc(q)}" placeholder="Will…?"></label><label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><div class="two"><label>Stake each<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}">${n} STRK</option>`).join('')}</select></label>${pickField}</div><label>Judge's wallet address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Choose someone you all trust. They can't bet.</p><div class="two"><label>Betting closes in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>${foot('Create group')}</form>`);
 }
 // ---- matching pitches to Polymarket, so their results post automatically
 let matches = [], picked = null;
@@ -342,7 +392,7 @@ async function searchMatches(q, limits) {
   if (!res.ok) throw new Error('Search answered ' + res.status);
   return suggest(await res.json(), q, now(), { ...limits, allowed: t => !BLOCKED.test(t) });
 }
-const matchCards = (a, id, label) => matches.map((m, i) => `<article class="card"><div><p class="sm dim">${m.exact ? '<b>Same question</b> · ' : ''}Closes ${exact(m.close)} · YES ${m.p}%</p><h3>${esc(m.q)}</h3>${m.e ? `<p class="sm dim">${esc(m.e)}</p>` : ''}</div>${m.differs ? '<p class="note">Check carefully: a number, date or key word is different.</p>' : ''}${button(a, id, label, m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('');
+const matchCards = (a, id, label) => matches.map((m, i) => `<article class="card"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Closes ${exact(m.close)}. YES ${m.p}%.</p><h3>${esc(m.q)}</h3>${m.e ? `<p class="sm dim">${esc(m.e)}</p>` : ''}</div>${m.differs ? '<p class="note">Check carefully: a number, date or key word is different.</p>' : ''}${button(a, id, label, m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('');
 async function suggestPitch() {
   const q = $('p-q').value.trim();
   if (q.length < 10 || picked?.q === q) return;
@@ -363,7 +413,7 @@ async function approveSheet(id) {
 async function pitchSheet() {
   if (!(await needWallet())) return;
   matches = []; picked = null;
-  open(`<form data-f="pitch"><h2>Pitch a bet</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts. If it goes live, you earn 1% of the pool once it settles.</p>${foot('Submit pitch')}</form>`);
+  open(`<form data-f="pitch"><h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts. If it goes live, you earn 1% of the pool once it settles.</p>${foot('Submit pitch')}</form>`);
 }
 async function joinSheet(id) {
   if (!chain) return;
@@ -378,12 +428,16 @@ async function joinSheet(id) {
 const words = s => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
 const duplicate = q => { const a = words(q); return [...markets.filter(isOpen), ...pitches.filter(p => p.status === 'voting')].find(x => { const b = words(x.q), both = [...a].filter(w => b.has(w)).length; return both / Math.max(a.size, b.size, 1) >= 0.75; }); };
 const groupOf = id => groups.find(g => g.id === Number(id));
-const go = name => { tab = TABS[name] || (name === 'admin' && canAdmin()) ? name : 'markets'; draw(); scrollTo(0, 0); };
+const go = name => {
+  const from = tab;
+  if (from === 'markets') lastScroll = scrollY;
+  tab = TABS[name] || ['market', 'help'].includes(name) || (name === 'admin' && canAdmin()) ? name : 'markets';
+  draw(); scrollTo(0, from === 'market' && tab === 'markets' ? lastScroll : 0);
+};
 const ACTIONS = {
   tab: id => { location.hash = id; go(id); },
-  cat: id => { cat = id; day = null; $('feat').scrollLeft = 0; draw(); },
-  day: id => { day = day === id ? null : id; drawList(); },
-  slide: i => { const el = $('feat'); el.scrollTo({ left: el.children[i].offsetLeft - el.children[0].offsetLeft, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
+  cat: id => { cat = id; drawList(); },
+  sort: id => { sort = id; drawList(); },
   shut, retry: () => { failed = false; draw(); load(); },
   wallet: () => { if (!me) return connect(); open(`<div class="st"><h2>Your wallet</h2><p style="overflow-wrap:anywhere">${me}</p><p class="dim">${balance === null ? '' : strk(balance) + ' test STRK'}</p><p><a href="https://faucet.starknet.io" target="_blank" rel="noopener">Get free test STRK</a></p>${canAdmin() ? button('admin', '', `Admin page${waiting() ? ` (${waiting()} waiting)` : ''}`) : ''}<div class="two">${button('copy', me, 'Copy address')}${button('disconnect', '', 'Disconnect')}</div><button class="main" data-a="shut">Done</button></div>`); },
   pick: async i => { shut(); try { await useWallet(injected()[i], false); } catch (error) { toast(esc(reason(error))); } },
@@ -518,19 +572,18 @@ $('dlg').addEventListener('input', e => {
   picked = null; $('p-d').disabled = $('p-s').disabled = false; $('p-s').value = ''; $('p-m').innerHTML = '';
 });
 $('q').addEventListener('input', drawList);
-$('feat').addEventListener('scroll', dots, { passive: true });
-$('feat').addEventListener('keydown', e => {
-  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (!step || e.target !== $('feat')) return;
-  e.preventDefault();
-  const n = [...$('dots').children].findIndex(b => b.getAttribute('aria-current') === 'true') + step;
-  if ($('feat').children[n]) ACTIONS.slide(n);
-});
 wide.addEventListener('change', () => { if ($('dlg').querySelector('.slip')) shut(); draw(); });
-const route = () => { const h = location.hash.slice(1), g = h.match(/^g-(\d+)$/); if (g) { go('groups'); joinSheet(Number(g[1])); } else go(h); };
+const route = () => {
+  const h = location.hash.slice(1), g = h.match(/^g-(\d+)$/), m = h.match(/^m-(\d+)$/);
+  if ($('dlg').open && !busy) shut();
+  if (g) { go('groups'); joinSheet(Number(g[1])); } else if (m) { openId = Number(m[1]); go('market'); } else if (h.startsWith('help')) { go('help'); $(h)?.scrollIntoView(); } else go(h);
+};
+document.querySelector('[data-skip]').addEventListener('click', e => { e.preventDefault(); $('main-content').focus(); });
 addEventListener('hashchange', route);
-$('hg').innerHTML = ic('groups'); $('hp').innerHTML = ic('pitch');
 
+// Show the right page at once, then fill it in.
+const first = location.hash.slice(1);
+if (TABS[first]) tab = first; else if (/^m-\d+$/.test(first)) { openId = Number(first.slice(2)); tab = 'market'; } else if (first.startsWith('help')) tab = 'help';
 draw();
 await load();
 const last = store.get('privict-wallet');
