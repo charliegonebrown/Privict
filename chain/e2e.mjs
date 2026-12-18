@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { Account } from 'starknet';
+import { review } from './review.mjs';
 import { Chain, DAY, PRIVACY, STRK, hex, seal, tx } from '../docs/starknet.js';
 
 process.env.RPC_URL = 'http://127.0.0.1:5050/rpc';
@@ -63,7 +64,14 @@ try {
 
   // ---- browser
   const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json' };
+  // The AI service answers with a fixed reply. Everything around it is the real code.
+  process.env.ANTHROPIC_API_KEY = 'test'; process.env.CLAUDE_URL = 'http://127.0.0.1:8099/';
+  createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => {
+    assert.match(body, /PITCH>>>/);
+    res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ url: 'https://www.fide.com/x', title: 'FIDE calendar' }] }, { type: 'text', text: JSON.stringify({ advice: 'approve', why: 'The <b>game</b> has not been played yet.', checks: { unknown: true, clear: true, source: true, timing: true, new: true, allowed: true }, better: '', pages: ['https://www.fide.com/x'] }) }] }));
+  }); }).listen(8099);
   const server = createServer((req, res) => {
+    if (req.url.startsWith('/review/')) return res.end(JSON.stringify(review(Number(req.url.split('/')[2]))[1]));
     if (req.url.startsWith('/find?')) return fetch(process.env.POLYMARKET_API + '/public-search' + req.url.slice(5)).then(r => r.text()).then(t => res.end(t)); // Vercel does this on the live site
     const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
     try { const data = readFileSync(new URL('../docs/' + name, import.meta.url)); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { res.writeHead(404).end(); }
@@ -185,7 +193,8 @@ try {
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
   await adminPage(); await office.screenshot({ path: 'shots/admin.png' });
-  await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
+  await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('AI advice: looks good'));
+  assert.match(await office.innerText('[data-advice]'), /The <b>game<\/b> has not/); assert.equal(await office.getAttribute('[data-advice] a', 'href'), 'https://www.fide.com/x'); await office.screenshot({ path: 'shots/admin-advice.png' }); await office.click('[data-a=approveown]'; await done(office, 'Pitch is live');
   await phone.reload(); await phone.waitForSelector('#pitches article'); await tab(phone, 'markets'); await phone.fill('#q', 'chess'); await phone.waitForSelector('#markets article');
   assert.match(await phone.innerText('#markets article'), /Will a chess game between champions be drawn/);
   await lib.send(alice, tx.bet(config, 13, true, STRK)); await lib.send(bob, tx.bet(config, 13, false, STRK));

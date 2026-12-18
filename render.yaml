@@ -23,5 +23,10 @@ services:
       # Your wallet's public address. It gets control of Privict.
       - key: ADMIN_ADDRESS
         sync: false
+      # Optional. An AI that searches the web and advises you on pitches. Set one of them.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
       - key: NODE_VERSION
         value: "22"

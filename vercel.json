@@ -9,6 +9,10 @@
     {
       "source": "/find",
       "destination": "https://gamma-api.polymarket.com/public-search"
+    },
+    {
+      "source": "/review/:id",
+      "destination": "https://privict.onrender.com/review/:id"
     }
   ],
   "headers": [
