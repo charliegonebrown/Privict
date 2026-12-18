@@ -575,11 +575,10 @@ $('q').addEventListener('input', drawList);
 wide.addEventListener('change', () => { if ($('dlg').querySelector('.slip')) shut(); draw(); });
 const route = () => {
   const h = location.hash.slice(1), g = h.match(/^g-(\d+)$/), m = h.match(/^m-(\d+)$/);
-  if ($('dlg').open && !busy) shut();
   if (g) { go('groups'); joinSheet(Number(g[1])); } else if (m) { openId = Number(m[1]); go('market'); } else if (h.startsWith('help')) { go('help'); $(h)?.scrollIntoView(); } else go(h);
 };
 document.querySelector('[data-skip]').addEventListener('click', e => { e.preventDefault(); $('main-content').focus(); });
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { if ($('dlg').open && !busy) shut(); route(); });
 
 // Show the right page at once, then fill it in.
 const first = location.hash.slice(1);
@@ -595,5 +594,6 @@ if (chain && last) {
     await new Promise(r => setTimeout(r, 200));
   }
 }
-route();
+// These need the wallet or the finished page. Anything else is already showing.
+if (/^(g-\d+|admin|help-\w+)$/.test(location.hash.slice(1))) route();
 setInterval(() => { if (!document.hidden && !busy && !$('dlg').open) load(); }, 30000);
