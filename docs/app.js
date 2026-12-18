@@ -1,4 +1,5 @@
 import { Chain, DAY, PRIVACY, SHADOW_NAME, STRK, creatorPart, hex, newSalt, payout, posterPart, same, seal, shadow, tx } from './starknet.js';
+import { SOURCES, pitchProblem, site } from './pitch.js';
 import { searchQuery, suggest } from './match.js';
 
 const $ = id => document.getElementById(id);
@@ -495,6 +496,7 @@ async function searchMatches(q, limits) {
   return suggest(await res.json(), q, now(), { ...limits, allowed: t => !BLOCKED.test(t) });
 }
 const matchCards = (a, id, label) => matches.map((m, i) => `<article class="card"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Closes ${exact(m.close)}. YES ${m.p}%.</p><h3>${esc(m.q)}</h3>${m.e ? `<p class="sm dim">${esc(m.e)}</p>` : ''}</div>${m.differs ? '<p class="note">Check carefully: a number, date or key word is different.</p>' : ''}${button(a, id, label, m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('');
+const listSites = () => { $('p-sites').innerHTML = (SOURCES[$('p-c').value] || []).map(x => `<option value="${x}">`).join(''); };
 async function suggestPitch() {
   const q = $('p-q').value.trim();
   if (q.length < 10 || picked?.q === q) return;
@@ -505,17 +507,19 @@ async function suggestPitch() {
 async function approveSheet(id) {
   const p = pitches[id - 1], head = `<div class="st" data-review="${id}"><h2>Approve this pitch</h2><h3>${esc(p.q)}</h3>`;
   const own = p.close > now() + 3600 ? `${button('approveown', id, 'List as pitched, anyone can post the result')}` : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>';
+  const host = site(p.s.split(':')[0]), checks = `<p>Decided by: ${esc(p.s)}${host ? `. <a href="https://${host}" target="_blank" rel="noopener noreferrer">Open ${host}</a>` : ''}</p><p class="sm"><b>Check before you approve</b></p><ul class="plain sm"><li>Is the answer still unknown today?</li><li>Will that source clearly show YES or NO?</li><li>Does betting close before the answer is out? It closes ${exact(p.close)}.</li></ul>`;
   const end = `<div class="st" style="gap:10px">${own}<button data-a="shut">Cancel</button></div></div>`;
-  open(`${head}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
+  open(`${head}${checks}<p class="dim">Looking for this question on Polymarket…</p>${end}`);
   let note;
   try { matches = await searchMatches(p.q); note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : 'No match found. Anyone can post the result with a deposit.'; } catch { matches = []; note = "Couldn't search Polymarket right now. Cancel and try again, or list it as pitched."; }
-  if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
+  if ($('dlg').open && !busy && $('dlg').querySelector(`[data-review="${id}"]`)) open(`${head}${checks}<p class="dim">${note}</p>${matchCards('approvematch', id, 'Use this match')}${end}`);
 }
 
 async function pitchSheet() {
   if (!(await needWallet())) return;
   matches = []; picked = null;
-  open(`<form data-f="pitch"><h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>What decides the result?<input id="p-s" maxlength="76" required placeholder="Official source or price feed"></label><p class="sm dim">Voting lasts 7 days. Your own vote counts. If it goes live, you earn 1% of the pool once it settles.</p>${foot('Submit pitch')}</form>`);
+  open(`<form data-f="pitch"><h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><div id="p-m" class="st" style="gap:10px" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Betting closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>Website that will show the answer<input id="p-s" maxlength="76" required list="p-sites" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="laliga.com"></label><datalist id="p-sites"></datalist><label id="p-lw">What to look for there<input id="p-l" maxlength="60" required placeholder="Match report, starting line-up"></label><p class="sm dim">Include a date in your question, like "by January 31, 2027". Voting lasts 7 days, and your own vote counts. If it goes live, you earn 1% of the pool once it settles.</p>${foot('Submit pitch')}</form>`);
+  listSites();
 }
 async function joinSheet(id) {
   if (!chain) return;
@@ -581,7 +585,7 @@ const ACTIONS = {
   },
   usematch: (_, i) => {
     picked = matches[i]; $('p-q').value = picked.q; $('p-s').value = picked.s;
-    $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = true;
+    $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = true; $('p-lw').hidden = true;
     $('p-m').innerHTML = `<p class="note">Matched. Betting would close ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
   },
   approveown: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close, creator: p.author, openResults: true }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
@@ -642,12 +646,12 @@ const FORMS = {
     if (await send(tx.joinGroup(chain.config, id, BigInt(stake), sealed), "You're in. Back up your pick from the group card.")) ACTIONS.tab('groups');
   },
   async pitch() {
-    const q = $('p-q').value.trim(), s = $('p-s').value.trim(), days = Number($('p-d').value);
-    const match = picked?.q === q ? picked : null;
-    if (!match && !/^will\b.{5,}\?$/i.test(q)) return 'Start with "Will" and end with a question mark.';
+    const q = $('p-q').value.trim(), look = $('p-l').value.trim(), days = Number($('p-d').value);
+    const match = picked?.q === q ? picked : null, s = match ? $('p-s').value.trim() : `${site($('p-s').value) || ''}: ${look}`;
     if (BLOCKED.test(q)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
-    if (s.length < 3) return 'Say what decides the result.';
     if (!match && !(days >= 8 && days <= 170)) return 'Choose between 8 and 170 days, so voting can finish first.';
+    const problem = match ? null : pitchProblem({ q, where: $('p-s').value, look, close: now() + days * DAY, now: now() });
+    if (problem) return problem;
     if (new TextEncoder().encode(q).length > 140 || new TextEncoder().encode(s).length > 80) return 'Use fewer words.';
     const d = duplicate(q); if (d) return 'This looks like an existing one: ' + d.q;
     await send(tx.pitch(chain.config, q, s, $('p-c').value, match ? match.close : now() + days * DAY), 'Pitch is open for votes.');
@@ -685,11 +689,11 @@ document.addEventListener('submit', async e => {
   if (problem) { const err = e.target.querySelector('.err') || e.target.appendChild(Object.assign(document.createElement('p'), { className: 'err' })); err.textContent = problem; }
 });
 $('dlg').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
-$('dlg').addEventListener('change', e => { if (e.target.id === 'p-q') suggestPitch(); });
+$('dlg').addEventListener('change', e => { if (e.target.id === 'p-q') suggestPitch(); if (e.target.id === 'p-c') listSites(); });
 $('dlg').addEventListener('input', e => {
   // Changing the wording undoes the match.
   if (e.target.id !== 'p-q' || !picked || e.target.value.trim() === picked.q) return;
-  picked = null; $('p-d').disabled = $('p-s').disabled = false; $('p-s').value = ''; $('p-m').innerHTML = '';
+  picked = null; $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = false; $('p-lw').hidden = false; $('p-s').value = ''; $('p-m').innerHTML = '';
 });
 $('dlg').addEventListener('click', e => { const app = e.target.closest?.('[data-app]'); if (app) store.set('privict-app', app.dataset.app); });
 $('q').addEventListener('input', drawList);

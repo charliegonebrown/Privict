@@ -178,7 +178,9 @@ try {
 
   step('pitch, votes and approval');
   await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
-  await phone.fill('#p-q', 'Will a chess game between champions be drawn?'); await phone.fill('#p-s', 'FIDE result'); await phone.click('dialog form .main'); await done(phone, 'Pitch is open');
+  await phone.fill('#p-q', 'Will a chess game between champions be drawn this year?'); await phone.fill('#p-s', 'Official source'); await phone.fill('#p-l', 'Game result, last move'); await phone.click('dialog form .main');
+  await phone.waitForFunction(() => document.querySelector('#err').textContent.includes('"this year" isn\'t exact')); await phone.fill('#p-q', 'Will a chess game between champions be drawn by December 31, 2035?'); await phone.click('dialog form .main');
+  await phone.waitForFunction(() => document.querySelector('#err').textContent.includes('Enter the website')); await phone.fill('#p-s', 'https://www.fide.com/games'); await phone.screenshot({ path: 'shots/phone-pitch-form.png' }); await phone.click('dialog form .main'); await done(phone, 'Pitch is open');
   await laptop.reload(); await laptop.waitForSelector('#markets article'); await tab(laptop, 'pitch'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
