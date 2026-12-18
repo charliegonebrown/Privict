@@ -120,7 +120,7 @@ try {
   const adminPage = async () => { await office.goto('http://127.0.0.1:8080/#admin'); await office.reload(); await office.waitForSelector('#v-admin:not([hidden]) .card'); };
 
   step('pitch, votes and approval');
-  await tab(phone, 'pitch'); await phone.click('[data-a=newpitch] >> nth=0');
+  await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
   await phone.fill('#p-q', 'Will a chess game between champions be drawn?'); await phone.fill('#p-s', 'FIDE result'); await phone.click('dialog form .main'); await done(phone, 'Pitch is open');
   await laptop.reload(); await laptop.waitForSelector('#markets article'); await tab(laptop, 'pitch'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
@@ -133,7 +133,7 @@ try {
   assert.equal((await chain.pitches())[0].marketId, 13);
 
   step('group bet');
-  await tab(phone, 'groups'); await phone.click('[data-a=newgroup] >> nth=0');
+  await tab(phone, 'groups'); await phone.click('#v-groups [data-a=newgroup] >> nth=0');
   await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Sunday crew'); await phone.fill('#g-j', judge.address);
   await phone.selectOption('#g-st', '5'); await phone.screenshot({ path: 'shots/phone-group-form.png' });
   await phone.click('dialog form .main'); await done(phone, 'Group created');
@@ -204,7 +204,7 @@ try {
   const ends = new Date((await chain.now() + 20 * DAY) * 1000).toISOString();
   const topic = { tag: 'pitched', title: 'Harbour bridge', m: { ...questions[0].m, id: '2001', question: 'Harbour bridge reopened before 5,000 crossings?', outcomePrices: '["0.4","0.6"]', closed: false, endDate: ends } };
   questions.unshift(topic);
-  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await tab(phone, 'pitch'); await phone.click('[data-a=newpitch] >> nth=0');
+  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
   await phone.fill('#p-q', 'Will the harbour bridge be reopened before 4,000 crossings?'); await phone.press('#p-q', 'Tab');
   await phone.waitForSelector('#p-m .note'); await phone.screenshot({ path: 'shots/phone-match.png' });
   await phone.click('[data-a=usematch]'); assert.equal(await phone.inputValue('#p-q'), topic.m.question); assert.ok(await phone.isDisabled('#p-d'));
