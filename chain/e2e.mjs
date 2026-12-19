@@ -163,6 +163,7 @@ try {
   assert.deepEqual(privateRequests[0][1].collect_policy, { type: 'exact', amount: '0x0' });
   assert.equal((await chain.positions(friend.address, 12))[last - 1].no, 0n, 'the wallet itself has no bet');
   assert.equal((await chain.positions(shade.address, 12))[last - 1].no, 2n * STRK);
+  await lib.send(people[6], tx.bet(config, last, false, STRK)); // collected at the end, as if from an earlier contract
   await tab(quiet, 'bets'); assert.match(await quiet.innerText('#bets'), /2 STRK on NO \(private\)/); await quiet.screenshot({ path: 'shots/phone-private-bets.png' });
 
   step('market pages, sorting and help');
@@ -302,6 +303,12 @@ try {
   assert.deepEqual(privateRequests[1].map(a => a.type), ['transfer', 'shadow_account_invoke']); assert.ok(privateRequests[1][0].amount === 'OPEN' && BigInt(privateRequests[1][0].recipient) === BigInt(friend.address) && privateRequests[1][1].collect_policy.type === 'all');
   assert.equal((await chain.positions(shade.address, 12))[last - 1].claimed, true);
   await quiet.click('#wal'); await quiet.click('dialog [data-a=disconnect]'); assert.equal(await quiet.evaluate(() => localStorage.getItem('privict-shadow')), '{}', 'disconnecting forgets the private address');
+  const back = await visit(people[6], { width: 390, height: 844 });
+  await back.route('**/chain.json', route => route.fulfill({ json: { ...config, old: [config.market] } }));
+  await back.goto('http://127.0.0.1:8080/#bets'); await back.reload(); await back.click('#wal'); await back.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
+  await back.waitForSelector('#bets [data-a=claimold]'); assert.match(await back.innerText('#bets .notice'), /1 STRK to collect from a bet on an earlier version/); await back.screenshot({ path: 'shots/phone-old.png' });
+  await back.click('#bets [data-a=claimold]'); await done(back, 'Collected to your wallet'); await back.waitForFunction(() => !document.querySelector('[data-a=claimold]'));
+  assert.equal((await chain.positions(people[6].address, 12))[last - 1].claimed, true);
   const saved = questions.splice(0); await keep();
   assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1, 'a Polymarket outage calls nothing off');
   questions.push(...saved);

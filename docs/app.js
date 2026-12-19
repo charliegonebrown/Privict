@@ -217,6 +217,7 @@ async function refresh() {
       if (account === me) { balance = b; positions = pos; votes = v; groups = g; roles = who; }
     }
     ready = true; failed = false;
+    checkOlder();
   } catch (error) { console.error(error); failed = true; }
   draw();
 }
@@ -228,6 +229,24 @@ const mine = m => {
   const a = publicBet(m), b = hiddenBet(m), left = due(a) + due(b);
   return { yes: a.yes + b.yes, no: a.no + b.no, claimable: left || a.claimable + b.claimable, claimed: !left && (a.claimed || b.claimed) };
 };
+// Money still owed by earlier market contracts, listed under "old" in chain.json. Checked once for each account.
+let owed = { who: '', list: [] };
+async function checkOlder() {
+  const who = `${me} ${secret?.address || ''}`;
+  if (!me || !chain?.config.old?.length || owed.who === who) return;
+  owed = { who, list: [] };
+  const list = [];
+  for (const market of chain.config.old) {
+    try {
+      const past = new Chain({ ...chain.config, market }), count = (await past.markets()).length;
+      for (const [address, quiet] of [[me, false], ...(secret ? [[secret.address, true]] : [])]) {
+        const open = (await past.positions(address, count)).map((p, i) => ({ id: i + 1, left: due(p) })).filter(p => p.left);
+        if (open.length) list.push({ market, quiet, ids: open.map(p => p.id), total: open.reduce((sum, p) => sum + p.left, 0n) });
+      }
+    } catch { if (owed.who === who) owed.who = ''; } // Try again on the next refresh.
+  }
+  if (`${me} ${secret?.address || ''}` === who && list.length) { owed.list = list; draw(); }
+}
 const hiddenDue = () => markets.filter(m => due(hiddenBet(m)));
 
 // ---- views
@@ -470,7 +489,8 @@ function draw() {
   const shown = pitches.filter(p => !BLOCKED.test(p.q) && (p.status !== 'rejected' || (me && same(p.author, me)))).sort((a, b) => (b.status === 'voting') - (a.status === 'voting') || b.votes - a.votes || b.id - a.id);
   $('pitches').innerHTML = !chain ? soon : shown.map(pitchCard).join('') || empty('No pitches yet', 'Pitch the first one. Your own vote counts.', button('newpitch', '', 'New pitch', 'main'));
   $('groups').innerHTML = !chain ? soon : !me ? signIn : groups.map(groupCard).join('') || empty('No group bets yet', 'Start one and send the link to your friends.', button('newgroup', '', 'New group bet', 'main'));
-  const extra = secret?.loose ? `<div class="notice"><p>You have <b>${strk(secret.loose)} STRK</b> in your private betting address.</p><div class="acts">${button('sweep', '', 'Move to private balance', 'main')}</div></div>` : me && !secret && chain && PRIVACY[hex(chain.config.chainId)] ? `<p class="sm dim">Bet privately before? ${button('findhidden', '', 'Show private bets', 'link')}</p>` : '';
+  const past = me ? owed.list.map((o, i) => `<div class="notice"><p>You have <b>${strk(o.total)} STRK</b> to collect from ${o.ids.length === 1 ? 'a bet' : `${o.ids.length} bets`} on an earlier version of Privict.</p><div class="acts">${button('claimold', i, `Collect ${strk(o.total)} STRK${o.quiet ? ' privately' : ''}`, 'main')}</div></div>`).join('') : '';
+  const extra = past + (secret?.loose ? `<div class="notice"><p>You have <b>${strk(secret.loose)} STRK</b> in your private betting address.</p><div class="acts">${button('sweep', '', 'Move to private balance', 'main')}</div></div>` : me && !secret && chain && PRIVACY[hex(chain.config.chainId)] ? `<p class="sm dim">Bet privately before? ${button('findhidden', '', 'Show private bets', 'link')}</p>` : '');
   $('bets').innerHTML = !chain ? soon : !me ? signIn : extra + (bets.map(betCard).join('') || empty('No bets yet', 'Your bets and winnings will show here.', button('tab', 'markets', 'See markets', 'main')));
   $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket.${chain ? ` Privict runs on ${chain.config.network}, a test network, so STRK here has no value.` : ''}`;
   $('contract').hidden = !chain; if (chain) $('contract').href = `${chain.config.explorer}/contract/${chain.config.market}`;
@@ -596,6 +616,10 @@ const ACTIONS = {
   findhidden: async () => { if (await unlock()) { draw(); toast(myMarkets().some(m => hiddenBet(m).yes || hiddenBet(m).no) ? 'Your private bets are showing.' : 'No private bets on this account yet.'); } },
   claimhidden: () => send(hiddenDue().flatMap(m => tx.claim(chain.config, m.id)), 'Collected to your private balance.', { collect: me }),
   // Deposits won in a dispute are paid straight to the private address, so they need moving back.
+  claimold: async i => {
+    const o = owed.list[i], calls = o.ids.flatMap(n => tx.claim({ ...chain.config, market: o.market }, n));
+    if (await send(calls, o.quiet ? 'Collected to your private balance.' : 'Collected to your wallet.', o.quiet ? { collect: me } : null)) { owed = { who: '', list: [] }; draw(); checkOlder(); }
+  },
   sweep: () => send([tx.transfer(chain.config, secret.address, 0n)], 'Moved to your private balance.', { collect: me }),
   claim: id => send(tx.claim(chain.config, id), 'Collected.'),
   dispute: id => { const bond = 5n * STRK; open(`<div class="st"><h2>Dispute this result?</h2><p>You pay a <b>${strk(bond)} STRK deposit</b>. An arbiter then decides.</p><p>${find(id).openResults ? `If you're right, you get it back, plus the ${strk(find(id).deposit)} STRK deposit of whoever posted the result and ${strk(posterPart(find(id), !find(id).outcome))} STRK. If not, yours goes to them.` : 'If the result changes, you get it back. If not, it goes to the winners.'}</p><div class="two"><button data-a="shut">Cancel</button>${button('disputeyes', id, 'Dispute', 'main')}</div></div>`); },
