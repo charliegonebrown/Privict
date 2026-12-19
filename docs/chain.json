@@ -1,0 +1,17 @@
+{
+  "network": "Starknet Sepolia",
+  "chainId": "0x534e5f5345504f4c4941",
+  "rpc": [
+    "https://sepolia.nodes.starknet.org/rpc/v0_10",
+    "https://starknet-sepolia-rpc.publicnode.com",
+    "https://api.cartridge.gg/x/starknet/sepolia/rpc/v0_10"
+  ],
+  "explorer": "https://sepolia.voyager.online",
+  "token": "0x4718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
+  "market": "0x49871a944ca7522555bf887c6d093541a021d5d355abd149d50c40e1a921be0",
+  "pitches": "0x57b4fc74a595ab2dcf616d7d9440b58e9e71f70ab7761c9ada45f05543d8a75",
+  "groups": "0x4fc357f57b85f93ed98f5d8e93e351aba9ed18662ddf40b56282a46bf28a125",
+  "old": [
+    "0x78b03d83d47ea8002fa6f03d9cce42b5ec9e0ed0e351bc766913aab6a5d7e7e"
+  ]
+}
