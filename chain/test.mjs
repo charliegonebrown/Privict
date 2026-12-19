@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CallData, byteArray, hash, shortString as short } from 'starknet';
-import { SELECTORS, hex, payout, seal, shortString, text } from '../docs/starknet.js';
+import { SELECTORS, hex, payout, seal, shortString, text, tx } from '../docs/starknet.js';
 
 test('selectors match starknet.js', () => {
   for (const [name, value] of Object.entries(SELECTORS)) assert.equal(hex(hash.getSelectorFromName(name)), hex(value), name);
