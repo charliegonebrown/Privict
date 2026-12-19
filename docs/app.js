@@ -627,7 +627,7 @@ const ACTIONS = {
   seen: () => { store.set('privict-seen', JSON.stringify([...seenAlerts(), ...toCheck().map(alertKey)].slice(-200))); draw(); },
   checkresults: () => { ACTIONS.seen(); ACTIONS.tab('bets'); },
   admin: () => { shut(); location.hash = 'admin'; go('admin'); },
-  accept: () => send(tx.becomeAdmin(chain.config), 'You now run Privict.'),
+  accept: () => send(tx.becomeAdmin(chain.config, roles, me), 'You now run Privict.'),
   approve: approveSheet,
   approvematch: (id, i) => {
     const m = matches[i], p = pitches[id - 1], live = markets.find(x => x.pm === m.pm && isOpen(x)), next = chain.marketCount + 1;
@@ -655,7 +655,7 @@ const ACTIONS = {
   call: id => confirm('Call off this market?', `${find(id).q} Everyone gets their stake back. This can't be undone.`, 'callyes', id, 'Call off'),
   callyes: id => send([tx.market(chain.config, 'cancel', [id])], 'Market called off.'),
   fees: () => send([tx.market(chain.config, 'withdraw_fees', [me])], 'Fees collected.'),
-  uninvite: () => send(tx.inviteAdmin(chain.config, 0), 'Invitation withdrawn.'),
+  uninvite: () => send(tx.inviteAdmin(chain.config, 0, roles, me), 'Invitation withdrawn.'),
   judge: (id, s) => { open(`<div class="st"><h2>Enter ${s.toUpperCase()} as the result?</h2><p>You can't change it afterwards.</p><div class="two"><button data-a="shut">Cancel</button>${button('judgeyes', id, 'Confirm', 'main', `data-s="${s}"`)}</div></div>`); },
   judgeyes: (id, s) => send(tx.group(chain.config, 'judge', [id, s === 'yes' ? 1 : 0]), 'Result entered.'),
   gdispute: id => send(tx.group(chain.config, 'dispute', [id]), 'Dispute counted. Two thirds of the group must agree for a refund.'),
@@ -718,7 +718,7 @@ const FORMS = {
     if (!isAddress(to)) return 'Enter a full Starknet address. It starts with 0x.';
     if (same(to, me)) return "That's already your wallet.";
     $('a-owner').value = '';
-    await send(tx.inviteAdmin(chain.config, to), 'Invitation sent. The other wallet has to accept it.');
+    await send(tx.inviteAdmin(chain.config, to, roles, me), 'Invitation sent. The other wallet has to accept it.');
   },
   async restore(form) {
     const parts = $('r-code').value.trim().match(/^privict-([01])-(0x[0-9a-f]+)$/i), g = groupOf(form.dataset.id);

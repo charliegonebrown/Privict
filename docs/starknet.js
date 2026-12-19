@@ -215,8 +215,15 @@ export const tx = {
     call(c.groups, 'create', [...text(g.name), ...text(g.q), g.judge, ...u256(g.stake), g.close, g.judgeBy, ...u256(g.sealed)])],
   joinGroup: (c, id, stake, sealed) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, ...u256(sealed)])],
   group: (c, name, args) => [call(c.groups, name, args)],
-  inviteAdmin: (c, to) => [call(c.market, 'propose_owner', [to]), call(c.pitches, 'propose_owner', [to])],
-  becomeAdmin: c => [call(c.market, 'accept_owner'), call(c.pitches, 'accept_owner')],
+  // A contract can be replaced while the other stays, so each is only asked to do what it still needs.
+  inviteAdmin: (c, to, r, me) => [
+    ...(same(r.owner, me) && !same(r.invited, to) ? [call(c.market, 'propose_owner', [to])] : []),
+    ...(same(r.pitchOwner, me) && !same(r.pitchInvited, to) ? [call(c.pitches, 'propose_owner', [to])] : []),
+  ],
+  becomeAdmin: (c, r, me) => [
+    ...(same(r.invited, me) ? [call(c.market, 'accept_owner')] : []),
+    ...(same(r.pitchInvited, me) ? [call(c.pitches, 'accept_owner')] : []),
+  ],
   transfer: (c, to, amount) => call(c.token, 'transfer', [to, ...u256(amount)]),
 };
 

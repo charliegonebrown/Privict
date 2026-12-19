@@ -20,3 +20,11 @@ test('payout takes 2%, but never from the winners', () => {
   assert.equal(payout({ yes: 500n, no: 5000n }, true, 1000n), 4246n);
   assert.equal(payout({ yes: 0n, no: 0n }, true, 1000n), 1000n);
 });
+
+test('control is only handed over where it is still needed', () => {
+  const c = { market: '0x1', pitches: '0x2' }, me = '0xa', admin = '0xb', to = calls => calls.map(x => x.contract_address);
+  assert.deepEqual(to(tx.inviteAdmin(c, admin, { owner: me, invited: '0x0', pitchOwner: me, pitchInvited: '0x0' }, me)), ['0x1', '0x2']);
+  assert.deepEqual(to(tx.inviteAdmin(c, admin, { owner: me, invited: '0x0', pitchOwner: admin, pitchInvited: '0x0' }, me)), ['0x1']);
+  assert.deepEqual(to(tx.inviteAdmin(c, admin, { owner: me, invited: admin, pitchOwner: admin, pitchInvited: '0x0' }, me)), []);
+  assert.deepEqual(to(tx.becomeAdmin(c, { invited: admin, pitchInvited: '0x0' }, admin)), ['0x1']);
+});
