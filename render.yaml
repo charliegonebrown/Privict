@@ -23,10 +23,12 @@ services:
       # Your wallet's public address. It gets control of Privict.
       - key: ADMIN_ADDRESS
         sync: false
-      # Optional. An AI that searches the web and advises you on pitches. Set one of them.
+      # Optional. An AI that searches the web and advises you on pitches. Free: set GEMINI and TAVILY. Paid: set ANTHROPIC.
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: GEMINI_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
         sync: false
       - key: NODE_VERSION
         value: "22"

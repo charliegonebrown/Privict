@@ -61,7 +61,7 @@ To test a change, see `.github/workflows/product.yml`. It deploys everything to 
 
 When a pitch reaches its votes, the Admin page can show advice from an AI that searches the web: whether the answer is already known, the source fits, the wording is clear and the market is new. It only advises. You still approve or reject.
 
-To turn it on, add one key on Render: `ANTHROPIC_API_KEY` (Claude) or `GEMINI_API_KEY` (Google, which needs billing turned on for search). Keep the key on Render only. It runs at most 20 checks a day. `AI_MODEL` is optional and picks another model.
+To turn it on for free, add two keys on Render: `GEMINI_API_KEY` (Google AI Studio) and `TAVILY_API_KEY` (web search). Neither needs a card. Or use one paid key: `ANTHROPIC_API_KEY` (Claude), or `GEMINI_API_KEY` alone with billing turned on. Keep keys on Render only. It runs at most 20 checks a day. `AI_MODEL` is optional and picks another model.
 
 ## Result alerts
 
