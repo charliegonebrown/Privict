@@ -8,6 +8,8 @@ export const SELECTORS = {
   market_count: '0x34b53bfc209bd95471a64893a17d5f18812ef65e53cf785999990babfc31eb8',
   get_pitches: '0x20ffc70076dc35683a59c32bb2c194e4b21cd84e96038a180cd6c7b63f667b2',
   get_votes: '0x2d3b6c05bfaffaf4c2c46d2cbcb9061dd4aeeec09fc16da40ee1e40ba4dd555',
+  get_reviews: '0x1a0c6766ad330043bf9864a71dc29fe764879f1c621a74ddc590725283e9390',
+  get_reviewer: '0x190c346e5a1d9b9ba7987711bbd38c1711faf7eb4107b3bd8c9bbcd51fc893e',
   pitch_count: '0x23f59c6f3af23910116c23a56d1995e2678e033efe28fe209fd86e2ecd49274',
   vote_target: '0x3b3e871ab76f36117aa3682b91409adda3bdcccc18eb542396ad13ac5d64313',
   get_group: '0xfbea6f069341c78d39c04bb1914e4c9bdb1c356fc4f7c5191e767dc8c46d65',
@@ -95,6 +97,7 @@ export const decode = {
     author: r.addr(), q: r.text(), s: r.text(), c: r.short(), close: r.num(), voteBy: r.num(), votes: r.num(),
     status: ['voting', 'approved', 'rejected'][r.num()], marketId: r.num(),
   }),
+  review: r => ({ byAI: r.bool(), referred: r.bool(), note: r.text() }),
   group: r => ({
     name: r.text(), q: r.text(), creator: r.addr(), judge: r.addr(), stake: r.u256(), close: r.num(), judgeBy: r.num(), judgedAt: r.num(),
     members: r.num(), disputes: r.num(), opened: r.num(), openedYes: r.num(), status: ['open', 'judged', 'refunded'][r.num()], outcome: r.bool(),
@@ -152,6 +155,7 @@ export class Chain {
     return (await this.pages(this.config.pitches, 'get_pitches', count, decode.pitch)).map((p, i) => ({ id: i + 1, ...p }));
   }
   votes(account, count) { return this.pages(this.config.pitches, 'get_votes', count, r => r.bool(), [account]); }
+  reviews(count) { return this.pages(this.config.pitches, 'get_reviews', count, decode.review); }
   async voteTarget() { return (await this.call(this.config.pitches, 'vote_target')).num(); }
   async group(id, account = 0) {
     const g = this.config.groups;
@@ -166,11 +170,11 @@ export class Chain {
   /** Who runs Privict: the admin, anyone invited to take over, the updater and the arbiter. */
   async roles() {
     const { market, pitches } = this.config;
-    const [roles, owners, pitchOwners, fees] = await Promise.all([
-      this.call(market, 'get_roles'), this.call(market, 'get_owners'), this.call(pitches, 'get_owners'), this.call(market, 'fees_accrued')]);
+    const [roles, owners, pitchOwners, fees, reviewer] = await Promise.all([
+      this.call(market, 'get_roles'), this.call(market, 'get_owners'), this.call(pitches, 'get_owners'), this.call(market, 'fees_accrued'), this.call(pitches, 'get_reviewer')]);
     return {
       operator: roles.addr(), arbiter: roles.addr(), owner: owners.addr(), invited: owners.addr(),
-      pitchOwner: pitchOwners.addr(), pitchInvited: pitchOwners.addr(), fees: fees.u256(),
+      pitchOwner: pitchOwners.addr(), pitchInvited: pitchOwners.addr(), fees: fees.u256(), reviewer: reviewer.addr(),
     };
   }
   /** The betting address Privict sees for someone's private bets. The commitment comes from their wallet. */
@@ -210,7 +214,10 @@ export const tx = {
   post: (c, id, yes, deposit) => [call(c.token, 'approve', [c.market, ...u256(deposit)]), call(c.market, 'propose_result', [id, bool(yes)])],
   pitch: (c, q, s, category, close) => [call(c.pitches, 'pitch', [...text(q), ...text(s), shortString(category), close])],
   vote: (c, id, on) => [call(c.pitches, on ? 'vote' : 'unvote', [id])],
-  review: (c, id, marketId) => call(c.pitches, marketId ? 'approve' : 'reject', marketId ? [id, marketId] : [id]),
+  review: (c, id, marketId, note = '') => call(c.pitches, marketId ? 'approve' : 'reject', [id, ...(marketId ? [marketId] : []), ...text(note)]),
+  refer: (c, id, note) => call(c.pitches, 'refer', [id, ...text(note)]),
+  setReviewer: (c, to) => [call(c.pitches, 'set_reviewer', [to])],
+  setVoteTarget: (c, votes) => [call(c.pitches, 'set_vote_target', [votes])],
   createGroup: (c, g) => [call(c.token, 'approve', [c.groups, ...u256(g.stake)]),
     call(c.groups, 'create', [...text(g.name), ...text(g.q), g.judge, ...u256(g.stake), g.close, g.judgeBy, ...u256(g.sealed)])],
   joinGroup: (c, id, stake, sealed) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, ...u256(sealed)])],

@@ -206,7 +206,8 @@ async function refresh() {
     target = goal;
     if (details.length < list.length) details.push(...await chain.details(details.length + 1, list.length));
     markets = list.filter(m => details[m.id - 1]).map(m => ({ ...m, ...details[m.id - 1], c: cleanCat(details[m.id - 1].c) }));
-    pitches = ideas;
+    const judged = await chain.reviews(ideas.length);
+    pitches = ideas.map((p, i) => ({ ...p, ...judged[i] }));
     if (me) {
       const account = me, hidden = secret;
       if (hidden) {
@@ -362,7 +363,7 @@ const HELP = `<div class="head"><div><h1>How Privict works</h1></div></div><div 
 <section id="help-fees"><h2>Fees</h2><p>Privict takes 2% of a pool when it pays out, but never more than the losing side staked, so winners always get at least their stake back. There is no fee when a market is called off.</p><table><tr><th>Market</th><th>Where the 2% goes</th></tr><tr><td>Listed by Privict</td><td>All to Privict</td></tr><tr><td>Pitched, settled automatically</td><td>1% to its creator, 1% to Privict</td></tr><tr><td>Pitched, settled by the community</td><td>1% to its creator, 0.5% to whoever is right about the result, 0.5% to Privict</td></tr></table><p>Starknet also charges a small network fee for each transaction.</p></section>
 <section id="help-results"><h2>Results and disputes</h2><p>Most results come from Polymarket and post automatically once they're final. For other pitched markets, anyone except the arbiter can post the result with a 5 STRK deposit.</p><p>After a result is posted, anyone who bet has 24 hours to dispute it with a 5 STRK deposit. An arbiter then decides. If the result was wrong, the deposit comes back. If it was right, the deposit is lost.</p><p>If no result is posted in time, or the arbiter doesn't decide within 7 days, everyone can take their stake back.</p></section>
 <section><h2>Group bets</h2><p>Bet against friends with the same stake each. Picks are sealed, so nobody can see them until betting closes. A judge you choose enters the result and can't bet. If two thirds of the group dispute it, everyone is refunded.</p></section>
-<section><h2>Pitching a market</h2><p>Anyone can pitch a question. At 10 votes it's reviewed and can become a public market. Its creator earns 1% of the pool when it settles, and can bet on it too. Markets show when their creator has bet.</p></section>
+<section><h2>Pitching a market</h2><p>Anyone can pitch a question. With enough votes it's reviewed by an AI that searches the web. It lists clear questions and rejects ones with a known answer, an unclear result or a weak source. Anything it can't settle goes to a person. Its creator earns 1% of the pool when it settles, and can bet on it too. Markets show when their creator has bet.</p></section>
 <section id="help-rules"><h2>Market rules</h2><p>Questions need a clear answer, a closing date and a source that decides them. Markets about anyone being hurt or killed, or about people's health, relationships they've kept private or sex lives, aren't allowed.</p></section>
 <section><h2>Your wallet and privacy</h2><p>Privict never holds your keys. Stakes are held by a contract on Starknet, and only its rules can pay them out. </p></section>
 <section id="help-private"><h2>Betting privately</h2><p>Normal bets show your wallet address to anyone on Starknet. When you switch on <b>Bet privately</b>, the bet comes from a separate address that isn't publicly linked to your wallet. It's paid from your wallet's private balance, and winnings go back there.</p><p><b>What stays visible:</b> the amount, the side and the time of each bet, and that your private bets on Privict come from the same address. Moving STRK in or out of your private balance is public too. If you move 10 STRK in and bet 10 a minute later, people could guess it was you, so move a different amount, well before you bet.</p><p><b>What you need:</b> Ready X or Xverse, with some STRK in its private balance. Starknet's privacy pool charges a fee for each private transaction. Pitches, votes and posting results still use your normal address. Group picks stay sealed until betting closes.</p><p>Back up the viewing key in your wallet. It can't spend your money, but anyone who has it can see your private activity.</p></section></div>`;
@@ -376,9 +377,9 @@ function slipHTML() {
 }
 function pitchCard(p) {
   const open = p.status === 'voting' && now() < p.voteBy, passed = p.votes >= target, voted = votes[p.id - 1], own = me && same(p.author, me);
-  const label = p.status === 'approved' ? 'Live as a market' : p.status === 'rejected' ? 'Not accepted' : passed ? 'In review' : open ? `Voting ends ${when(p.voteBy)}` : 'Not enough votes';
+  const label = p.status === 'approved' ? 'Live as a market' : p.status === 'rejected' ? 'Not accepted' : passed ? (p.referred ? 'Waiting for a person to review' : 'In review') : open ? `Voting ends ${when(p.voteBy)}` : 'Not enough votes';
   const live = p.marketId && find(p.marketId), earned = own && live && live.status === 'settled' && hasCreator(live) ? `<p>You earned <b>${strk(creatorPart(live))} STRK</b>. It's in your wallet.</p>` : '';
-  return `<article><div class="q">${tile(cleanCat(p.c))}<div><h3>${live ? link({ id: live.id, q: p.q }) : esc(p.q)}</h3><p class="meta"><span>${own ? 'Your pitch' : 'By ' + short(p.author)}</span><span>${label}</span><span>Decided by ${esc(p.s)}</span><span>Betting closes ${when(p.close)}</span></p></div></div>${earned}<div><div class="bar"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="acts">${button('vote', p.id, voted ? 'Remove vote' : 'Vote for this', voted ? '' : 'main')}${button('pgroup', p.id, 'Bet on it with friends')}</div>` : ''}</article>`;
+  return `<article><div class="q">${tile(cleanCat(p.c))}<div><h3>${live ? link({ id: live.id, q: p.q }) : esc(p.q)}</h3><p class="meta"><span>${own ? 'Your pitch' : 'By ' + short(p.author)}</span><span>${label}</span><span>Decided by ${esc(p.s)}</span><span>Betting closes ${when(p.close)}</span></p></div></div>${earned}${p.status === 'rejected' && p.note ? `<p class="note">${esc(p.note)}</p>` : ''}<div><div class="bar"><i style="width:${Math.min(100, (p.votes / target) * 100)}%"></i></div><p class="sm" style="margin-top:6px"><b>${p.votes} of ${target} votes</b></p></div>${open ? `<div class="acts">${button('vote', p.id, voted ? 'Remove vote' : 'Vote for this', voted ? '' : 'main')}${button('pgroup', p.id, 'Bet on it with friends')}</div>` : ''}</article>`;
 }
 function groupCard(g) {
   const t = now(), judge = me && same(g.judge, me), m = g.me, saved = m.joined && savedPick(g), windowEnd = g.judgedAt + DAY, openEnd = g.judgedAt + 3 * DAY, acts = [];
@@ -434,12 +435,15 @@ function alertHTML() {
 // ---- admin. The contracts check every one of these again.
 const isOwner = () => !!roles && same(roles.owner, me);
 const isArbiter = () => !!roles && same(roles.arbiter, me);
-const isInvited = () => !!roles && BigInt(roles.invited) !== 0n && same(roles.invited, me);
+const isInvited = () => !!roles && [roles.invited, roles.pitchInvited].some(x => BigInt(x) !== 0n && same(x, me));
+/** Pitches are decided by the updater's AI while it holds the reviewer role. */
+const aiOn = () => !!roles && BigInt(roles.reviewer) !== 0n;
+const needsMe = p => p.referred || !aiOn() || p.votes < target;
 const canAdmin = () => !!me && (isOwner() || isArbiter() || isInvited());
 const toReview = () => (isOwner() ? pitches.map(p => ({ ...p })).filter(p => p.status === 'voting' && (p.votes >= target || (now() < p.voteBy && BLOCKED.test(p.q)))) : []);
 const toPost = () => (isOwner() ? markets.filter(needsResult) : []);
 const toRule = () => (isArbiter() ? markets.filter(m => m.status === 'disputed') : []);
-const waiting = () => toReview().length + toRule().length + (isInvited() ? 1 : 0);
+const waiting = () => toReview().filter(needsMe).length + toRule().length + (isInvited() ? 1 : 0);
 const yesNo = (a, id) => button(a, id, 'YES', 'y', 'data-s="yes"') + button(a, id, 'NO', 'n', 'data-s="no"');
 function adminHTML() {
   const part = (title, list, none) => `<h2 style="margin-top:26px">${title}</h2><div class="list">${list.join('') || `<p class="dim">${none}</p>`}</div>`;
@@ -449,7 +453,10 @@ function adminHTML() {
   if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id}, result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
   if (!isOwner()) return out;
   const live = markets.filter(isOpen);
-  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id}, ${p.votes} votes, ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
+  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id}, ${p.votes} votes, ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}${p.referred ? `<br><b>The AI passed this to you.</b> ${esc(p.note)}` : needsMe(p) ? '' : '<br>The AI will check this soon. You can decide first if you want.'}`, `${p.votes >= target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${target} votes.`);
+  const byAI = pitches.filter(p => p.byAI && !p.referred).sort((a, b) => b.id - a.id).slice(0, 10);
+  out += part('Decided by the AI', byAI.map(p => { const m = find(p.marketId); return item(`Pitch ${p.id}, ${p.status === 'approved' ? 'listed' : 'rejected'}`, p.q, esc(p.note), m && m.status === 'open' ? button('call', m.id, 'Call off this market') : ''); }), 'Its decisions and reasons will show here.');
+  out += `<h2 style="margin-top:26px">Pitch settings</h2><div class="list"><div class="card"><h3>AI reviewer is ${aiOn() ? 'on' : 'off'}</h3><p class="sm dim">${aiOn() ? 'It lists clear pitches, rejects bad ones with a reason, and passes unclear ones to you.' : 'You decide every pitch.'}</p>${aiOn() ? button('aioff', '', 'Turn off') : button('aion', '', 'Turn on', 'main')}</div><form class="card" data-f="votes"><label>Votes a pitch needs<input id="a-votes" type="number" min="1" max="1000" required placeholder="${target}"></label><p class="sm dim">Now: ${target}. A low number is fine for testing, but anyone can vote from several wallets.</p><p class="err"></p><button>Change</button></form></div>`;
   out += part('Waiting for a result', toPost().map(m => item(`Market ${m.id}`, m.q, `Check: ${esc(m.s)}. Post by ${exact(m.resolveBy)}, or everyone is refunded.`, `${isArbiter() ? '<p class="sm dim">Anyone but you can post this, because you rule on disputes.</p>' : postButtons(m)}${button('call', m.id, 'Call off')}`)), 'Pitched markets without a Polymarket match appear here after betting closes. Anyone can post their results.');
   out += `<h2 style="margin-top:26px">Fees</h2><div class="card" style="margin-top:14px"><p class="big">${strk(roles.fees)} <span style="font-size:16px">STRK</span></p>${button('fees', '', 'Collect fees', 'main', roles.fees ? '' : 'disabled')}</div>`;
   out += `<h2 style="margin-top:26px">People and accounts</h2><div class="list"><form class="card" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">Now: ${isArbiter() ? 'you' : roles.arbiter}. Rules on disputes. They can't post results on pitched markets.</p><p class="err"></p><button>Change arbiter</button></form><form class="card" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim" style="overflow-wrap:anywhere">${BigInt(roles.invited) ? `Waiting for ${roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="card"><h3>Updater account</h3><p class="sm dim" style="overflow-wrap:anywhere">${roles.operator}</p><p class="sm dim">Lists markets and posts results. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p>${button('copy', roles.operator, 'Copy address')}</div></div>`;
@@ -640,6 +647,8 @@ const ACTIONS = {
     $('p-m').innerHTML = `<p class="note">Matched. Betting would close ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
   },
   approveown: id => { const p = pitches[id - 1], next = chain.marketCount + 1; return send([tx.createMarket(chain.config, { q: p.q, s: p.s, c: cleanCat(p.c), close: p.close, creator: p.author, openResults: true }, next), tx.review(chain.config, id, next)], 'Pitch is live.'); },
+  aioff: () => send(tx.setReviewer(chain.config, 0), 'The AI reviewer is off.'),
+  aion: () => send(tx.setReviewer(chain.config, roles.operator), 'The AI reviewer is on.'),
   reject: id => confirm('Reject this pitch?', pitches[id - 1].q, 'rejectyes', id, 'Reject'),
   rejectyes: id => send([tx.review(chain.config, id, 0)], 'Pitch rejected.'),
   post: async (id, s) => {
@@ -706,6 +715,11 @@ const FORMS = {
     if (new TextEncoder().encode(q).length > 140 || new TextEncoder().encode(s).length > 80) return 'Use fewer words.';
     const d = duplicate(q); if (d) return 'This looks like an existing one: ' + d.q;
     await send(tx.pitch(chain.config, q, s, $('p-c').value, match ? match.close : now() + days * DAY), 'Pitch is open for votes.');
+  },
+  async votes() {
+    const n = Number($('a-votes').value);
+    if (!Number.isInteger(n) || n < 1 || n > 1000) return 'Choose a whole number from 1 to 1000.';
+    await send(tx.setVoteTarget(chain.config, n), `Pitches now need ${n} ${n === 1 ? 'vote' : 'votes'}.`);
   },
   async arbiter() {
     const to = $('a-arbiter').value.trim();

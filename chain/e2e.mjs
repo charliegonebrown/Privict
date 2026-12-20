@@ -65,10 +65,12 @@ try {
   // ---- browser
   const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json' };
   // The AI service answers with a fixed reply. Everything around it is the real code.
-  process.env.ANTHROPIC_API_KEY = 'test'; process.env.CLAUDE_URL = 'http://127.0.0.1:8101/';
+  const fine = { unknown: true, clear: true, source: true, timing: true, new: true, allowed: true };
+  let aiSays = () => fine;
+  process.env.ANTHROPIC_API_KEY = 'test'; process.env.TRIES_FILE = '/tmp/privict-e2e-tries.json'; rmSync(process.env.TRIES_FILE, { force: true }); process.env.CLAUDE_URL = 'http://127.0.0.1:8101/';
   createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => {
     assert.match(body, /PITCH>>>/);
-    res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ url: 'https://www.fide.com/x', title: 'FIDE calendar' }] }, { type: 'text', text: JSON.stringify({ advice: 'approve', why: 'The <b>game</b> has not been played yet.', checks: { unknown: true, clear: true, source: true, timing: true, new: true, allowed: true }, better: '', pages: ['https://www.fide.com/x'] }) }] }));
+    res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ url: 'https://www.fide.com/x', title: 'FIDE calendar' }] }, { type: 'text', text: JSON.stringify({ advice: 'approve', why: 'The <b>game</b> has not been played yet.', checks: aiSays(body), better: '', pages: ['https://www.fide.com/x'] }) }] }));
   }); }).listen(8101);
   const server = createServer((req, res) => {
     if (req.url.startsWith('/review/')) return res.end(JSON.stringify(review(Number(req.url.split('/')[2]))[1]));
@@ -194,7 +196,9 @@ try {
   await laptop.reload(); await laptop.waitForSelector('#markets article'); await tab(laptop, 'pitch'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
   for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
   await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
-  await adminPage(); await office.screenshot({ path: 'shots/admin.png' });
+  aiSays = () => ({ ...fine, clear: null }); await keep(); aiSays = () => fine;
+  assert.equal((await chain.reviews(1))[0].referred, true, 'an unclear pitch goes to the admin'); assert.equal((await chain.pitches())[0].status, 'voting');
+  await adminPage(); assert.match(await office.innerText('#v-admin'), /The AI passed this to you\. The AI couldn't settle this/); await office.screenshot({ path: 'shots/admin.png' });
   await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('AI advice: looks good'));
   assert.match(await office.innerText('[data-advice]'), /The <b>game<\/b> has not/); assert.equal(await office.getAttribute('[data-advice] a', 'href'), 'https://www.fide.com/x'); await office.screenshot({ path: 'shots/admin-advice.png' }); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
   await phone.reload(); await phone.waitForSelector('#pitches article'); await tab(phone, 'markets'); await phone.fill('#q', 'chess'); await phone.waitForSelector('#markets article');
@@ -293,6 +297,21 @@ try {
   await skip(DAY + 60); const early = await chain.balance(alice.address); await keep();
   assert.equal((await chain.markets())[id - 1].status, 'settled');
   assert.equal((await chain.balance(alice.address)) - early, STRK / 50n, 'the creator is paid on matched pitches too');
+
+  step('the AI lists and rejects pitches by itself');
+  const later = await chain.now() + 20 * DAY, pitched = (await chain.pitches()).length, put = async q => { await lib.send(alice, tx.pitch(config, q, 'fide.com: Game result, last move', 'World', later)); const n = (await chain.pitches()).length; for (const p of people.slice(1, 3)) await lib.send(p, tx.vote(config, n, true)); };
+  await put('Will a rook be sacrificed in the final by December 31, 2036?'); await put('Will the 2026 final be played by December 31, 2036?');
+  aiSays = body => ({ ...fine, unknown: !body.includes('2026 final') }); await keep();
+  const [yes, no] = (await chain.pitches()).slice(pitched), [why, reason] = (await chain.reviews(pitched + 2)).slice(pitched);
+  assert.ok(yes.status === 'approved' && why.byAI && no.status === 'rejected' && reason.byAI); assert.match(reason.note, /^The answer is already known\./);
+  const made = (await chain.markets())[yes.marketId - 1]; assert.ok(made.openResults && BigInt(made.creator) === BigInt(alice.address) && made.status === 'open');
+  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await phone.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK')); await tab(phone, 'pitch');
+  assert.match(await phone.innerText('#pitches'), /Not accepted[\s\S]*The answer is already known/); await phone.screenshot({ path: 'shots/phone-rejected.png' });
+  await adminPage(); await office.click('[data-a=aioff]'); await done(office, 'The AI reviewer is off'); await office.fill('#a-votes', '2'); await office.click('[data-f=votes] button'); await done(office, 'Pitches now need 2 votes');
+  await put('Will a bishop be promoted in the final by December 31, 2036?'); await keep();
+  assert.equal((await chain.pitches()).at(-1).status, 'voting', 'nothing is decided while the AI is off');
+  await adminPage(); await office.screenshot({ path: 'shots/admin-ai.png', fullPage: true }); await office.click('[data-a=aion]'); await done(office, 'The AI reviewer is on');
+  await office.click(`#v-admin .card:has-text("rook") [data-a=call]`); await office.click('dialog .main'); await done(office, 'Market called off'); assert.equal((await chain.markets())[yes.marketId - 1].status, 'cancelled');
 
   step('a missing question is called off');
   const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);

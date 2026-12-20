@@ -20,7 +20,7 @@ const CATEGORIES = {
 const PEOPLE = new Set(['Crime', 'Gossip']);
 // Never listed: bets on a person being killed or hurt, or on their body, sex life or
 // private medical matters. The first gives someone a reason to cause harm.
-const BLOCKED_WORDS = /\b(die|dies|died|deaths?|dead|kill\w*|alive|casualt\w*|fatalit\w*|execut(ed|ion)|assassin\w*|shot|shooting|stab\w*|kidnap\w*|missing|suicide|overdose|injur\w*|abus\w*|rap(e|ed|ist)|affairs?|cheat\w*|sex\w*|nudes?|gay|lesbian|pregnan\w*|miscarr\w*|abortion|baby|child|children|son|daughter|rehab|hospitali\w*|cancer|diagnos\w*)\b/i;
+export const BLOCKED_WORDS = /\b(die|dies|died|deaths?|dead|kill\w*|alive|casualt\w*|fatalit\w*|execut(ed|ion)|assassin\w*|shot|shooting|stab\w*|kidnap\w*|missing|suicide|overdose|injur\w*|abus\w*|rap(e|ed|ist)|affairs?|cheat\w*|sex\w*|nudes?|gay|lesbian|pregnan\w*|miscarr\w*|abortion|baby|child|children|son|daughter|rehab|hospitali\w*|cancer|diagnos\w*)\b/i;
 const DULL = /^exact score|any other score|\bposts? \d|\d tweets|odds leader/i;
 
 const STOP = new Set('will the and for end who win than more less above below between least most have with from what this that'.split(' '));

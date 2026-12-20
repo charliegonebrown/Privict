@@ -21,7 +21,7 @@ export async function contracts(provider, me) {
 
   const plan = [
     ['PrivictMarket', [me.address, me.address, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200].map(hex), '0x2'],
-    ['PrivictPitches', [me.address, 10].map(hex), '0x2'],
+    ['PrivictPitches', [me.address, me.address, 3].map(hex), '0x2'], // owner, AI reviewer, votes needed
     ['PrivictGroups', [TOKEN].map(hex), '0x1'], // unchanged since the first version, so group bets carry on
   ].map(([name, calldata, salt]) => {
     const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));

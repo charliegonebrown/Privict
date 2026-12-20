@@ -10,7 +10,7 @@ Privict runs on **Starknet Sepolia, a test network**. The contracts have not bee
 
 **Group bets.** Start a bet, send the link, and everyone stakes the same amount. Picks are stored as hashes until betting closes. A judge who isn't betting enters the result. If two thirds of the group dispute it, everyone is refunded.
 
-**Pitch a Bet.** Anyone can pitch a question. At 10 votes it is reviewed and can become a public market. If the same question is on Polymarket, the admin can match it and its result posts automatically.
+**Pitch a Bet.** Anyone can pitch a question. With enough votes an AI that searches the web reviews it: clear questions are listed, bad ones are rejected with a reason, and unclear ones go to the admin. If the same question is on Polymarket, its result posts automatically.
 
 ## Results and disputes
 
@@ -59,7 +59,9 @@ To test a change, see `.github/workflows/product.yml`. It deploys everything to 
 
 ## AI check on pitches
 
-When a pitch reaches its votes, the Admin page can show advice from an AI that searches the web: whether the answer is already known, the source fits, the wording is clear and the market is new. It only advises. You still approve or reject.
+When a pitch reaches its votes, the updater asks an AI that searches the web whether the answer is already known, the source fits, the wording is clear and the market is new. It asks twice, and a third time if the answers differ. Two have to agree before a pitch is listed or rejected. Anything else, or anything on a sensitive subject, goes to the admin. Each reason is saved on Starknet.
+
+The admin can turn the AI off, change how many votes a pitch needs, and call off any open market, all on the Admin page. The AI never posts results or rules on disputes.
 
 To turn it on for free, add two keys on Render: `GEMINI_API_KEY` (Google AI Studio) and `TAVILY_API_KEY` (web search). Neither needs a card. Or use one paid key: `ANTHROPIC_API_KEY` (Claude), or `GEMINI_API_KEY` alone with billing turned on. Keep keys on Render only. It runs at most 20 checks a day. `AI_MODEL` is optional and picks another model.
 

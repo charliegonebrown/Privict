@@ -1,7 +1,8 @@
 // One update. server.mjs runs it every 5 minutes. Deploys Privict the first time, then lists new
 // markets, stops betting when an answer is known, posts results and settles markets.
-// It keeps no files: everything it needs to remember is on Starknet.
+// Everything it needs to remember is on Starknet.
 import { Chain, DAY, STRK, tx } from '../docs/starknet.js';
+import { decidePitches } from './decide.mjs';
 import { contracts } from './deploy.mjs';
 import { notify, texts } from './notify.mjs';
 import { balance, box, connect, reason, send, strk, updater } from './lib.mjs';
@@ -75,6 +76,8 @@ export async function run({ limit = 16 } = {}) {
     const group = fresh.slice(i, i + BATCH), first = list.length + i + 1;
     try { await send(me, group.map((m, n) => tx.createMarket(config, m, first + n))); group.forEach(m => console.log(`listed [${m.c}] ${m.q}`)); } catch (error) { failed++; console.log('Could not list new markets: ' + brief(error)); break; }
   }
+  // Trouble with the AI never counts as a failed update: the pitch waits, or goes to the admin.
+  try { await decidePitches(chain, me.address, calls => send(me, calls)); } catch (error) { console.log('Could not review pitches: ' + brief(error)); }
   const left = await balance(me.address);
   console.log(`Done. ${jobs.length} updates, ${fresh.length} new markets, ${open.length + fresh.length} open, ${strk(left)} test STRK left.`);
   if (left < 15n * STRK) console.log(`LOW BALANCE: top up ${me.address} at https://faucet.starknet.io`);
