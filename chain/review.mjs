@@ -99,8 +99,11 @@ export function read({ text, found }) {
 }
 
 const config = () => JSON.parse(readFileSync(new URL('../docs/chain.json', import.meta.url)));
+/** A made-up pitch for /review/0, to see that the keys work without waiting for votes. Its answer is already known. */
+const sample = now => ({ q: 'Will Lamine Yamal play a match in 2026?', s: 'laliga.com: Match report, line-up', c: 'Sport', close: now + 10 * 86400 });
 /** The default way to load a pitch. Only pitches with enough votes are checked, so nobody can run up the bill for free. */
 async function load(id) {
+  if (id === 0) { const now = Math.floor(Date.now() / 1000); return { p: sample(now), now, open: [] }; }
   const chain = new Chain(config()), [pitches, target, now] = await Promise.all([chain.pitches(), chain.voteTarget(), chain.now()]), p = pitches[id - 1];
   if (!p || p.status !== 'voting' || p.votes < target) return null;
   const list = await chain.markets(), words = await chain.details(1, list.length);
@@ -108,7 +111,7 @@ async function load(id) {
 }
 
 const reviews = new Map();
-let day = '', used = 0;
+let day = '', used = 0, tests = 0;
 /** Returns [status, body]. The first request starts the check, and later ones collect it. */
 export function review(id, get = load) {
   const name = provider();
@@ -116,15 +119,16 @@ export function review(id, get = load) {
   const known = reviews.get(id);
   if (known && !(known.state === 'failed' && Date.now() - known.at > 20_000)) return [200, known.body];
   const today = new Date().toISOString().slice(0, 10);
-  if (today !== day) { day = today; used = 0; }
+  if (today !== day) { day = today; used = tests = 0; }
   if (used >= DAILY) return [200, { state: 'failed', why: `The AI has done its ${DAILY} checks for today.` }];
+  if (id === 0 && tests++ >= 3) return [200, { state: 'failed', why: 'The AI has been tested enough for today.' }];
   used++;
   const entry = { state: 'working', body: { state: 'working' } };
   reviews.set(id, entry);
   (async () => {
     const found = await get(id);
     if (!found) { reviews.delete(id); used--; return; }
-    entry.body = { state: 'done', ...read(await PROVIDERS[name](prompt(found.p, found.open, found.now), found.p)) };
+    entry.body = { state: 'done', ...(id === 0 && { test: name }), ...read(await PROVIDERS[name](prompt(found.p, found.open, found.now), found.p)) };
     entry.state = 'done';
   })().catch(error => {
     console.log(`Could not review pitch ${id}: ${error.message}`);

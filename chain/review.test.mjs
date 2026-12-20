@@ -33,9 +33,9 @@ test('asks each service, caches the answer and hides its errors', async () => {
       : { steps: [{ type: 'google_search_call' }, { type: 'model_output', content: [{ type: 'text', text: reply({}), annotations: [{ type: 'url_citation', ...found[0] }] }] }] }));
   }); }).listen(18950);
   process.env.CLAUDE_URL = process.env.GEMINI_URL = process.env.TAVILY_URL = 'http://127.0.0.1:18950/';
-  const get = async () => ({ p, open: ['Another?'], now: 1790000000 }), finish = async id => { for (let i = 0; i < 100; i++) { const [, b] = review(id, get); if (b.state !== 'working') return b; await new Promise(r => setTimeout(r, 20)); } };
+  const load = async () => ({ p, open: ['Another?'], now: 1790000000 }), finish = async (id, get = load) => { for (let i = 0; i < 100; i++) { const [, b] = review(id, get || undefined); if (b.state !== 'working') return b; await new Promise(r => setTimeout(r, 20)); } };
   try {
-    assert.equal(review(1, get)[1].state, 'off');
+    assert.equal(review(1, load)[1].state, 'off');
     process.env.ANTHROPIC_API_KEY = 'k1';
     assert.equal((await finish(1)).advice, 'approve'); assert.equal(asked.length, 2); assert.equal(asked[0].key, 'k1'); assert.equal(asked[1].body.messages.length, 2);
     await finish(1); assert.equal(asked.length, 2, 'cached');
@@ -46,9 +46,10 @@ test('asks each service, caches the answer and hides its errors', async () => {
     assert.equal(free.advice, 'approve'); assert.deepEqual(free.pages, [{ url: found[0].url, title: 'La Liga' }]);
     assert.equal(asked.length, 7); assert.deepEqual([a, b, c].map(x => x.body.topic).sort(), ['general', 'general', 'news']);
     assert.equal(ai.body.tools, undefined, 'the free tier has no search'); assert.equal(ai.body.input.split('\nRESULTS>>>').length, 2, 'results cannot close their own markers');
+    const trial = await finish(0, null); assert.equal(trial.test, 'free'); assert.match(asked.at(-1).body.input, /Lamine Yamal/);
     delete process.env.TAVILY_API_KEY; asked.length = 3;
     code = 400; const bad = await finish(3); assert.equal(bad.state, 'failed'); assert.doesNotMatch(bad.why, /123/); assert.match(bad.why, /credit/);
     code = 200; for (let id = 10; id < 40; id++) await finish(id);
-    assert.equal(asked.length, 20, '20 checks a day: one used three searches, one continued');
+    assert.equal(asked.length, 19, '20 checks a day: two are not counted here, one continued');
   } finally { server.close(); delete process.env.GEMINI_API_KEY; }
 });
