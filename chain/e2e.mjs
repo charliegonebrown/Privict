@@ -173,6 +173,17 @@ try {
   await connected(inside); await inside.click('#wal'); await inside.click('#dlg [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets .mc'); await inside.waitForTimeout(1500);
   assert.match(await inside.innerText('#wal'), /Connect/);
 
+  step('the bet slip can be dragged down to look around');
+  const touch = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage(); touch.on('pageerror', e => errors.push(e.message));
+  const finger = await touch.context().newCDPSession(touch), poke = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+  const pull = async by => { const y = (await touch.locator('#dlg').boundingBox()).y + 40; await poke('touchStart', y); for (let i = 1; i <= 10; i++) { await poke('touchMove', y + (by * i) / 10); await touch.waitForTimeout(16); } await poke('touchEnd'); await touch.waitForTimeout(500); };
+  const slipIs = () => touch.evaluate(() => { const d = document.querySelector('#dlg'); return !d.open ? 'gone' : d.dataset.at === 'low' && !d.matches(':modal') ? 'lowered' : d.matches(':modal') && !d.dataset.at ? 'open' : 'mixed up'; });
+  await touch.goto(HOME); await touch.waitForSelector('#markets .mc'); await touch.tap('#markets [data-a=bet][data-s=no]:visible >> nth=0'); await touch.waitForSelector('#dlg .slip'); await touch.waitForTimeout(400); await touch.tap('#dlg [data-a=stake][data-id="10"]');
+  await pull(25); assert.equal(await slipIs(), 'open', 'a small pull springs back');
+  await pull(200); assert.equal(await slipIs(), 'lowered'); await touch.screenshot({ path: 'shots/phone-lowered.png' });
+  await touch.tap('#markets [data-a=bet][data-s=yes]:visible >> nth=3'); await touch.waitForTimeout(500); assert.equal(await slipIs(), 'open', 'the page behind it works'); assert.equal(await touch.inputValue('#amt'), '10'); assert.equal(await touch.innerText('#go'), 'Start betting');
+  await pull(200); await pull(120); assert.equal(await slipIs(), 'gone', 'pulling again puts it away'); await touch.close();
+
   step('a visitor plays without a wallet');
   const guest = await bare(null, android, '/m/5');
   await guest.click('#view .split [data-s=no]'); await guest.click('#go'); await guest.click('#dlg [data-a=practice]');
@@ -377,6 +388,8 @@ try {
   for (const [page, paths] of [[phone, ['/', `/m/${M}`, '/pitch', '/groups', '/g/1', '/bets', '/help']], [laptop, ['/', `/m/${P}`, '/groups', '/bets']], [office, ['/admin']]]) for (const path of paths) {
     await go(page, path); await page.waitForTimeout(400);
     assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('button,a,input,select')].filter(e => e.checkVisibility() && !(e.ariaLabel || e.textContent.trim() || e.labels?.length || e.placeholder)).map(e => e.outerHTML.slice(0, 120)), [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, all) => all.indexOf(x) !== i)]), [0, [], []], path);
+    // The word "close" isn't used in the app. Questions and rules are Polymarket's own words.
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.checkVisibility() && !e.closest('.q,.rules') && [...e.childNodes].some(n => n.nodeType === 3 && /\bclos/i.test(n.data))).map(e => e.textContent)), [], path);
   }
   await phone.route('**/rpc', route => route.abort()); await phone.goto(HOME); await phone.waitForSelector('#markets .mc', { timeout: 3000 }); await said(phone, '#alerts', "Starknet isn't answering");
   assert.deepEqual(errors, []);

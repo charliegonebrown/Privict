@@ -26,12 +26,12 @@ function oddsLine(m) {
 }
 const ended = m => ({ settled: `${side(m.outcome)} won`, cancelled: 'Called off', disputed: 'Being disputed', proposed: `Result posted: ${side(m.outcome)}` })[m.status] || (needsResult(m) ? 'Needs a result' : 'Waiting for the result');
 export function card(m) {
-  const line = [isOpen(m) ? `Closes ${until(m.close)}` : `Closed ${day(m.close)}`, poolText(m), crowdText(m)].filter(Boolean);
+  const line = [isOpen(m) ? `Ends ${until(m.close)}` : `Ended ${day(m.close)}`, poolText(m), crowdText(m)].filter(Boolean);
   return `<article class="mc">${tile(m)}<div class="mc-t">${q(m)}<p class="meta">${line.map(x => `<span>${x}</span>`).join('')}</p></div>${isOpen(m) ? oddsLine(m) : `<p class="over ${m.status}">${ended(m)}</p>`}</article>`;
 }
 
 // ---- home
-const hero = m => `<article class="hero" style="--h:${HUES[m.c]}"><div class="hd">${tile(m, 'big')}<p><b>${m.c}</b><span>Closes ${until(m.close)}</span></p></div>${q(m, 'h2')}${split(m)}<p class="meta"><span>${poolText(m) ? `${poolText(m)} pool` : 'No bets yet'}</span><span>${crowdText(m)}</span></p></article>`;
+const hero = m => `<article class="hero" style="--h:${HUES[m.c]}"><div class="hd">${tile(m, 'big')}<p><b>${m.c}</b><span>Ends ${until(m.close)}</span></p></div>${q(m, 'h2')}${split(m)}<p class="meta"><span>${poolText(m) ? `${poolText(m)} pool` : 'No bets yet'}</span><span>${crowdText(m)}</span></p></article>`;
 /** Six top markets, starting with the best of each category so they aren't all alike. */
 export function topMarkets() {
   const list = S.markets.filter(m => isOpen(m) && (S.cat === 'All' || m.c === S.cat)).sort(byPool), first = [];
@@ -42,7 +42,7 @@ export const heroes = () => topMarkets().map(hero).join('');
 /** `rail` names a list that scrolls sideways on phones. */
 const section = (title, action, body, rail = '') => `<section class="sec"><div class="sec-h"><h2>${title}</h2>${action}</div><div class="cards${rail && ' rail'}" ${rail && `data-rail="${rail}"`}>${body}</div></section>`;
 const ORDER = { popular: byPool, soon: (a, b) => a.close - b.close, fresh: (a, b) => b.id - a.id, ended: (a, b) => (b.stageAt || b.close) - (a.stageAt || a.close) };
-export const SORTS = { popular: 'Popular', soon: 'Closing soon', fresh: 'New', ended: 'Ended' };
+export const SORTS = { popular: 'Popular', soon: 'Ending soon', fresh: 'New', ended: 'Ended' };
 const skeleton = n => '<div class="mc skel" aria-hidden="true"><span class="tile"></span><div class="mc-t"><i></i><i></i></div><div class="odds"></div></div>'.repeat(n);
 
 export function marketsHTML(limit) {
@@ -54,12 +54,12 @@ export function marketsHTML(limit) {
   if (S.cat === 'All' && S.sort === 'popular' && !text) {
     const open = S.markets.filter(isOpen), hot = open.filter(m => people(m)).sort(byPool).slice(0, 4), soon = open.filter(m => m.close < now() + 7 * DAY).sort(ORDER.soon).slice(0, 6);
     return (hot.length > 1 ? section('Popular now', '', hot.map(card).join('')) : '')
-      + (soon.length > 1 ? section('Closing soon', button('sort', 'soon', `See all${ic('next', 16)}`, 'more'), soon.map(card).join(''), 'soon') : '')
+      + (soon.length > 1 ? section('Ending soon', button('sort', 'soon', `See all${ic('next', 16)}`, 'more'), soon.map(card).join(''), 'soon') : '')
       + CATS.map(c => { const list = open.filter(m => m.c === c).sort(byPool); return list.length ? section(c, list.length > 2 ? button('cat', c, `See all ${list.length}${ic('next', 16)}`, 'more') : '', list.slice(0, 2).map(card).join('')) : ''; }).join('');
   }
   // A search looks through every category, and ended markets too.
   const list = S.markets.filter(m => (text ? text.split(/\s+/).every(w => `${m.q} ${m.e || ''} ${m.c}`.toLowerCase().includes(w)) : inCat(m) && isOpen(m) === (S.sort !== 'ended'))).sort((a, b) => isOpen(b) - isOpen(a) || ORDER[S.sort](a, b));
-  if (!list.length) return S.sort === 'ended' && !text ? empty('No ended markets yet', 'Results show here after betting closes.')
+  if (!list.length) return S.sort === 'ended' && !text ? empty('No ended markets yet', 'Results show here after betting ends.')
     : empty('Nothing found', 'Try other words, or pitch the market you want to see.', button('newpitch', '', 'Pitch a market', 'main'));
   return `<div class="cards">${list.slice(0, limit).map(card).join('')}</div>${list.length > limit ? button('showmore', '', `Show ${Math.min(24, list.length - limit)} more`, 'full') : ''}`;
 }
@@ -72,7 +72,7 @@ export function alertsHTML() {
   const all = alerts(), home = S.page === 'markets', list = all.slice(0, home ? 1 : 4);
   if (!list.length) return '';
   const row = a => {
-    if (a.kind === 'open') return [`Open your pick in ${esc(a.g.name)}`, a.g.status === 'open' ? 'Betting has closed. Open your pick now, so nothing holds up your winnings.' : `The result is in. Open your pick by <b>${exact(a.g.judgedAt + 3 * DAY)}</b>, or you can't win.`, button('openpick', a.g.id, 'Open my pick', 'main') + `<a class="btn" href="/g/${a.g.id}">See the group</a>`, ''];
+    if (a.kind === 'open') return [`Open your pick in ${esc(a.g.name)}`, a.g.status === 'open' ? 'Betting has ended. Open your pick now, so nothing holds up your winnings.' : `The result is in. Open your pick by <b>${exact(a.g.judgedAt + 3 * DAY)}</b>, or you can't win.`, button('openpick', a.g.id, 'Open my pick', 'main') + `<a class="btn" href="/g/${a.g.id}">See the group</a>`, ''];
     if (a.kind === 'result') { const b = mine(a.m), won = a.m.outcome ? b.yes > 0n : b.no > 0n; return [`Result posted: ${side(a.m.outcome)}`, `${esc(a.m.q)}<br>${won ? 'You picked this side.' : 'You picked the other side.'} If it's wrong, dispute it by <b>${exact(a.m.stageAt + DAY)}</b>.`, `<a class="btn main" href="/m/${a.m.id}">Check it</a>`, a.key]; }
     if (a.kind === 'over') { const b = mine(a.m), got = winnings(a.m, b), won = a.m.status === 'settled' && got > 0n; return [a.m.status === 'cancelled' ? 'Called off' : won ? `You won ${strk(got)} STRK` : `${side(a.m.outcome)} won`, `${esc(a.m.q)}<br>${a.m.status === 'cancelled' ? 'Your stake came back.' : won ? "It's already in your account." : 'Your side lost this time.'}`, '', a.key]; }
     const p = a.p, live = p.status === 'approved';
@@ -87,7 +87,7 @@ function steps(m) {
   if (m.status === 'cancelled') return '<p class="note">This market was called off, and everyone got their stake back.</p>';
   const t = now(), posted = ['proposed', 'disputed', 'settled'].includes(m.status), done = m.status === 'settled';
   const list = [
-    ['Betting closes', exact(m.close), t >= m.close],
+    ['Betting ends', exact(m.close), t >= m.close],
     [posted ? `Result posted: ${side(m.outcome)}` : 'The result is posted', posted ? exact(m.stageAt) : RESULT_BY(m), posted],
     [m.status === 'disputed' ? 'Disputed' : '24 hours to dispute it', m.status === 'disputed' ? 'The arbiter is deciding.' : m.status === 'proposed' ? `Until ${exact(m.stageAt + DAY)}.` : 'Anyone who bet can challenge a wrong result.', done],
     ['Winners are paid', done ? 'Winnings were sent automatically.' : 'Winnings arrive by themselves. There is nothing to collect.', done && m.paid === m.bets],
@@ -127,7 +127,7 @@ export function state(m) {
   if (m.status === 'cancelled') return '<b>Called off.</b> Everyone gets their stake back.';
   if (m.status === 'disputed') return `<b>${side(m.outcome)} was disputed.</b> The arbiter decides by ${exact(m.stageAt + 7 * DAY)}.`;
   if (m.status === 'proposed') return `<b>Result posted: ${side(m.outcome)}.</b> ${now() < m.stageAt + DAY ? `It can be disputed until ${exact(m.stageAt + DAY)}. Then winners are paid.` : 'Winners are being paid.'}`;
-  return `<b>Betting has closed.</b> ${m.pm ? 'The result posts by itself once it is final.' : 'Waiting for the result.'}`;
+  return `<b>Betting has ended.</b> ${m.pm ? 'The result posts by itself once it is final.' : 'Waiting for the result.'}`;
 }
 /** What this person can do with their bet now. Payouts normally arrive by themselves, so collecting is only a backup. */
 export function betActs(m, post = true) {
@@ -149,9 +149,9 @@ export function marketHTML(m) {
   if (!m) return `${back}${S.ready ? empty('Market not found', 'This link may be from an older version of Privict.', '<a class="btn main" href="/">See open markets</a>') : skeleton(1)}`;
   const bets = S.history.get(m.id)?.list || [], fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, event = m.e && !/_{2,}|\.{3}|…/.test(m.e) && m.e.replace(/\W/g, '') !== m.q.replace(/\W/g, '') ? `<p class="dim">${esc(m.e)}</p>` : '';
   const more = S.markets.filter(x => x.id !== m.id && isOpen(x) && x.c === m.c).sort(byPool).slice(0, 2);
-  return `${back}<div class="page" style="--h:${HUES[m.c]}"><div class="mh">${tile(m, 'big')}<p><b>${m.c}</b><span>${isOpen(m) ? `Closes ${until(m.close)}` : `Closed ${day(m.close)}`}</span></p></div><div><h1 class="q">${esc(m.q)}</h1>${event}</div>${split(m)}
+  return `${back}<div class="page" style="--h:${HUES[m.c]}"><div class="mh">${tile(m, 'big')}<p><b>${m.c}</b><span>${isOpen(m) ? `Ends ${until(m.close)}` : `Ended ${day(m.close)}`}</span></p></div><div><h1 class="q">${esc(m.q)}</h1>${event}</div>${split(m)}
     ${isOpen(m) ? '' : `<div class="box"><p>${state(m)}</p>${needsResult(m) ? `<div class="acts">${postButtons(m)}</div>` : ''}</div>`}${myBet(m)}
-    <dl class="facts">${fact('Pool', `${strk(pot(m))} STRK`)}${fact('People', people(m))}${fact('Betting closes', exact(m.close))}${hasCreator(m) ? fact('Pitched by', `${who(m.creator)}${m.creatorBet ? '<small>Has bet on this</small>' : ''}`) : ''}</dl>
+    <dl class="facts">${fact('Pool', `${strk(pot(m))} STRK`)}${fact('People', people(m))}${fact('Betting ends', exact(m.close))}${hasCreator(m) ? fact('Pitched by', `${who(m.creator)}${m.creatorBet ? '<small>Has bet on this</small>' : ''}`) : ''}</dl>
     ${chart(m, bets)}${rules(m)}<section><h2>What happens next</h2>${steps(m)}</section>${latest(m, bets)}
     ${isOpen(m) ? `<div class="invite">${ic('groups', 26)}<div><h3>Bet on this with friends</h3><p class="sm dim">Same stake each, picks stay sealed, and it settles by itself.</p></div>${button('friends', m.id, 'Start a group')}</div>` : ''}
     ${more.length ? `<section><h2>More in ${m.c}</h2><div class="cards">${more.map(card).join('')}</div></section>` : ''}</div>
@@ -166,7 +166,7 @@ export function quoteHTML() {
   if (!stake) return '<p class="dim">Enter how much to stake.</p>';
   const get = payout(m, yes, stake), after = share(m, yes, stake), other = yes ? m.no : m.yes;
   if (!other) return `<p class="note">Nobody has backed ${side(!yes)} yet. If that doesn't change, you get your stake back if you're right, and lose it if you're wrong.</p>`;
-  return `<div class="pay"><span>If ${side(yes)} wins you get about</span><b>${strk(get)} <small>STRK</small></b><em>${get > stake ? `+${strk(get - stake)}` : 'your stake back'}</em></div><p class="sm dim">Your bet moves ${side(yes)} to ${yes ? after : 100 - after}%. The payout changes until betting closes.</p>`;
+  return `<div class="pay"><span>If ${side(yes)} wins you get about</span><b>${strk(get)} <small>STRK</small></b><em>${get > stake ? `+${strk(get - stake)}` : 'your stake back'}</em></div><p class="sm dim">Your bet moves ${side(yes)} to ${yes ? after : 100 - after}%. The payout changes until betting ends.</p>`;
 }
 export const slipLabel = () => { const { yes, amount } = S.slip; return S.soon ? 'Opens soon' : !S.me ? 'Start betting' : `Bet ${amount || 0} STRK on ${side(yes)}${S.hide && S.secret ? ' privately' : ''}`; };
 export function slipHTML() {
@@ -179,7 +179,7 @@ export function slipHTML() {
   return `<form data-f="bet" class="slip"><div class="slip-h">${tile(m)}<h3 class="q">${esc(m.q)}</h3>${wide.matches ? '' : closer}</div>${m.creatorBet ? '<p class="sm note">The person who pitched this has bet on it.</p>' : ''}<div class="two pick">${pick(true)}${pick(false)}</div>${money}<div id="quote" aria-live="polite">${quoteHTML()}</div>${cloak}<button class="main full" id="go" ${S.soon ? 'disabled' : ''}>${slipLabel()}</button><p class="sm dim">${S.me && S.balance !== null && !quiet ? `You have ${strk(S.balance)} STRK. ` : ''}Bets can't be taken back.</p></form>`;
 }
 /** Shown after a bet, like the stub you would get at a counter. */
-export const ticketHTML = (m, yes, stake, hash, quiet) => `<div class="st">${closer}<h2>${quiet ? 'Private bet placed' : 'Bet placed'}</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span></div><h3 class="q">${esc(m.q)}</h3><dl><div><dt>Stake</dt><dd>${strk(stake)} STRK</dd></div><div><dt>Pays about</dt><dd>${strk(payout({ ...m, yes: m.yes - (yes ? stake : 0n), no: m.no - (yes ? 0n : stake) }, yes, stake))} STRK</dd></div><div><dt>Closes</dt><dd>${day(m.close)}</dd></div></dl></div><p class="sm dim">If ${side(yes)} wins, your winnings arrive by themselves${quiet ? ' at your private betting address' : ''}.</p><div class="two">${button('share', `/m/${m.id}`, `${ic('share')}Share`)}<button class="main" data-a="shut">Done</button></div><p class="sm"><a href="${esc(S.chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">See it on Starknet</a></p></div>`;
+export const ticketHTML = (m, yes, stake, hash, quiet) => `<div class="st">${closer}<h2>${quiet ? 'Private bet placed' : 'Bet placed'}</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span></div><h3 class="q">${esc(m.q)}</h3><dl><div><dt>Stake</dt><dd>${strk(stake)} STRK</dd></div><div><dt>Pays about</dt><dd>${strk(payout({ ...m, yes: m.yes - (yes ? stake : 0n), no: m.no - (yes ? 0n : stake) }, yes, stake))} STRK</dd></div><div><dt>Ends</dt><dd>${day(m.close)}</dd></div></dl></div><p class="sm dim">If ${side(yes)} wins, your winnings arrive by themselves${quiet ? ' at your private betting address' : ''}.</p><div class="two">${button('share', `/m/${m.id}`, `${ic('share')}Share`)}<button class="main" data-a="shut">Done</button></div><p class="sm"><a href="${esc(S.chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">See it on Starknet</a></p></div>`;
 
 // ---- my bets
 export function outcomeText(m) {
@@ -190,7 +190,7 @@ export function outcomeText(m) {
 function betCard(m) {
   const b = mine(m), over = isOver(m), got = winnings(m, b), net = got - b.yes - b.no, acts = betActs(m), one = !b.yes !== !b.no;
   const right = over ? (m.status === 'cancelled' ? '<b>0</b><small>refunded</small>' : `<b class="${net > 0n ? 'good' : ''}">${net > 0n ? '+' : ''}${strk(net)}</b><small>STRK</small>`) : one ? `<b>${strk(pays(m, b, !!b.yes))}</b><small>if ${side(!!b.yes)} wins</small>` : '';
-  return `<article class="bet">${tile(m)}<div>${q(m)}<p class="sm">${stakeText(m)}</p><p class="sm dim">${isOpen(m) ? `Closes ${until(m.close)}` : over ? outcomeText(m) : state(m)}</p></div><p class="right">${right}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
+  return `<article class="bet">${tile(m)}<div>${q(m)}<p class="sm">${stakeText(m)}</p><p class="sm dim">${isOpen(m) ? `Ends ${until(m.close)}` : over ? outcomeText(m) : state(m)}</p></div><p class="right">${right}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</article>`;
 }
 /** Balance and how things are going. Sits in the left column on wide screens. */
 export function accountHTML() {
@@ -216,7 +216,7 @@ export function pitchCard(p, whole = false) {
   const earned = own && live && live.status === 'settled' && hasCreator(live) ? `<p class="sm">You earned <b>${strk(creatorPart(live))} STRK</b> from it.</p>` : '';
   const title = whole ? `<h1 class="q">${esc(p.q)}</h1>` : `<h3 class="q"><a href="${live ? `/m/${live.id}` : `/p/${p.id}`}">${esc(p.q)}</a></h3>`;
   const vote = `<div class="vote">${open ? `<button data-a="vote" data-id="${p.id}" class="${voted ? 'on' : ''}" aria-pressed="${!!voted}" aria-label="${voted ? 'Remove your vote' : 'Vote for this'}">${ic('up')}<b>${p.votes}</b></button>` : `<span>${p.status === 'approved' ? ic('check') : ''}<b>${p.votes}</b></span>`}<small>of ${S.target}</small></div>`;
-  return `<article class="pitch">${vote}<div>${title}<p class="meta"><span>${cleanCat(p.c)}</span><span>${own ? 'Your pitch' : `By ${short(p.author)}`}</span><span>${label}</span></p>${whole ? `<dl class="facts"><div><dt>Decided by</dt><dd>${esc(p.s)}</dd></div><div><dt>Betting would close</dt><dd>${exact(p.close)}</dd></div></dl>` : ''}${p.note && p.status === 'rejected' ? `<p class="note sm">${esc(p.note)}</p>` : ''}${earned}<div class="acts">${live ? `<a class="btn main" href="/m/${live.id}">See the market</a>` : ''}${open ? button('share', `/p/${p.id}`, `${ic('share')}Ask friends to vote`) : ''}</div></div></article>`;
+  return `<article class="pitch">${vote}<div>${title}<p class="meta"><span>${cleanCat(p.c)}</span><span>${own ? 'Your pitch' : `By ${short(p.author)}`}</span><span>${label}</span></p>${whole ? `<dl class="facts"><div><dt>Decided by</dt><dd>${esc(p.s)}</dd></div><div><dt>Betting would end</dt><dd>${exact(p.close)}</dd></div></dl>` : ''}${p.note && p.status === 'rejected' ? `<p class="note sm">${esc(p.note)}</p>` : ''}${earned}<div class="acts">${live ? `<a class="btn main" href="/m/${live.id}">See the market</a>` : ''}${open ? button('share', `/p/${p.id}`, `${ic('share')}Ask friends to vote`) : ''}</div></div></article>`;
 }
 const visible = p => !BLOCKED.test(p.q) && (p.status !== 'rejected' || you(p.author));
 export function pitchesHTML() {
@@ -238,9 +238,9 @@ function groupState(g) {
   const ends = groupEnds(g), m = g.marketId && find(g.marketId);
   if (g.status === 'refunded') return '<b>Refunded.</b> Everyone gets their stake back.';
   if (g.status === 'judged') { const wins = g.outcome ? g.openedYes : g.opened - g.openedYes; return `<b>${side(g.outcome)} won.</b> ${g.paid ? (wins ? 'Winners have been paid.' : 'Nobody picked it, so everyone got their stake back.') : `${g.opened < g.members ? `${g.members - g.opened} of ${plural(g.members, 'pick')} still sealed. ` : ''}Payouts by ${exact(groupPaidAt(g))}, or sooner once every pick is open.`}`; }
-  if (now() < ends) return `Betting closes <b>${exact(ends)}</b>.`;
-  if (m) return `<b>Betting has closed.</b> The market decides${m.status === 'proposed' ? `. Its result was posted: ${side(m.outcome)}` : ''}.`;
-  return now() > g.judgeBy ? '<b>The judge never entered a result.</b> Everyone is being refunded.' : `<b>Betting has closed.</b> The judge has until ${exact(g.judgeBy)} to enter the result.`;
+  if (now() < ends) return `Betting ends <b>${exact(ends)}</b>.`;
+  if (m) return `<b>Betting has ended.</b> The market decides${m.status === 'proposed' ? `. Its result was posted: ${side(m.outcome)}` : ''}.`;
+  return now() > g.judgeBy ? '<b>The judge never entered a result.</b> Everyone is being refunded.' : `<b>Betting has ended.</b> The judge has until ${exact(g.judgeBy)} to enter the result.`;
 }
 const myPick = g => { const m = g.me, saved = savedPick(m.sealed); return !m.joined ? (you(g.judge) ? "You're the judge." : '') : m.opened ? `You picked <b>${side(m.pick)}</b>.` : saved ? `You picked <b>${side(saved[0])}</b>. Only this device knows.` : 'Your pick is sealed on another device.'; };
 function groupActs(g) {
@@ -268,7 +268,7 @@ export function groupHTML() {
     act = banned ? '<div class="box"><p class="err">This question breaks the rules on harm or private lives, so it can\'t be joined here.</p></div>'
       : !code && !free ? '<div class="box"><p><b>Got an invite?</b> Only people with the invite link can join. Ask someone in the group to send it to you.</p></div>'
         : g.members >= 50 ? '<div class="box"><p>This group is full.</p></div>'
-          : `<form class="box join" data-f="join"><h2>What's your pick?</h2><div class="two pick">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${S.pick === y ? ' on' : ''}" data-a="gpick" data-id="" data-s="${y ? 'yes' : 'no'}" aria-pressed="${S.pick === y}">${side(y)}${m ? ` <b>${y ? pct(m) : 100 - pct(m)}%</b>` : ''}</button>`).join('')}</div><p class="sm dim">${g.secret ? "Nobody can see your pick until betting closes. You'll open it afterwards." : 'Everyone in the group can see picks.'}</p><p class="err" role="alert"></p><button class="main full" ${S.pick === null ? 'disabled' : ''}>${S.pick === null ? 'Pick YES or NO' : S.me ? `Join for ${strk(g.stake)} STRK` : `Join for ${strk(g.stake)} test STRK`}</button></form>`;
+          : `<form class="box join" data-f="join"><h2>What's your pick?</h2><div class="two pick">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${S.pick === y ? ' on' : ''}" data-a="gpick" data-id="" data-s="${y ? 'yes' : 'no'}" aria-pressed="${S.pick === y}">${side(y)}${m ? ` <b>${y ? pct(m) : 100 - pct(m)}%</b>` : ''}</button>`).join('')}</div><p class="sm dim">${g.secret ? "Nobody can see your pick until betting ends. You'll open it afterwards." : 'Everyone in the group can see picks.'}</p><p class="err" role="alert"></p><button class="main full" ${S.pick === null ? 'disabled' : ''}>${S.pick === null ? 'Pick YES or NO' : S.me ? `Join for ${strk(g.stake)} STRK` : `Join for ${strk(g.stake)} test STRK`}</button></form>`;
   } else if (live && g.me.joined) act = `<div class="box share">${S.qr || ''}<div class="st"><h2>Invite your friends</h2><p class="sm dim">Send the link, or let them scan the code. Only people with it can join.</p><div class="acts">${button('share', inviteLink(g.id), `${ic('share')}Share link`, 'main')}${button('copy', inviteLink(g.id), `${ic('copy')}Copy`)}</div></div></div>`;
   return `${back}<div class="page"><div><p class="dim">${esc(g.name)}</p><h1 class="q">${esc(groupQ(g))}</h1></div><div class="box"><p>${groupState(g)}</p>${myPick(g) ? `<p>${myPick(g)}</p>` : ''}${groupActs(g) ? `<div class="acts">${groupActs(g)}</div>` : ''}${g.me.joined && !g.me.opened && savedPick(g.me.sealed) && g.status === 'open' ? button('backup', g.id, 'Back up my pick', 'more') : ''}</div>${act}
     <dl class="facts">${fact('Pot', `${strk(g.stake * BigInt(g.members))} STRK`)}${fact('Each person', `${strk(g.stake)} STRK`)}${fact('Decided by', m ? `<a href="/m/${m.id}">The public market</a>` : you(g.judge) ? 'You' : `Judge ${short(g.judge)}`)}</dl><section><h2>${plural(g.members, 'person', 'people')} in</h2>${seats}</section></div>`;
@@ -280,7 +280,7 @@ export function besideHTML() {
   // Phones show the slip in a sheet instead, and there must only be one.
   if (['markets', 'market'].includes(S.page)) return wide.matches ? `<div class="panel">${slipHTML()}</div>` : '';
   if (['pitch', 'onepitch'].includes(S.page)) return howto('How pitching works', [['Ask a question', 'It needs a date and a website that will show the answer.'], [`Get ${plural(S.target, 'vote')}`, 'Your own vote counts. Share the link to get the rest.'], ['An AI checks it', 'It searches the web, then lists clear questions and rejects the rest with a reason.'], ['You earn 1% of the pool', 'Paid by itself when the market settles.']]);
-  if (['groups', 'group'].includes(S.page)) return howto('How group bets work', [['Pick a market and a stake', 'Everyone in the group stakes the same.'], ['Send the link', 'Only people who have it can join, up to 50.'], ['Picks stay sealed', 'Nobody sees who picked what until betting closes. Then everyone opens theirs.'], ['Winners split the pot', 'The market decides, and payouts are automatic. There is no fee.']]);
+  if (['groups', 'group'].includes(S.page)) return howto('How group bets work', [['Pick a market and a stake', 'Everyone in the group stakes the same.'], ['Send the link', 'Only people who have it can join, up to 50.'], ['Picks stay sealed', 'Nobody sees who picked what until betting ends. Then everyone opens theirs.'], ['Winners split the pot', 'The market decides, and payouts are automatic. There is no fee.']]);
   if (S.page === 'bets') return howto('Getting paid', [['The result is posted', 'Most post by themselves soon after the answer is known.'], ['24 hours to dispute it', 'If a result is wrong, you can challenge it.'], ['Winnings arrive', "They're sent to your account. There's nothing to collect."]]);
   return '';
 }
@@ -288,5 +288,5 @@ export function besideHTML() {
 export function leftListHTML() {
   const open = record().open.slice(0, 4), list = open.length ? open : S.markets.filter(isOpen).sort((a, b) => a.close - b.close).slice(0, 5);
   if (!list.length) return '';
-  return `<div class="panel mini"><h2>${open.length ? 'Your open bets' : 'Ending next'}</h2>${list.map(m => `<a href="/m/${m.id}">${tile(m, 'small')}<span><b class="q">${esc(m.q)}</b><small>${open.length ? stakeText(m).replace(/<\/?b>/g, '') : `Closes ${until(m.close)}`}</small></span></a>`).join('')}${open.length ? '<a class="all" href="/bets">See all your bets</a>' : ''}</div>`;
+  return `<div class="panel mini"><h2>${open.length ? 'Your open bets' : 'Ending next'}</h2>${list.map(m => `<a href="/m/${m.id}">${tile(m, 'small')}<span><b class="q">${esc(m.q)}</b><small>${open.length ? stakeText(m).replace(/<\/?b>/g, '') : `Ends ${until(m.close)}`}</small></span></a>`).join('')}${open.length ? '<a class="all" href="/bets">See all your bets</a>' : ''}</div>`;
 }

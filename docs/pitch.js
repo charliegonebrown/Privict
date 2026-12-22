@@ -46,7 +46,7 @@ export function pitchProblem({ q, where, look, close, now }) {
   const end = deadline(q, now);
   if (!end) return 'Add a date to the question, like "by January 31, 2027", so everyone knows when it ends.';
   if (end <= now) return 'The date in your question has passed.';
-  if (close > end) return 'Betting would close after the date in your question. Choose fewer days or a later date.';
+  if (close > end) return 'Betting would end after the date in your question. Choose fewer days or a later date.';
   // Award names such as Best Picture are fine.
   const opinion = q.replace(/\b(win|wins|won)\b.*?\b(best|greatest) \w+/gi, '').match(VAGUE);
   if (opinion) return `People can disagree about "${opinion[0]}". Ask about something that can be counted or confirmed.`;

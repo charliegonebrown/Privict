@@ -13,7 +13,7 @@ const PER_RUN = 2, DAILY = 20, RETRY = 3600, TRIES = 4;
 const CATEGORIES = new Set(['Sport', 'Crypto', 'Politics', 'World', 'Entertainment', 'Tech', 'Crime', 'Gossip']);
 const FAILED = {
   allowed: "It isn't allowed by the market rules.", unknown: 'The answer is already known.', clear: "It isn't clear what counts as YES or NO.",
-  source: "The source may not show the answer.", timing: 'The answer could be known before betting closes.', new: 'A market like this is already open.',
+  source: "The source may not show the answer.", timing: 'The answer could be known before betting ends.', new: 'A market like this is already open.',
 };
 const SCEPTIC = '\n\nBe sceptical this time. Look for any real reason this pitch should not be listed, but do not invent one.';
 
@@ -82,7 +82,7 @@ export async function decidePitches(chain, me, send, log = console.log) {
         const found = await get('/public-search' + searchQuery(p.q)).catch(() => null);
         const match = suggest(found, p.q, now, { allowed: t => !BLOCKED_WORDS.test(t) }).find(m => m.exact);
         const live = match && open.find(m => m.pm === match.pm);
-        const [where, ...look] = p.s.split(':'), problem = match ? null : p.close <= now + 3600 ? 'Its closing date passed before it could be listed.' : pitchProblem({ q: p.q, where, look: look.join(':'), close: p.close, now });
+        const [where, ...look] = p.s.split(':'), problem = match ? null : p.close <= now + 3600 ? 'Its end date passed before it could be listed.' : pitchProblem({ q: p.q, where, look: look.join(':'), close: p.close, now });
         if (live) { label = 'linked to a market that is already open'; calls = [tx.review(config, p.id, live.id, 'The same question is already open, so this pitch now points to it.')]; }
         else if (match) { label = 'listed'; calls = approve(match, 'Clear question. Its result will post automatically.'); }
         else if (problem) reject(problem);

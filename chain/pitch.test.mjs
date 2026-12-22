@@ -21,7 +21,7 @@ test('accepts a clear pitch and explains a weak one', () => {
   assert.equal(problem({}), null);
   assert.match(problem({ q: 'Will lamine yamal play a match this year?' }), /"this year" isn't exact/);
   assert.match(problem({ q: 'Will Lamine Yamal play a match?' }), /Add a date/);
-  assert.match(problem({ q: 'Will Lamine Yamal play by December 31, 2026?' }), /close after the date/);
+  assert.match(problem({ q: 'Will Lamine Yamal play by December 31, 2026?' }), /end after the date/);
   assert.match(problem({ q: 'Will Lamine Yamal play by March 1, 2026?' }), /has passed/);
   assert.match(problem({ q: 'Will Yamal be the best player of January 2027?' }), /disagree about "best"/);
   assert.equal(problem({ q: 'Will Dune win Best Picture in March 2027?' }), null);

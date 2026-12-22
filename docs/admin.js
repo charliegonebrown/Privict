@@ -30,7 +30,7 @@ export function adminHTML() {
   if (isArbiter()) out += part('Disputes', toRule().map(m => item(`Market ${m.id}, result posted: ${side(m.outcome)}`, m.q, `Decided by: ${esc(m.s)}. ${strk(pot(m))} STRK in pool. Rule by ${exact(m.stageAt + 7 * DAY)}, or everyone is refunded.`, same(m.proposer, S.me) ? `<p class="note">You posted this result, so you can't rule on it.</p>${button('call', m.id, 'Call off and refund')}` : `${yesNo('rule', m.id)}${button('call', m.id, 'Call off')}`)), 'No disputes right now.');
   if (!isOwner()) return out;
   const live = S.markets.filter(isOpen), late = S.markets.filter(needsResult);
-  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id}, ${p.votes} votes, ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would close ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}${p.referred ? `<br><b>The AI passed this to you.</b> ${esc(p.note)}` : needsMe(p) ? '' : '<br>The AI will check this soon. You can decide first if you want.'}`, `${p.votes >= S.target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${S.target} votes.`);
+  out += part('Pitches to review', toReview().map(p => item(`Pitch ${p.id}, ${p.votes} votes, ${esc(cleanCat(p.c))}`, p.q, `Decided by: ${esc(p.s)}. Betting would end ${exact(p.close)}.${p.close <= now() + 3600 ? ' <b>That date has passed.</b>' : ''}${p.referred ? `<br><b>The AI passed this to you.</b> ${esc(p.note)}` : needsMe(p) ? '' : '<br>The AI will check this soon. You can decide first if you want.'}`, `${p.votes >= S.target ? button('approve', p.id, 'Approve', 'main') : ''}${button('reject', p.id, 'Reject')}`)), `Pitches appear here at ${S.target} votes.`);
   const byAI = S.pitches.filter(p => p.byAI && !p.referred).sort((a, b) => b.id - a.id).slice(0, 10);
   out += part('Decided by the AI', byAI.map(p => { const m = find(p.marketId); return item(`Pitch ${p.id}, ${p.status === 'approved' ? 'listed' : 'rejected'}`, p.q, esc(p.note), m && m.status === 'open' ? button('call', m.id, 'Call off this market') : ''); }), 'Its decisions and reasons will show here.');
   out += `<section><h2>Pitch settings</h2><div class="list"><div class="box"><h3>AI reviewer is ${aiOn() ? 'on' : 'off'}</h3><p class="sm dim">${aiOn() ? 'It lists clear pitches, rejects bad ones with a reason, and passes unclear ones to you.' : 'You decide every pitch.'}</p><div class="acts">${aiOn() ? button('aioff', '', 'Turn off') : button('aion', '', 'Turn on', 'main')}</div></div><form class="box" data-f="votes"><label>Votes a pitch needs<input id="a-votes" type="number" min="1" max="1000" required placeholder="${S.target}"></label><p class="sm dim">Now: ${S.target}. A low number is fine for testing, but anyone can vote from several accounts.</p><p class="err"></p><button>Change</button></form></div></section>`;
@@ -38,14 +38,14 @@ export function adminHTML() {
   out += `<section><h2>System</h2><div class="box">${systemHTML()}</div></section>`;
   out += `<section><h2>Fees</h2><div class="box"><p class="huge">${strk(S.roles.fees)} <small>STRK</small></p><div class="acts">${button('fees', '', 'Collect fees', 'main', S.roles.fees ? '' : 'disabled')}</div></div></section>`;
   out += `<section><h2>People and accounts</h2><div class="list"><form class="box" data-f="arbiter"><label>Arbiter<input id="a-arbiter" autocomplete="off" required placeholder="0x…"></label><p class="sm dim wrap">Now: ${isArbiter() ? 'you' : S.roles.arbiter}. Rules on disputes. They can't post results on pitched markets.</p><p class="err"></p><button>Change arbiter</button></form><form class="box" data-f="handover"><label>Hand over admin<input id="a-owner" autocomplete="off" required placeholder="0x…"></label><p class="sm dim wrap">${BigInt(S.roles.invited) ? `Waiting for ${S.roles.invited} to accept.` : 'The new wallet has to accept before anything changes.'}</p><p class="err"></p><div class="acts"><button>Send invitation</button>${BigInt(S.roles.invited) ? button('uninvite', '', 'Withdraw', '', 'type="button"') : ''}</div></form><div class="box"><h3>Updater account</h3><p class="sm dim wrap">${S.roles.operator}</p><p class="sm dim">Lists markets, starts pools, posts results and pays winners. It can't take fees or change who is in charge. Top it up with test STRK when it runs low.</p><div class="acts">${button('copy', S.roles.operator, 'Copy address')}</div></div></div></section>`;
-  out += `<details><summary>Call off an open market (${live.length})</summary><div class="calls">${live.map(m => `<div><span><b>${esc(m.q)}</b><small>Market ${m.id}, ${strk(pot(m))} STRK in pool, closes ${day(m.close)}</small></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
+  out += `<details><summary>Call off an open market (${live.length})</summary><div class="calls">${live.map(m => `<div><span><b>${esc(m.q)}</b><small>Market ${m.id}, ${strk(pot(m))} STRK in pool, ends ${day(m.close)}</small></span>${button('call', m.id, 'Call off')}</div>`).join('')}</div></details>`;
   return out;
 }
 
 // ---- approving a pitch by hand, with advice from the AI and matches on Polymarket
 let matches = [];
 const advice = new Map();
-const CHECKED = { unknown: ['Answer still unknown', 'The answer may already be known'], clear: ['Clear YES or NO', 'People could disagree on the answer'], source: ['Source fits', 'The source may not show the answer'], timing: ['Closes in time', 'The answer could come out before betting closes'], new: ['Not listed already', 'A similar market is already open'], allowed: ['Within the rules', 'It may break the market rules'] };
+const CHECKED = { unknown: ['Answer still unknown', 'The answer may already be known'], clear: ['Clear YES or NO', 'People could disagree on the answer'], source: ['Source fits', 'The source may not show the answer'], timing: ['Ends in time', 'The answer could come out before betting ends'], new: ['Not listed already', 'A similar market is already open'], allowed: ['Within the rules', 'It may break the market rules'] };
 function adviceHTML(id) {
   const a = advice.get(id);
   if (!a || a.state === 'working') return '<p class="dim">The AI is searching the web about this pitch…</p>';
@@ -53,7 +53,7 @@ function adviceHTML(id) {
   if (a.state !== 'done') return `<p class="sm dim">${esc(a.why || "The AI check isn't available right now.")}</p>`;
   const checks = Object.entries(CHECKED).map(([k, [good, bad]]) => `<li>${a.checks?.[k] === true ? good : a.checks?.[k] === false ? `<b>${bad}</b>` : `Not sure: ${good.toLowerCase()}`}</li>`).join('');
   const pages = (a.pages || []).filter(x => /^https:\/\//.test(x.url)).map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title || 'Page it read')}</a>`).join('<br>');
-  return `<div class="note st"><p><b>AI advice: ${{ approve: 'looks good', fix: 'needs a closer look', reject: 'reject' }[a.advice] || 'needs a closer look'}</b></p><p>${esc(a.why)}</p><ul class="plain sm">${checks}</ul>${a.better ? `<p class="sm">Better wording: ${esc(a.better)}</p>` : ''}${pages ? `<p class="sm">${pages}</p>` : ''}${a.searched ? '' : "<p class=\"sm\">It didn't find any pages, so check this yourself.</p>"}<p class="sm dim">AI can be wrong. You decide.</p></div>`;
+  return `<div class="note st"><p><b>AI advice: ${{ approve: 'looks good', fix: 'needs another look', reject: 'reject' }[a.advice] || 'needs another look'}</b></p><p>${esc(a.why)}</p><ul class="plain sm">${checks}</ul>${a.better ? `<p class="sm">Better wording: ${esc(a.better)}</p>` : ''}${pages ? `<p class="sm">${pages}</p>` : ''}${a.searched ? '' : "<p class=\"sm\">It didn't find any pages, so check this yourself.</p>"}<p class="sm dim">AI can be wrong. You decide.</p></div>`;
 }
 const asking = id => dialog().open && dialog().querySelector(`[data-review="${id}"]`);
 async function askAdvice(id) {
@@ -64,14 +64,14 @@ async function askAdvice(id) {
     if (advice.get(id).state !== 'working') break;
     await new Promise(r => setTimeout(r, 3000));
   }
-  if (!advice.get(id) || advice.get(id).state === 'working') advice.set(id, { state: 'failed', why: 'The AI check is taking too long. Close this and try again.' });
+  if (!advice.get(id) || advice.get(id).state === 'working') advice.set(id, { state: 'failed', why: 'The AI check is taking too long. Try again in a minute.' });
   const box = dialog().querySelector(`[data-advice="${id}"]`);
   if (box) box.innerHTML = adviceHTML(id);
 }
 async function approve(id) {
   const p = S.pitches[id - 1], host = site(p.s.split(':')[0]);
-  const matchCards = () => matches.map((m, i) => `<article class="box"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Closes ${exact(m.close)}. YES ${m.p}%.</p><h3 class="q">${esc(m.q)}</h3></div>${m.differs ? '<p class="note sm">Check carefully: a number, date or key word is different.</p>' : ''}${button('approvematch', id, 'Use this match', m.exact ? 'main' : '', `data-s="${i}"`)}</article>`).join('');
-  const show = note => open(`<div class="st" data-review="${id}">${closer}<h2>Approve this pitch</h2><h3 class="q">${esc(p.q)}</h3><p>Decided by: ${esc(p.s)}${host ? `. <a href="https://${host}" target="_blank" rel="noopener noreferrer">Open ${host}</a>` : ''}</p><p class="sm"><b>Check before you approve</b></p><ul class="plain sm"><li>Is the answer still unknown today?</li><li>Will that source clearly show YES or NO?</li><li>Does betting close before the answer is out? It closes ${exact(p.close)}.</li></ul><div data-advice="${id}" aria-live="polite">${adviceHTML(id)}</div><p class="dim">${note}</p>${matchCards()}${p.close > now() + 3600 ? button('approveown', id, 'List as pitched, anyone can post the result') : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>'}</div>`);
+  const matchCards = () => matches.map((m, i) => `<article class="box"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Ends ${exact(m.close)}. YES ${m.p}%.</p><h3 class="q">${esc(m.q)}</h3></div>${m.differs ? '<p class="note sm">Check carefully: a number, date or key word is different.</p>' : ''}${button('approvematch', id, 'Use this match', m.exact ? 'main' : '', `data-s="${i}"`)}</article>`).join('');
+  const show = note => open(`<div class="st" data-review="${id}">${closer}<h2>Approve this pitch</h2><h3 class="q">${esc(p.q)}</h3><p>Decided by: ${esc(p.s)}${host ? `. <a href="https://${host}" target="_blank" rel="noopener noreferrer">Open ${host}</a>` : ''}</p><p class="sm"><b>Check before you approve</b></p><ul class="plain sm"><li>Is the answer still unknown today?</li><li>Will that source clearly show YES or NO?</li><li>Does betting end before the answer is out? It ends ${exact(p.close)}.</li></ul><div data-advice="${id}" aria-live="polite">${adviceHTML(id)}</div><p class="dim">${note}</p>${matchCards()}${p.close > now() + 3600 ? button('approveown', id, 'List as pitched, anyone can post the result') : '<p class="note">The date pitched has passed, so it can only be listed with a match.</p>'}</div>`);
   if (advice.get(id)?.state === 'failed') advice.delete(id);
   matches = []; show('Looking for this question on Polymarket…');
   askAdvice(id);
@@ -80,8 +80,8 @@ async function approve(id) {
     const res = await fetch('/find' + searchQuery(p.q), { signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('Search answered ' + res.status);
     matches = suggest(await res.json(), p.q, now(), { allowed: t => !BLOCKED.test(t) });
-    note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and closing time shown here.' : 'No match found. Anyone can post the result with a deposit.';
-  } catch { note = "Couldn't search Polymarket right now. Close this and try again, or list it as pitched."; }
+    note = matches.length ? 'Choose a match and the result posts automatically. The market will use the wording and end time shown here.' : 'No match found. Anyone can post the result with a deposit.';
+  } catch { note = "Couldn't search Polymarket right now. Try again in a minute, or list it as pitched."; }
   if (asking(id) && !S.busy) show(note);
 }
 

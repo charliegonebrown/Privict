@@ -1,7 +1,7 @@
 {
   "name": "Privict",
   "short_name": "Privict",
-  "description": "Bet YES or NO on what happens next.",
+  "description": "Private prediction market on Starknet.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#00120b",

@@ -5,7 +5,7 @@ import { searchQuery, suggest } from './match.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
 import { $, BLOCKED, DEPOSIT, FEE_ROOM, S, alerts, byPool, calm, canAdmin, canOpen, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, store, strk, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
-import { button, closer, copy, dialog, empty, open, paint, share, sheet, shut, toast, working } from './ui.js';
+import { button, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
 import { LATER, accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, practiceWallet, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
@@ -121,7 +121,7 @@ async function checkOlder() {
   }
   if (`${S.me} ${S.secret?.address || ''}` === id && list.length) { S.owed.list = list; draw(); }
 }
-/** A practice account needs nobody's approval, so its picks open by themselves once betting has closed. */
+/** A practice account needs nobody's approval, so its picks open by themselves once betting has ended. */
 const opened = new Set();
 async function openQuietly() {
   if (!S.wallet?.practice || S.busy) return;
@@ -239,6 +239,8 @@ function draw() {
   $('home').hidden = !home; $('view').hidden = home;
   const notice = (S.soon ? '<div class="notice plain"><p><b>Privict is being upgraded.</b> <span class="dim">Betting opens again in a few minutes.</span></p></div>' : S.failed && S.markets.length ? `<div class="notice plain"><p class="sm">Starknet isn't answering, so this may be a few minutes old. Trying again.</p>${button('retry', '', 'Try now')}</div>` : '') + (['markets', 'bets'].includes(S.page) ? alertsHTML() : '');
   paint($('alerts'), notice); $('alerts').hidden = !notice;
+  // The market in an open slip can end while someone is looking around.
+  if (S.slip && sheetSlip() && !(find(S.slip.id) && isOpen(find(S.slip.id)))) { shut(); toast('Betting on this market has ended.'); }
   if (!S.slip || !find(S.slip.id) || !isOpen(find(S.slip.id))) { const [first] = topMarkets().length ? topMarkets() : S.markets.filter(isOpen).sort(byPool); S.slip = first ? { id: first.id, yes: true, amount: S.slip?.amount || 5 } : null; }
   if (m && isOpen(m) && S.slip.id !== m.id) S.slip = { ...S.slip, id: m.id, yes: true };
   if (home) drawHome();
@@ -288,14 +290,17 @@ const slideTo = n => $('feat').scrollTo({ left: n * step(), behavior: calm.match
 const rest = () => { restUntil = Date.now() + 12000; };
 function nextCard() {
   const el = $('feat'), box = el.getBoundingClientRect();
-  if (!playing || document.hidden || Date.now() < restUntil || dialog().open || $('home').hidden || $('top').hidden || box.bottom < 80 || box.top > innerHeight || el.matches(':hover') || el.contains(document.activeElement)) return;
+  if (!playing || document.hidden || Date.now() < restUntil || covered() || $('home').hidden || $('top').hidden || box.bottom < 80 || box.top > innerHeight || el.matches(':hover') || el.contains(document.activeElement)) return;
   slideTo(atEnd() ? 0 : Math.round(el.scrollLeft / step()) + 1);
 }
 
 // ---- the slip
 const quote = () => { const el = $('quote'); if (el) el.innerHTML = quoteHTML(); if ($('go')) $('go').textContent = slipLabel(); for (const b of document.querySelectorAll('.chips [data-a=stake]')) b.classList.toggle('on', Number(b.dataset.id) === S.slip.amount); };
-const openSlip = () => (wide.matches ? draw() : open(slipHTML(), 'bottom'));
-const reslip = () => { if (wide.matches) draw(); else if (dialog().querySelector('.slip')) paint(dialog(), slipHTML()); };
+const openSlip = () => (wide.matches ? draw() : open(slipHTML(), 'live'));
+const sheetSlip = () => dialog().open && !!dialog().querySelector('.slip');
+const reslip = () => { if (wide.matches) draw(); else if (sheetSlip()) recast(slipHTML()); };
+/** Something is in front of the page. A lowered slip isn't. */
+const covered = () => dialog().open && !lowered();
 const setStake = n => { S.slip.amount = Math.min(10000, Math.max(0, n)); };
 
 // ---- dialogs with forms
@@ -305,19 +310,19 @@ let forMarket = null;
 /** First choose what to bet on. */
 function chooseMarket(text = '') {
   const words = text.trim().toLowerCase(), list = S.markets.filter(m => isOpen(m) && m.close > now() + 3600 && `${m.q} ${m.e || ''} ${m.c}`.toLowerCase().includes(words)).sort(byPool).slice(0, 12);
-  return list.map(m => `<button data-a="friends" data-id="${m.id}"><b class="q">${esc(m.q)}</b><small>YES ${pct(m)}%, closes ${until(m.close)}</small></button>`).join('') || '<p class="dim">Nothing matches that.</p>';
+  return list.map(m => `<button data-a="friends" data-id="${m.id}"><b class="q">${esc(m.q)}</b><small>YES ${pct(m)}%, ends ${until(m.close)}</small></button>`).join('') || '<p class="dim">Nothing matches that.</p>';
 }
 function newGroup() { open(`<div class="st">${closer}<h2>What's the bet?</h2><input id="g-find" type="search" placeholder="Search markets" aria-label="Search markets"><div class="choose" id="g-list">${chooseMarket()}</div>${button('ownquestion', '', 'Ask your own question instead', 'more')}</div>`); }
 async function groupForm(marketId) {
   if (!(await needWallet(() => groupForm(marketId)))) return;
   forMarket = marketId ? find(marketId) : null; S.pick = null;
-  const own = `<label>Question<input id="g-q" maxlength="130" required placeholder="Will…?"></label>`, judge = `<label>Judge's address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Someone you all trust, who isn't betting. They enter the result.</p><div class="two"><label>Betting closes in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>`;
-  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting closes ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><label>Each person stakes<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} STRK</option>`).join('')}</select></label>${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody sees them until betting closes. Everyone then has to open theirs to win.</small></span></label>${foot('Create group')}</form>`);
+  const own = `<label>Question<input id="g-q" maxlength="130" required placeholder="Will…?"></label>`, judge = `<label>Judge's address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Someone you all trust, who isn't betting. They enter the result.</p><div class="two"><label>Betting ends in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>`;
+  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting ends ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><label>Each person stakes<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} STRK</option>`).join('')}</select></label>${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody sees them until betting ends. Everyone then has to open theirs to win.</small></span></label>${foot('Create group')}</form>`);
 }
 async function pitchForm() {
   if (!(await needWallet(pitchForm))) return;
   matches = []; picked = null;
-  open(`<form class="st" data-f="pitch">${closer}<h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><p class="sm dim">Include a date, like "by January 31, 2027".</p><div id="p-m" class="st" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Closes in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>Website that will show the answer<input id="p-s" maxlength="76" required list="p-sites" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="laliga.com"></label><datalist id="p-sites"></datalist><label id="p-lw">What to look for there<input id="p-l" maxlength="60" required placeholder="Match report, starting line-up"></label>${foot('Submit pitch')}<p class="sm dim">Voting lasts 7 days, and your own vote counts.</p></form>`);
+  open(`<form class="st" data-f="pitch">${closer}<h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><p class="sm dim">Include a date, like "by January 31, 2027".</p><div id="p-m" class="st" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Ends in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>Website that will show the answer<input id="p-s" maxlength="76" required list="p-sites" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="laliga.com"></label><datalist id="p-sites"></datalist><label id="p-lw">What to look for there<input id="p-l" maxlength="60" required placeholder="Match report, starting line-up"></label>${foot('Submit pitch')}<p class="sm dim">Voting lasts 7 days, and your own vote counts.</p></form>`);
   listSites();
 }
 const listSites = () => { $('p-sites').innerHTML = (SOURCES[$('p-c').value] || []).map(x => `<option value="${x}">`).join(''); };
@@ -330,7 +335,7 @@ async function suggestPitch() {
     matches = res.ok ? suggest(await res.json(), text, now(), { from: 8 * DAY, to: 170 * DAY, allowed: t => !BLOCKED.test(t) }) : [];
   } catch { matches = []; }
   if (!$('p-q') || $('p-q').value.trim() !== text) return;
-  $('p-m').innerHTML = matches.length ? `<p class="sm">Is it one of these? Its result will post automatically.</p>${matches.map((m, i) => `<article class="box"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Closes ${exact(m.close)}. YES ${m.p}%.</p><h3 class="q">${esc(m.q)}</h3></div>${m.differs ? '<p class="note sm">Check carefully: a number, date or key word is different.</p>' : ''}${button('usematch', '', 'Use this question', m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('')}` : '';
+  $('p-m').innerHTML = matches.length ? `<p class="sm">Is it one of these? Its result will post automatically.</p>${matches.map((m, i) => `<article class="box"><div><p class="sm dim">${m.exact ? '<b>Same question.</b> ' : ''}Ends ${exact(m.close)}. YES ${m.p}%.</p><h3 class="q">${esc(m.q)}</h3></div>${m.differs ? '<p class="note sm">Check carefully: a number, date or key word is different.</p>' : ''}${button('usematch', '', 'Use this question', m.exact ? 'main' : '', `type="button" data-s="${i}"`)}</article>`).join('')}` : '';
 }
 const words = s => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []);
 const duplicate = text => { const a = words(text); return [...S.markets.filter(isOpen), ...S.pitches.filter(p => p.status === 'voting')].find(x => { const b = words(x.q), both = [...a].filter(w => b.has(w)).length; return both / Math.max(a.size, b.size, 1) >= 0.75; }); };
@@ -340,7 +345,7 @@ const openPick = (id, pick, salt) => send(tx.openPick(S.chain.config, id, S.me, 
 
 // ---- actions
 const ACTIONS = {
-  shut, cat: id => { S.cat = id; S.sort = 'popular'; limit = 24; $('feat').scrollLeft = 0; draw(); if ($('home').getBoundingClientRect().top < 0) scrollTo(0, 0); $('cats').querySelector(`[data-c="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
+  shut: leave, lower: () => (lowered() ? raise() : lower()), cat: id => { S.cat = id; S.sort = 'popular'; limit = 24; $('feat').scrollLeft = 0; draw(); if ($('home').getBoundingClientRect().top < 0) scrollTo(0, 0); $('cats').querySelector(`[data-c="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   sort: id => { S.sort = id; limit = 24; draw(); if (id !== 'popular') scrollTo(0, 0); }, showmore: () => { limit += 24; draw(); },
   slide: n => { rest(); slideTo(Number(n)); }, play: () => { playing = !playing; restUntil = 0; dots(); },
   retry: () => { S.failed = false; draw(); load(); },
@@ -398,7 +403,7 @@ const ACTIONS = {
   usematch: (_, i) => {
     picked = matches[i]; $('p-q').value = picked.q; $('p-s').value = picked.s;
     $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = true; $('p-lw').hidden = true;
-    $('p-m').innerHTML = `<p class="note">Matched. Betting would close ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
+    $('p-m').innerHTML = `<p class="note">Matched. Betting would end ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
   },
 };
 const short = n => S.balance !== null && S.balance < BigInt(n) + FEE_ROOM;
@@ -411,7 +416,7 @@ const FORMS = {
     if (!stake) return 'Enter how much to stake.';
     if (!(await needWallet(openSlip))) return;
     const m = find(id);
-    if (!isOpen(m)) return 'Betting on this market has closed.';
+    if (!isOpen(m)) return 'Betting on this market has ended.';
     if (quiet && hasCreator(m) && same(m.creator, S.me)) { S.hide = false; reslip(); return; }
     if (!quiet && short(stake)) return MORE();
     await send(tx.bet(S.chain.config, id, yes, stake), '', quiet ? { fund: stake } : null, hash => open(ticketHTML(find(id), yes, stake, hash, quiet)));
@@ -444,7 +449,7 @@ const FORMS = {
       invite = [s.r, s.s];
     }
     const sealed = g.secret ? await sealPick(pick) : null;
-    if (await send(tx.joinGroup(S.chain.config, g.id, { stake: g.stake, yes: pick, sealed, invite }), g.secret ? "You're in. Come back when betting closes to open your pick." : "You're in.")) { if (code) rememberInvite(g.id, code); S.qr = ''; await loadGroup(); draw(); }
+    if (await send(tx.joinGroup(S.chain.config, g.id, { stake: g.stake, yes: pick, sealed, invite }), g.secret ? "You're in. Come back when betting ends to open your pick." : "You're in.")) { if (code) rememberInvite(g.id, code); S.qr = ''; await loadGroup(); draw(); }
   },
   async pitch() {
     const text = $('p-q').value.trim(), look = $('p-l').value.trim(), days = Number($('p-d').value);
@@ -466,9 +471,16 @@ const FORMS = {
 
 // ---- events
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-a]');
-  if (b) { ACTIONS[b.dataset.a]?.(b.dataset.id, b.dataset.s); return; }
-  if (e.target === dialog() && !S.busy && !dialog().querySelector('form:not(.slip)')) { shut(); return; }
+  const b = e.target.closest('[data-a]'), d = dialog(), does = b?.dataset.a;
+  // Touching a lowered sheet brings it back up.
+  if (lowered() && d.contains(e.target) && does !== 'shut' && does !== 'lower') { raise(); if (does !== 'side') return; }
+  if (b) { ACTIONS[does]?.(b.dataset.id, b.dataset.s); return; }
+  if (e.target === d) {
+    const r = d.getBoundingClientRect(), outside = e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right;
+    // On phones, a tap outside lowers the slip or form instead of throwing it away.
+    if (outside && !S.busy && (phone.matches || !d.querySelector('form:not(.slip)'))) lower();
+    return;
+  }
   const a = e.target.closest('a[href]');
   if (!a || a.target || a.origin !== location.origin || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
@@ -503,7 +515,7 @@ $('feat').addEventListener('keydown', e => {
   if (!by || e.target !== $('feat')) return;
   e.preventDefault(); rest(); slideTo(Math.round($('feat').scrollLeft / step()) + by);
 });
-addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !dialog().open) { e.preventDefault(); ACTIONS.search(); } if (e.key === 'Escape' && document.activeElement?.id === 'q') ACTIONS.unsearch(); });
+addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !covered()) { e.preventDefault(); ACTIONS.search(); } if (e.key === 'Escape') { if (document.activeElement?.id === 'q') ACTIONS.unsearch(); else if (lowered()) leave(); } });
 setInterval(nextCard, 5000);
 wide.addEventListener('change', () => { if (dialog().querySelector('.slip')) shut(); draw(); });
 history.scrollRestoration = 'manual';
@@ -531,5 +543,5 @@ const comeBack = (async () => {
   }
 })();
 await load(); await comeBack;
-setInterval(() => { if (!document.hidden && !S.busy && !dialog().open) load(); }, 30000);
-addEventListener('visibilitychange', () => { if (!document.hidden && !S.busy && !dialog().open) load(); });
+setInterval(() => { if (!document.hidden && !S.busy && !covered()) load(); }, 30000);
+addEventListener('visibilitychange', () => { if (!document.hidden && !S.busy && !covered()) load(); });
