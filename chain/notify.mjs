@@ -1,13 +1,14 @@
 // Optional: posts result alerts to a Telegram channel. Does nothing until both settings exist.
 // Only public market information is sent, never who bet.
 const API = process.env.TELEGRAM_API || 'https://api.telegram.org';
-const SITE = 'https://privict.vercel.app/#bets';
+const SITE = 'https://privict.vercel.app/bets';
 
 const until = t => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
 export const texts = {
   result: (m, yes, at) => `Result posted: ${yes ? 'YES' : 'NO'}\n\n${m.q}\n\nIf you bet on this and the result is wrong, you can dispute it until ${until(at + 86400)}.\n${SITE}`,
-  disputed: m => `Result disputed\n\n${m.q}\n\nThe arbiter has until ${until(m.stageAt + 7 * 86400)} to decide. If there's no decision, everyone can take their stake back.`,
-  off: m => `Market called off\n\n${m.q}\n\nEveryone can take their stake back.\n${SITE}`,
+  disputed: m => `Result disputed\n\n${m.q}\n\nThe arbiter has until ${until(m.stageAt + 7 * 86400)} to decide. If there's no decision, everyone gets their stake back.`,
+  paid: m => `Final result: ${m.outcome ? 'YES' : 'NO'}\n\n${m.q}\n\nWinners are being paid now. There's nothing to collect.\n${SITE}`,
+  off: m => `Market called off\n\n${m.q}\n\nEveryone gets their stake back.\n${SITE}`,
 };
 
 /** A failed alert is logged but never stops an update. The bot's token is never logged. */

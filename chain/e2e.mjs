@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { Account } from 'starknet';
 import { review } from './review.mjs';
-import { Chain, DAY, PRIVACY, STRK, hex, seal, tx } from '../docs/starknet.js';
+import { Chain, DAY, PRIVACY, STRK, hex, tx, winnings } from '../docs/starknet.js';
 
 process.env.RPC_URL = 'http://127.0.0.1:5050/rpc';
 process.env.PRIVICT_SECRET = 'local test secret, never used anywhere real';
@@ -16,12 +16,13 @@ const sentAlerts = [];
 createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => { sentAlerts.push(JSON.parse(body).text); res.end('{}'); }); }).listen(8098);
 const lib = await import('./lib.mjs');
 const { run } = await import('./updater.mjs');
+const practice = await import('./practice.mjs');
 
 // A stand-in for Polymarket: 12 questions across categories.
 const later = h => new Date(Date.now() + h * 36e5).toISOString();
 const topics = { sports: ['Will Rovers win the cup final?', 'Will the tennis final go to five sets?', 'Will a rookie top the scoring chart?'], crypto: ['Will Bitcoin reach a new high?', 'Will Ethereum fees double?'], politics: ['Will the budget pass by spring?', 'Will turnout beat the last vote?'], geopolitics: ['Will the two countries sign a treaty?'], movies: ['Will the space film open first?', 'Will the sequel score above 80?'], tech: ['Will the new phone launch early?', 'Will the rocket fly again soon?'] };
 let n = 0;
-const questions = Object.entries(topics).flatMap(([tag, list]) => list.map(question => ({ tag, title: 'Event ' + ++n, m: { id: String(1000 + n), question, outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: later(48 + n), volumeNum: 100 - n, resolutionSource: 'https://www.example.org/x' } })));
+const questions = Object.entries(topics).flatMap(([tag, list]) => list.map(question => ({ tag, title: 'Event ' + ++n, m: { id: String(1000 + n), question, description: `Resolves to "Yes" if it happens.\n\nRule ${n}.`, outcomes: '["Yes","No"]', outcomePrices: '["0.6","0.4"]', active: true, closed: false, acceptingOrders: true, endDate: later(48 + n), volumeNum: 100 - n, resolutionSource: 'https://www.example.org/x' } })));
 createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/public-search') return res.end(JSON.stringify({ events: questions.filter(q => q.tag === 'pitched').map(q => ({ title: q.title, markets: [q.m] })) }));
@@ -31,7 +32,7 @@ createServer((req, res) => {
 }).listen(8099);
 const keep = async () => { const result = await run({ limit: 50 }); assert.equal(result?.failed, 0); return result; };
 
-const CHAIN_FILE = new URL('../docs/chain.json', import.meta.url);
+const CHAIN_FILE = new URL('../docs/chain.json', import.meta.url), HOME = 'http://127.0.0.1:8080';
 rmSync(CHAIN_FILE, { force: true }); // the live site's addresses; this test deploys its own
 const step = name => console.log('\n== ' + name);
 mkdirSync('shots', { recursive: true });
@@ -47,23 +48,26 @@ try {
   process.env.ADMIN_ADDRESS = boss.address;
   step('asks for funds first');
   assert.equal(await run(), null);
-  await rpc('devnet_mint', { address: owner.address, amount: 2000 * 1e18, unit: 'FRI' });
-  step('deploys and lists markets');
+  await rpc('devnet_mint', { address: owner.address, amount: 3000 * 1e18, unit: 'FRI' });
+  step('deploys, lists markets, starts their pools and funds practice accounts');
   const { config } = await keep();
   writeFileSync(CHAIN_FILE, JSON.stringify(config));
-  const chain = new Chain(config);
+  const chain = new Chain(config), market = async id => (await chain.markets())[id - 1];
   let markets = await chain.markets();
   assert.equal(markets.length, 12);
-  const first = (await chain.details(1, 12))[0];
+  assert.ok(BigInt(config.house) === BigInt(owner.address) && markets.every(m => m.yes === 12n * STRK && m.no === 8n * STRK && m.people === 1 && m.bets === 2), 'every pool starts with 20 STRK, split like the odds');
+  const listed = await chain.details(1, 12), first = listed[0], source = id => questions.find(q => q.m.id === listed[id - 1].pm), rule = id => source(id).m.description.split('\n\n')[1];
   assert.ok(first.pm && first.q.endsWith('?') && first.c === 'Sport' && first.guide === 60 && first.e.startsWith('Event'));
+  assert.equal(await chain.balance(lib.welcomer(provider).address), 250n * STRK);
   await keep();
-  assert.equal((await chain.markets()).length, 12, 'running twice adds nothing');
+  markets = await chain.markets();
+  assert.ok(markets.length === 12 && markets.every(m => m.bets === 2), 'running twice adds nothing');
   rmSync(CHAIN_FILE);
   assert.deepEqual((await keep()).config, config, 'finds the same contracts without a saved file');
   writeFileSync(CHAIN_FILE, JSON.stringify(config));
 
   // ---- browser
-  const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json' };
+  const types = { html: 'text/html', css: 'text/css', svg: 'image/svg+xml', js: 'text/javascript', json: 'application/json', woff2: 'font/woff2', png: 'image/png' };
   // The AI service answers with a fixed reply. Everything around it is the real code.
   const fine = { unknown: true, clear: true, source: true, timing: true, new: true, allowed: true };
   let aiSays = () => fine;
@@ -72,14 +76,20 @@ try {
     assert.match(body, /PITCH>>>/);
     res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', content: [{ url: 'https://www.fide.com/x', title: 'FIDE calendar' }] }, { type: 'text', text: JSON.stringify({ advice: 'approve', why: 'The <b>game</b> has not been played yet.', checks: aiSays(body), better: '', pages: ['https://www.fide.com/x'] }) }] }));
   }); }).listen(8101);
-  const server = createServer((req, res) => {
-    if (req.url.startsWith('/review/')) return res.end(JSON.stringify(review(Number(req.url.split('/')[2]))[1]));
-    if (req.url.startsWith('/find?')) return fetch(process.env.POLYMARKET_API + '/public-search' + req.url.slice(5)).then(r => r.text()).then(t => res.end(t)); // Vercel does this on the live site
-    const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
-    try { const data = readFileSync(new URL('../docs/' + name, import.meta.url)); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { res.writeHead(404).end(); }
+  // What Vercel and Render do on the live site.
+  const server = createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, HOME), json = (code, body) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    if (pathname === '/start') { let body = ''; for await (const d of req) body += d; return json(...await practice.start(JSON.parse(body).key, req.socket.remoteAddress)); }
+    if (pathname === '/status') return json(200, { last: new Date().toISOString(), failures: 0, practice: practice.status(), ai: 'claude' });
+    if (pathname.startsWith('/review/')) return json(200, review(Number(pathname.split('/')[2]))[1]);
+    if (pathname.startsWith('/rules/') || pathname === '/find') return fetch(process.env.POLYMARKET_API + (pathname === '/find' ? '/public-search' + req.url.slice(5) : '/markets/' + pathname.slice(7))).then(async r => res.writeHead(r.status).end(await r.text()));
+    const read = name => readFileSync(new URL('../docs/' + name, import.meta.url)), name = pathname.slice(1) || 'index.html';
+    try { const data = read(name); res.writeHead(200, { 'content-type': types[name.split('.').pop()] || 'text/plain' }).end(data); } catch { /\.\w+$/.test(name) ? res.writeHead(404).end() : res.writeHead(200, { 'content-type': 'text/html' }).end(read('index.html')); }
   }).listen(8080);
   const browser = await chromium.launch({ channel: 'chrome' }), errors = [], privateRequests = [];
   const asCalls = calls => calls.map(c => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata }));
+  const PHONE = { width: 390, height: 844 }, LAPTOP = { width: 1366, height: 850 };
+  const connected = page => page.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'), null, { timeout: 30000 });
   // `hidden` gives this person a wallet with a private balance. That account stands in for their private betting address.
   async function visit(person, viewport, hidden) {
     const context = await browser.newContext({ viewport }), page = await context.newPage();
@@ -104,42 +114,41 @@ try {
       const result = { [PRIVACY[hex(config.chainId)].shadows]: ['0x1', '0x0', hex(hidden.address), '0x0'], [PRIVACY[hex(config.chainId)].pool]: [hex(2n * STRK)] }[to];
       return result ? route.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ jsonrpc: '2.0', id: 1, result }) }) : route.continue();
     });
-    await page.goto('http://127.0.0.1:8080/');
-    await page.waitForSelector('#markets article');
+    await page.goto(HOME); await page.waitForSelector('#markets .mc'); await page.click('#wal'); await connected(page);
     return page;
   }
-  const done = async (page, words) => { await page.waitForFunction(w => document.querySelector('#toast').textContent.includes(w), words, { timeout: 60000 }).catch(async e => { throw new Error(`Waiting for "${words}". Dialog: ${await page.innerText('#dlg')}. Toast: ${await page.innerText('#toast')}`); }); };
-  const tab = (page, id) => page.click(`#nav [data-id=${id}]`);
+  const said = (page, where, words, timeout = 60000) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [where, words], { timeout }).catch(async () => { throw new Error(`Waiting for "${words}" in ${where}. Dialog: ${await page.innerText('#dlg').catch(() => '')}. Toast: ${await page.innerText('#toast')}. Page: ${(await page.innerText('main')).slice(0, 600)}`); });
+  const done = (page, words) => said(page, '#toast', words);
+  const go = async (page, path) => { await page.goto(HOME + path); if (await page.evaluate(() => !!localStorage.getItem('privict-wallet'))) await connected(page); };
   const skip = async seconds => { await rpc('devnet_increaseTime', { time: seconds }); };
 
-  step('Alice bets YES on a phone, Bob bets NO on a laptop');
-  const phone = await visit(alice, { width: 390, height: 844 }), laptop = await visit(bob, { width: 1366, height: 850 });
-  await phone.click('#wal'); await phone.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
+  step('Alice bets on a phone, Bob on a laptop');
+  const phone = await visit(alice, PHONE), laptop = await visit(bob, LAPTOP), M = 3;
   await phone.screenshot({ path: 'shots/phone-home.png' });
-  await phone.click('#markets article >> nth=0 >> [data-s=yes]');
-  await phone.click('dialog [data-a=stake][data-id="2"]');
+  await phone.click('#cats [data-c=Sport]'); assert.equal(await phone.locator('#markets .mc').count(), 3); await phone.click('#cats [data-c=All]');
+  await go(phone, `/m/${M}`); await said(phone, '#view', rule(M)); await phone.click('#view .split [data-s=yes]');
+  await phone.fill('#amt', '7'); await said(phone, '#go', 'Bet 7 STRK on YES'); await said(phone, '#quote', '9.7'); await phone.click('#dlg [data-a=stake][data-id="10"]'); await said(phone, '#quote', '13.36');
   await phone.screenshot({ path: 'shots/phone-slip.png' });
-  await phone.click('dialog .main'); await done(phone, '10 STRK on YES');
-  const betOn = (await chain.markets()).find(m => m.yes > 0n);
-  assert.equal(betOn.yes, 10n * STRK);
-  await laptop.click('#wal'); await laptop.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await laptop.click(`#v-markets [data-a=bet][data-id="${betOn.id}"][data-s=no]`);
-  await laptop.click('#right [data-a=stake][data-id="1"]'); await laptop.click('#right form .main'); await done(laptop, '2 STRK on NO');
+  await phone.click('#go'); await phone.waitForSelector('#dlg .ticket', { timeout: 60000 }); assert.match(await phone.innerText('#dlg'), /Bet placed[\s\S]*YES[\s\S]*10 STRK/); await phone.screenshot({ path: 'shots/phone-ticket.png' });
+  assert.equal((await market(M)).yes, 22n * STRK);
+  await laptop.click(`#markets [data-a=bet][data-id="${M}"][data-s=no]:visible >> nth=0`); await laptop.fill('#amt', '2'); await said(laptop, '#go', 'Bet 2 STRK on NO');
+  await laptop.click('#go'); await laptop.waitForSelector('#dlg .ticket', { timeout: 60000 }); await laptop.click('#dlg .main');
   await laptop.screenshot({ path: 'shots/laptop.png' });
-  assert.equal((await chain.markets())[betOn.id - 1].no, 2n * STRK);
+  let m = await market(M); assert.ok(m.no === 10n * STRK && m.people === 3 && m.bets === 4);
+  assert.deepEqual((await chain.bets(M, 4)).slice(2).map(b => [BigInt(b.account), b.yes, b.amount]), [[BigInt(alice.address), true, 10n * STRK], [BigInt(bob.address), false, 2n * STRK]]);
+  await laptop.fill('#amt', '99999'); await laptop.click('#go'); await said(laptop, '#beside', 'You need more test STRK');
 
   step('connecting a wallet');
   const android = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36';
-  async function bare(setup, agent) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...(agent && { userAgent: agent }) }), page = await context.newPage();
+  async function bare(setup, agent, path = '/') {
+    const context = await browser.newContext({ viewport: PHONE, ...(agent && { userAgent: agent }) }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
     if (setup) await page.addInitScript(setup, [alice.address, config.chainId]);
-    await page.goto('http://127.0.0.1:8080/'); await page.waitForSelector('#markets article'); return page;
+    await page.goto(HOME + path); await page.waitForSelector(path === '/' ? '#markets .mc' : '#view h1'); return page;
   }
-  const connected = page => page.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'), null, { timeout: 20000 });
-  const none = await bare(null, android); await none.click('#wal'); await none.waitForSelector('[data-app=braavos]');
-  assert.equal(await none.getAttribute('[data-app=braavos]', 'href'), 'https://link.braavos.app/dapp/127.0.0.1:8080'); assert.match(await none.getAttribute('[data-app=xverse]', 'href'), /^https:\/\/connect\.xverse\.app\/browser\?url=http%3A/);
-  const desk = await bare(); await desk.click('#wal'); await desk.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No wallet found'));
+  const none = await bare(null, android, '/m/2'); await none.click('#wal'); await none.waitForSelector('[data-app=braavos]');
+  assert.equal(await none.getAttribute('[data-app=braavos]', 'href'), 'https://link.braavos.app/dapp/127.0.0.1:8080/m/2', 'the wallet app opens the same page'); assert.match(await none.getAttribute('[data-app=xverse]', 'href'), /^https:\/\/connect\.xverse\.app\/browser\?url=http%3A.*%2Fm%2F2$/);
+  const desk = await bare(); await desk.click('#wal'); await said(desk, '#dlg', 'Get Ready X');
   // A wallet that appears only after the click still connects without another click.
   const slow = await bare(([a, c]) => addEventListener('click', () => setTimeout(() => { window.starknet_late = { id: 'late', name: 'Late', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, 400), { once: true }));
   await slow.click('#wal'); await connected(slow);
@@ -149,123 +158,144 @@ try {
   assert.equal(await both.evaluate(() => localStorage.getItem('privict-wallet')), 'b'); await both.reload(); await connected(both);
   // Inside a wallet app's browser it connects by itself, but not again after a disconnect.
   const inside = await bare(([a, c]) => { window.starknet_x = { id: 'x', name: 'X', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, android);
-  await connected(inside); await inside.click('#wal'); await inside.click('dialog [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets article'); await inside.waitForTimeout(1500);
+  await connected(inside); await inside.click('#wal'); await inside.click('#dlg [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets .mc'); await inside.waitForTimeout(1500);
   assert.match(await inside.innerText('#wal'), /Connect/);
 
+  step('a visitor plays without a wallet');
+  const guest = await bare(null, android, '/m/5');
+  await guest.click('#view .split [data-s=no]'); await guest.click('#go'); await guest.click('#dlg [data-a=practice]');
+  await connected(guest); assert.match(await guest.innerText('#wal'), /20 STRK/); await guest.waitForSelector('#dlg .slip'); // back where they left off
+  await guest.click('#dlg [data-a=stake][data-id="5"]'); await guest.click('#go'); await guest.waitForSelector('#dlg .ticket', { timeout: 60000 }); await guest.click('#dlg .main');
+  const own = await guest.evaluate(() => JSON.parse(localStorage.getItem('privict-practice')));
+  assert.equal((await chain.positions(own.address, 12))[4].no, 5n * STRK);
+  await guest.reload(); await connected(guest); await guest.click('#wal'); await said(guest, '#dlg', 'This account lives in this browser only'); await guest.screenshot({ path: 'shots/phone-practice.png' });
+  await guest.click('[data-a=refill]'); await done(guest, 'You still have enough');
+  assert.deepEqual([(await practice.start('0x5', 'x'))[0], (await practice.start('hello', 'x'))[0], (await practice.start(own.pub, 'x'))[1].hash], [400, 400, undefined], 'only real keys, and no second gift');
+  assert.equal(practice.status().today, 1);
+
   step('a private bet');
-  await phone.click('#markets article >> nth=0 >> [data-s=yes]'); await phone.click('dialog [data-a=hide]');
-  await phone.waitForFunction(() => document.querySelector('#dlg').textContent.includes('needs Ready X or Xverse')); await phone.click('dialog [data-a=shut]');
-  const shade = people[5], quiet = await visit(friend, { width: 390, height: 844 }, shade), last = (await chain.details(1, 12)).findIndex(d => d.pm === '1012') + 1;
-  await quiet.click('#wal'); await quiet.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await quiet.goto(`http://127.0.0.1:8080/#m-${last}`); await quiet.reload(); await quiet.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await quiet.click(`#v-market [data-a=bet][data-s=no]`); await quiet.click('dialog [data-a=stake][data-id="1"]'); await quiet.click('dialog [data-a=hide]');
-  await quiet.waitForSelector('dialog [data-a=hide][aria-checked=true]'); assert.match(await quiet.innerText('dialog'), /costs 2 STRK/); await quiet.screenshot({ path: 'shots/phone-private.png' });
-  await quiet.click('dialog .main'); await done(quiet, '2 STRK on NO, privately');
+  await go(phone, '/m/2'); await phone.click('#view .split [data-s=yes]'); await phone.click('#dlg [data-a=hide]');
+  await said(phone, '#dlg', 'works with the latest Ready X or Xverse'); await phone.click('#dlg [data-a=shut] >> nth=0');
+  const shade = people[5], quiet = await visit(friend, PHONE, shade), last = 12;
+  await go(quiet, `/m/${last}`); await quiet.click('#view .split [data-s=no]'); await quiet.click('#dlg [data-a=hide]');
+  await quiet.waitForSelector('#dlg [data-a=hide][aria-checked=true]'); assert.match(await quiet.innerText('#dlg'), /costs 2 STRK/); assert.equal(await quiet.locator('#dlg .chips button').count(), 3, 'private stakes come in three sizes');
+  await quiet.click('#dlg [data-a=stake][data-id="2"]'); await quiet.screenshot({ path: 'shots/phone-private.png' });
+  await quiet.click('#go'); await said(quiet, '#dlg', 'Private bet placed');
   assert.deepEqual(privateRequests[0].map(a => a.type), ['withdraw', 'shadow_account_invoke']);
   assert.deepEqual(privateRequests[0][1].collect_policy, { type: 'exact', amount: '0x0' });
   assert.equal((await chain.positions(friend.address, 12))[last - 1].no, 0n, 'the wallet itself has no bet');
   assert.equal((await chain.positions(shade.address, 12))[last - 1].no, 2n * STRK);
-  const back = await visit(people[6], { width: 390, height: 844 });
-  await lib.send(people[6], tx.bet(config, last, false, STRK)); // collected at the end, as if from an earlier contract
-  await tab(quiet, 'bets'); assert.match(await quiet.innerText('#bets'), /2 STRK on NO \(private\)/); await quiet.screenshot({ path: 'shots/phone-private-bets.png' });
+  await go(quiet, '/bets'); await said(quiet, '#bets', '2 STRK on NO (private)'); await quiet.screenshot({ path: 'shots/phone-private-bets.png' });
 
-  step('market pages, sorting and help');
-  await phone.mouse.move(5, 5); await phone.evaluate(() => document.activeElement.blur());
+  step('market pages, links, search and help');
+  await go(laptop, `/m/${M}`); await laptop.waitForSelector('#view .chart'); await said(laptop, '#view', 'started the pool'); assert.match(await laptop.innerText('#view'), /You have 2 STRK on NO[\s\S]*Source example\.org/); await said(laptop, '#view', rule(M)); await laptop.screenshot({ path: 'shots/laptop-market.png', fullPage: true });
+  await laptop.click('.back'); await laptop.waitForSelector('#home:not([hidden])'); assert.equal(new URL(laptop.url()).pathname, '/'); await laptop.goBack(); await laptop.waitForSelector('#view .chart'); assert.equal(new URL(laptop.url()).pathname, `/m/${M}`);
+  await laptop.fill('#q', 'rocket'); await said(laptop, '#found', 'rocket'); assert.equal(await laptop.locator('#markets .mc').count(), 1); await laptop.fill('#q', '');
+  await laptop.click('[data-a=sort][data-id=ended]'); await said(laptop, '#markets', 'No ended markets yet'); await laptop.click('[data-a=sort][data-id=popular]');
+  await laptop.click('footer a[href="/help#results"]'); await said(laptop, '#view', 'Then winners are paid automatically');
+  for (const [from, to] of [[`/#m-${M}`, `/m/${M}`], ['/#pitch', '/pitch'], ['/#help-fees', '/help#fees']]) { await laptop.goto('about:blank'); await laptop.goto(HOME + from); await laptop.waitForFunction(p => location.pathname + location.hash === p, to); }
+  await go(phone, '/'); await phone.mouse.move(5, 5); await phone.evaluate(() => document.activeElement.blur());
   await phone.waitForFunction(() => document.querySelector('#feat').scrollLeft > 100, null, { timeout: 25000 }); // the top cards take turns
-  assert.equal(await phone.locator('#feat .feature').count(), 5);
-  await laptop.click('.feature h2 a'); await laptop.waitForSelector('#v-market:not([hidden]) .steps'); assert.match(await laptop.innerText('#v-market'), /Your bet:[\s\S]*2 STRK on NO/); await laptop.screenshot({ path: 'shots/laptop-market.png' });
-  await laptop.reload(); await laptop.waitForSelector('#v-market .split'); await laptop.click('.back'); await laptop.waitForSelector('#v-markets:not([hidden])');
-  await laptop.click('[data-a=sort][data-id=ended]'); assert.match(await laptop.innerText('#markets'), /No ended markets yet/); await laptop.click('[data-a=sort][data-id=popular]');
-  await laptop.click('footer a[href="#help-results"]'); await laptop.waitForSelector('#help-results'); await laptop.goto('http://127.0.0.1:8080/#markets'); await laptop.reload(); await laptop.waitForSelector('#markets article');
+  assert.equal(await phone.locator('#feat .hero').count(), 6);
+  process.chdir('..');
+  const { default: preview } = await import('../api/preview.mjs'); let seen; await preview({ query: { kind: 'm', id: String(M) } }, { setHeader() {}, status() { return this; }, send(x) { seen = x; } }); process.chdir('chain');
+  assert.ok(seen.includes(`<title>${listed[M - 1].q} | Privict</title>`) && seen.includes('YES 69%, NO 31%'), 'a shared link shows the question');
 
   step('the admin wallet accepts control');
-  assert.equal(await phone.evaluate(() => { location.hash = 'admin'; return document.querySelector('#v-admin').hidden; }), true, 'others cannot open the admin page');
-  const office = await visit(boss, { width: 390, height: 844 });
-  await office.click('#wal'); await office.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await office.click('#wal'); await office.click('dialog [data-a=admin]');
+  await go(phone, '/admin'); await said(phone, '#view', 'only for the people who run Privict');
+  const office = await visit(boss, PHONE);
+  await office.click('#wal'); await office.click('#dlg a[href="/admin"]');
   await office.click('[data-a=accept]'); await done(office, 'You now run Privict');
   let roles = await chain.roles();
   assert.ok(BigInt(roles.owner) === BigInt(boss.address) && BigInt(roles.pitchOwner) === BigInt(boss.address) && BigInt(roles.operator) === BigInt(owner.address) && BigInt(roles.arbiter) === BigInt(boss.address));
-  const adminPage = async () => { await office.goto('http://127.0.0.1:8080/#admin'); await office.reload(); await office.waitForSelector('#v-admin:not([hidden]) .card'); };
+  const adminPage = async () => { await go(office, '/admin'); await said(office, '#view', 'People and accounts'); };
+  await adminPage(); await said(office, '#view', 'Practice accounts today1 of 40');
 
   step('pitch, votes and approval');
-  await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
-  await phone.fill('#p-q', 'Will a chess game between champions be drawn this year?'); await phone.fill('#p-s', 'Official source'); await phone.fill('#p-l', 'Game result, last move'); await phone.click('dialog form .main');
-  await phone.waitForFunction(() => document.querySelector('#err').textContent.includes('"this year" isn\'t exact')); await phone.fill('#p-q', 'Will a chess game between champions be drawn by December 31, 2035?'); await phone.click('dialog form .main');
-  await phone.waitForFunction(() => document.querySelector('#err').textContent.includes('Enter the website')); await phone.fill('#p-s', 'https://www.fide.com/games'); await phone.screenshot({ path: 'shots/phone-pitch-form.png' }); await phone.click('dialog form .main'); await done(phone, 'Pitch is open');
-  await laptop.reload(); await laptop.waitForSelector('#markets article'); await tab(laptop, 'pitch'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
-  for (const p of people.slice(2, 10)) await lib.send(p, tx.vote(config, 1, true));
-  await phone.reload(); await phone.waitForSelector('#pitches article'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
+  await go(phone, '/pitch'); await phone.click('[data-a=newpitch] >> nth=0');
+  await phone.fill('#p-q', 'Will a chess game between champions be drawn this year?'); await phone.fill('#p-s', 'Official source'); await phone.fill('#p-l', 'Game result, last move'); await phone.click('#dlg form .main');
+  await said(phone, '#dlg .err', '"this year" isn\'t exact'); await phone.fill('#p-q', 'Will a chess game between champions be drawn by December 31, 2035?'); await phone.click('#dlg form .main');
+  await said(phone, '#dlg .err', 'Enter the website'); await phone.fill('#p-s', 'https://www.fide.com/games'); await phone.screenshot({ path: 'shots/phone-pitch-form.png' }); await phone.click('#dlg form .main'); await done(phone, 'Your pitch is open');
+  await phone.waitForFunction(() => location.pathname === '/p/1'); await phone.screenshot({ path: 'shots/phone-pitch.png' });
+  await go(laptop, '/p/1'); await laptop.click('[data-a=vote]'); await done(laptop, 'Vote counted');
+  await lib.send(people[2], tx.vote(config, 1, true));
   aiSays = () => ({ ...fine, clear: null }); await keep(); aiSays = () => fine;
   assert.equal((await chain.reviews(1))[0].referred, true, 'an unclear pitch goes to the admin'); assert.equal((await chain.pitches())[0].status, 'voting');
-  await adminPage(); assert.match(await office.innerText('#v-admin'), /The AI passed this to you\. The AI couldn't settle this/); await office.screenshot({ path: 'shots/admin.png' });
-  await office.click('[data-a=approve]'); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('No match found')); await office.waitForFunction(() => document.querySelector('#dlg').textContent.includes('AI advice: looks good'));
+  await adminPage(); assert.match(await office.innerText('#view'), /The AI passed this to you\. The AI couldn't settle this/); await office.screenshot({ path: 'shots/admin.png' });
+  await office.click('[data-a=approve]'); await said(office, '#dlg', 'No match found'); await said(office, '#dlg', 'AI advice: looks good');
   assert.match(await office.innerText('[data-advice]'), /The <b>game<\/b> has not/); assert.equal(await office.getAttribute('[data-advice] a', 'href'), 'https://www.fide.com/x'); await office.screenshot({ path: 'shots/admin-advice.png' }); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
-  await phone.reload(); await phone.waitForSelector('#pitches article'); await tab(phone, 'markets'); await phone.fill('#q', 'chess'); await phone.waitForSelector('#markets article');
-  assert.match(await phone.innerText('#markets article'), /Will a chess game between champions be drawn/);
-  await lib.send(alice, tx.bet(config, 13, true, STRK)); await lib.send(bob, tx.bet(config, 13, false, STRK));
-  assert.equal((await chain.pitches())[0].marketId, 13);
+  const P = (await chain.pitches())[0].marketId; assert.equal(P, 13);
+  await go(phone, '/'); await phone.click('#searcher'); await phone.fill('#q', 'chess'); await said(phone, '#markets', 'Will a chess game between champions be drawn');
+  await lib.send(alice, tx.bet(config, P, true, STRK)); await lib.send(bob, tx.bet(config, P, false, STRK)); await keep();
+  m = await market(P); assert.ok(m.yes === 6n * STRK && m.no === 6n * STRK, 'a pitched pool starts with 10 STRK');
+  await go(phone, '/bets'); await said(phone, '#alerts', 'Your pitch is live');
 
-  step('group bet');
-  await tab(phone, 'groups'); await phone.click('#v-groups [data-a=newgroup] >> nth=0');
-  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Sunday crew'); await phone.fill('#g-j', judge.address);
-  await phone.selectOption('#g-st', '5'); await phone.screenshot({ path: 'shots/phone-group-form.png' });
-  await phone.click('dialog form .main'); await done(phone, 'Group created');
-  await laptop.goto('http://127.0.0.1:8080/#g-1'); await laptop.reload();
-  await laptop.waitForSelector('dialog form[data-f=join]'); await laptop.selectOption('#g-me', 'no'); await laptop.screenshot({ path: 'shots/laptop-join.png' });
-  await laptop.click('dialog form .main'); await done(laptop, "You're in");
-  const group = await chain.group(1, bob.address);
-  assert.equal(group.members, 2); assert.ok(group.me.joined); assert.equal(group.me.opened, false);
-  await phone.reload(); await phone.waitForSelector('#groups article'); await phone.screenshot({ path: 'shots/phone-group.png' });
+  step('a group bet that settles itself');
+  const G = 4;
+  await go(phone, `/m/${G}`); await phone.click('[data-a=friends]'); await phone.fill('#g-name', 'Sunday crew'); await phone.selectOption('#g-st', '5'); await phone.click('#dlg form .main'); await said(phone, '#dlg .err', 'Choose YES or NO');
+  await phone.click('#g-pick [data-s=yes]'); await phone.screenshot({ path: 'shots/phone-group-form.png' }); await phone.click('#dlg form .main'); await done(phone, 'Group created');
+  await phone.waitForSelector('#view .qr'); const invite = await phone.getAttribute('.share [data-a=copy]', 'data-id'); assert.match(invite, /^http:\/\/127\.0\.0\.1:8080\/g\/1-[A-Za-z0-9]{12}$/); await phone.screenshot({ path: 'shots/phone-group.png', fullPage: true });
+  await go(laptop, '/g/1'); await said(laptop, '#view', 'Only people with the invite link can join');
+  await assert.rejects(lib.send(bob, tx.joinGroup(config, 1, { stake: 5n * STRK, sealed: 7n })), /NOT_INVITED|4e4f545f494e5649544544/i, 'guessing the number is not enough');
+  await go(laptop, new URL(invite).pathname.replace(/.$/, c => (c === 'Q' ? 'R' : 'Q'))); await laptop.click('.join [data-s=no]'); await laptop.click('.join .main'); await said(laptop, '.join .err', "This invite link isn't right");
+  await go(laptop, new URL(invite).pathname); await laptop.click('.join [data-s=no]'); await laptop.screenshot({ path: 'shots/laptop-join.png' }); await laptop.click('.join .main'); await done(laptop, "You're in");
+  await go(guest, new URL(invite).pathname); await guest.click('.join [data-s=yes]'); await guest.click('.join .main'); await done(guest, "You're in");
+  let group = await chain.group(1, bob.address);
+  assert.ok(group.members === 3 && group.me.joined && !group.me.opened && !group.me.pick && group.opened === 0 && group.secret, 'nobody can see the picks');
 
-  step('results, payout and dispute');
-  const listed = await chain.details(1, 12), source = questions.find(q => q.m.id === listed[betOn.id - 1].pm);
-  Object.assign(source.m, { closed: true, outcomePrices: '["1","0"]' });
-  questions.find(q => q !== source).m.acceptingOrders = false;
-  await skip(DAY + 60);
-  await keep();
-  markets = await chain.markets();
-  assert.equal(markets[betOn.id - 1].status, 'proposed');
-  assert.ok(sentAlerts.length === 1 && sentAlerts[0].startsWith('Result posted: YES') && sentAlerts[0].includes(listed[betOn.id - 1].q), 'one Telegram alert');
-  await laptop.goto('http://127.0.0.1:8080/'); await laptop.reload(); await laptop.waitForSelector('#alerts [data-a=checkresults]');
-  assert.match(await laptop.innerText('#alerts'), /Result posted: YES[\s\S]*You picked the other side/); await laptop.screenshot({ path: 'shots/laptop-alert.png' });
-  assert.ok(!(await office.isVisible('#alerts')), 'people who did not bet see no alert');
-  await laptop.click('#alerts [data-a=checkresults]'); await laptop.waitForSelector('#bets [data-a=dispute]'); assert.ok(!(await laptop.isVisible('#alerts')));
-  assert.equal(markets.filter(m => m.status === 'open' && m.close <= markets[betOn.id - 1].stageAt).length, 1, 'locked market stopped betting');
-  await laptop.goto('http://127.0.0.1:8080/#bets'); await laptop.reload(); await laptop.waitForSelector('#bets [data-a=dispute]');
-  await laptop.click('#bets [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
-  await adminPage(); await office.click('[data-a=rule][data-s=yes]'); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
-  await phone.goto('http://127.0.0.1:8080/#bets'); await phone.reload(); await phone.waitForSelector('#bets [data-a=claim]'); await phone.screenshot({ path: 'shots/phone-win.png' });
-  // Pool 12, fee 0.24, plus Bob's lost 5 STRK deposit.
-  assert.match(await phone.innerText('#bets [data-a=claim]'), /16\.76/);
-  await phone.click('#bets [data-a=claim]'); await done(phone, 'Collected');
-  assert.equal((await chain.positions(alice.address, 13))[betOn.id - 1].claimed, true);
+  step('a group with its own question and a judge');
+  await go(phone, '/groups'); await phone.click('[data-a=newgroup] >> nth=0'); await phone.click('[data-a=ownquestion]');
+  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.fill('#g-j', judge.address); await phone.selectOption('#g-st', '2'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created');
+  await phone.waitForSelector('#view .qr'); await go(laptop, new URL(await phone.getAttribute('.share [data-a=copy]', 'data-id')).pathname); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await done(laptop, "You're in");
+  group = await chain.group(2, bob.address); assert.ok(!group.secret && group.opened === 2 && group.openedYes === 1 && group.me.pick);
 
-  await run({ limit: 50 }); assert.ok(sentAlerts.length >= 1);
-
-  step('group result');
-  await lib.send(judge, tx.group(config, 'judge', [1, 1]));
-  await phone.goto('http://127.0.0.1:8080/#groups'); await phone.reload(); await phone.waitForSelector('[data-a=openpick]'); await phone.click('[data-a=openpick]'); await done(phone, 'Pick opened');
-  await skip(3 * DAY + 60); await keep();
-  await phone.reload(); await phone.waitForSelector('[data-a=gclaim]'); assert.match(await phone.innerText('[data-a=gclaim]'), /10 STRK/);
-  await phone.click('[data-a=gclaim]'); await done(phone, 'Collected');
-  assert.equal(await seal(alice.address, true, 5n) === await seal(alice.address, false, 5n), false);
+  step('results, a dispute, and automatic payouts');
+  Object.assign(source(M).m, { closed: true, outcomePrices: '["1","0"]' }); Object.assign(source(G).m, { closed: true, outcomePrices: '["0","1"]' });
+  source(5).m.acceptingOrders = false;
+  await skip(DAY + 60); const told0 = sentAlerts.length; await keep();
+  assert.ok((await market(M)).status === 'proposed' && (await market(G)).status === 'proposed');
+  assert.ok(sentAlerts.length === told0 + 2 && sentAlerts.some(a => a.startsWith('Result posted: YES') && a.includes(listed[M - 1].q)), 'one Telegram alert for each result');
+  m = await market(5); assert.ok(m.status === 'open' && m.close <= (await market(M)).stageAt, 'a market whose answer is known stopped betting');
+  await go(laptop, '/bets'); await said(laptop, '#alerts', 'You picked the other side'); await laptop.screenshot({ path: 'shots/laptop-alert.png' });
+  await go(office, '/'); assert.ok(!(await office.innerText('#alerts')).includes('Result posted'), 'people who did not bet see no alert');
+  await go(laptop, `/m/${M}`); await laptop.click('#view [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
+  // Betting has closed, so sealed picks open: Alice and Bob press a button, the practice account needs nothing.
+  await go(phone, '/'); await said(phone, '#alerts', 'Open your pick in Sunday crew'); await phone.click('#alerts [data-a=openpick]'); await done(phone, 'Your pick is open');
+  await go(laptop, '/g/1'); await laptop.click('#view [data-a=openpick]'); await done(laptop, 'Your pick is open');
+  await go(guest, '/groups'); for (let i = 0; i < 40 && (await chain.group(1)).opened < 3; i++) await new Promise(r => setTimeout(r, 500));
+  group = await chain.group(1); assert.ok(group.opened === 3 && group.openedYes === 2);
+  await lib.send(judge, tx.group(config, 'judge', [2, 0]));
+  await adminPage(); await office.click(`[data-a=rule][data-id="${M}"][data-s=yes]`); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
+  m = await market(M); const stakes = (await chain.positions(alice.address, 12))[M - 1], expected = winnings(m, stakes);
+  // Pool 32, fee 0.64, plus Bob's lost 5 STRK deposit. Alice has 10 of the 22 on YES.
+  assert.equal(expected, (10n * (36n * STRK + 36n * STRK / 100n)) / 22n);
+  let before = await chain.balance(alice.address); await keep();
+  assert.equal(await chain.balance(alice.address) - before, expected, 'winnings arrive without pressing anything');
+  m = await market(M); assert.ok(m.paid === m.bets && (await chain.positions(alice.address, 12))[M - 1].claimed);
+  await go(phone, '/bets'); await said(phone, '#alerts', `You won 16.52 STRK`); await phone.click('[data-a=mine][data-id=over]'); await said(phone, '#bets', 'Won. You got 16.52 STRK'); await phone.screenshot({ path: 'shots/phone-win.png' });
+  before = await Promise.all([alice, bob].map(p => chain.balance(p.address)));
+  await skip(DAY + 60); await keep();
+  assert.equal((await market(G)).status, 'settled'); group = await chain.group(1); assert.ok(group.status === 'judged' && !group.outcome && group.paid, 'the group followed its market');
+  assert.ok((await chain.group(2)).paid);
+  const after = await Promise.all([alice, bob].map(p => chain.balance(p.address)));
+  assert.deepEqual([after[0] - before[0], after[1] - before[1]], [4n * STRK, 15n * STRK], 'both pots were paid out');
+  await go(laptop, '/g/1'); await said(laptop, '#view', 'NO won. Winners have been paid.'); await laptop.screenshot({ path: 'shots/laptop-group.png' });
 
   step('anyone posts a pitched result, the admin rules on the dispute, and takes fees');
   await skip(12 * DAY); await adminPage();
-  assert.ok(!(await office.isVisible('[data-a=post]')), 'the arbiter cannot post');
-  const pitchedMarket = (await chain.markets())[12]; assert.ok(pitchedMarket.creatorBet && pitchedMarket.openResults && BigInt(pitchedMarket.creator) === BigInt(alice.address));
-  await phone.goto('http://127.0.0.1:8080/#bets'); await phone.reload(); await phone.waitForSelector('#bets [data-a=post][data-id="13"]'); await phone.screenshot({ path: 'shots/phone-post.png' });
-  await phone.click('#bets [data-a=post][data-id="13"][data-s=yes]'); await phone.click('[data-a=postyes]'); await done(phone, 'Result posted');
+  await go(office, `/m/${P}`); assert.ok(!(await office.isVisible('[data-a=post]')), 'the arbiter cannot post');
+  const pitchedMarket = await market(P); assert.ok(pitchedMarket.creatorBet && pitchedMarket.openResults && BigInt(pitchedMarket.creator) === BigInt(alice.address));
+  await go(phone, `/m/${P}`); await phone.waitForSelector('#view [data-a=post]'); await phone.screenshot({ path: 'shots/phone-post.png' });
+  await phone.click('#view [data-a=post][data-s=yes]'); await phone.click('[data-a=postyes]'); await done(phone, 'Result posted');
   const told = sentAlerts.length; await keep(); assert.ok(sentAlerts.length > told, 'bettors hear about results that other people post');
-  await laptop.goto('http://127.0.0.1:8080/#bets'); await laptop.reload(); await laptop.waitForSelector('#bets [data-a=dispute][data-id="13"]');
-  assert.match(await laptop.innerText('#bets'), /has bet on it|Result posted: YES/);
-  await laptop.click('#bets [data-a=dispute][data-id="13"]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
+  await go(laptop, `/m/${P}`); assert.match(await laptop.innerText('#view'), /Has bet on this/);
+  await laptop.click('#view [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
   await adminPage(); const wallets = () => Promise.all([chain.balance(alice.address), chain.balance(bob.address)]), [a0, b0] = await wallets();
-  await office.click('[data-a=rule][data-id="13"][data-s=no]'); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
-  const [a1, b1] = await wallets(); // pool 2 STRK, fee 0.04
-  assert.equal(a1 - a0, STRK / 50n, 'the creator earns half of the fee'); assert.equal(b1 - b0, 5n * STRK + STRK / 100n, 'the disputer gets the lost deposit and the reward');
-  assert.equal((await chain.markets())[12].status, 'settled');
+  await office.click(`[data-a=rule][data-id="${P}"][data-s=no]`); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
+  const [a1, b1] = await wallets(); // pool 12 STRK, fee 0.24
+  assert.equal(a1 - a0, 12n * STRK / 100n, 'the creator earns half of the fee'); assert.equal(b1 - b0, 5n * STRK + 6n * STRK / 100n, 'the disputer gets the lost deposit and the reward');
+  await keep(); const [, b2] = await wallets(); // Bob has 1 of the 6 on NO, and his own deposit comes back.
+  assert.equal(b2 - b1, 5n * STRK + (STRK * (12n * STRK - 24n * STRK / 100n)) / (6n * STRK));
   await adminPage(); await office.click('[data-a=fees]'); await done(office, 'Fees collected');
   assert.equal((await chain.roles()).fees, 0n);
   await office.fill('#a-arbiter', friend.address); await office.click('form[data-f=arbiter] button'); await done(office, 'Arbiter changed');
@@ -278,61 +308,65 @@ try {
   const ends = new Date((await chain.now() + 20 * DAY) * 1000).toISOString();
   const topic = { tag: 'pitched', title: 'Harbour bridge', m: { ...questions[0].m, id: '2001', question: 'Harbour bridge reopened before 5,000 crossings?', outcomePrices: '["0.4","0.6"]', closed: false, acceptingOrders: true, endDate: ends } };
   questions.unshift(topic);
-  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await tab(phone, 'pitch'); await phone.click('#v-pitch [data-a=newpitch] >> nth=0');
+  await go(phone, '/pitch'); await phone.click('[data-a=newpitch] >> nth=0');
   await phone.fill('#p-q', 'Will the harbour bridge be reopened before 4,000 crossings?'); await phone.press('#p-q', 'Tab');
   await phone.waitForSelector('#p-m .note'); await phone.screenshot({ path: 'shots/phone-match.png' });
   await phone.click('[data-a=usematch]'); assert.equal(await phone.inputValue('#p-q'), topic.m.question); assert.ok(await phone.isDisabled('#p-d'));
   await phone.fill('#p-q', 'Will something else happen?'); assert.ok(!(await phone.isDisabled('#p-d')), 'new wording undoes the match');
   await phone.fill('#p-q', 'harbour bridge reopened before 5k crossings?'); await phone.press('#p-q', 'Tab');
-  await phone.waitForSelector('#p-m .main'); await phone.click('[data-a=usematch]'); await phone.click('dialog form .two:last-child .main'); await done(phone, 'Pitch is open');
-  for (const p of people.slice(1, 10)) await lib.send(p, tx.vote(config, 2, true));
+  await phone.waitForSelector('#p-m .main'); await phone.click('[data-a=usematch]'); await phone.click('#dlg form > .main'); await done(phone, 'Your pitch is open');
+  for (const p of people.slice(1, 3)) await lib.send(p, tx.vote(config, 2, true));
   await adminPage(); await office.click('[data-a=approve]'); await office.waitForSelector('[data-a=approvematch].main'); await office.screenshot({ path: 'shots/admin-match.png' });
   await office.click('[data-a=approvematch]'); await done(office, 'post automatically');
   const id = (await chain.pitches())[1].marketId, [label] = await chain.details(id, id);
   assert.ok(label.pm === '2001' && label.q === topic.m.question && label.s === 'Polymarket result');
-  assert.equal((await chain.markets())[id - 1].close, Math.floor(Date.parse(ends) / 1000));
+  assert.equal((await market(id)).close, Math.floor(Date.parse(ends) / 1000));
   await lib.send(alice, tx.bet(config, id, true, STRK)); await lib.send(bob, tx.bet(config, id, false, STRK));
   Object.assign(topic.m, { closed: true, outcomePrices: '["1","0"]' }); await keep();
-  let own = (await chain.markets())[id - 1]; assert.ok(own.status === 'proposed' && own.outcome, 'the updater posts the result');
-  await skip(DAY + 60); const early = await chain.balance(alice.address); await keep();
-  assert.equal((await chain.markets())[id - 1].status, 'settled');
-  assert.equal((await chain.balance(alice.address)) - early, STRK / 50n, 'the creator is paid on matched pitches too');
+  m = await market(id); assert.ok(m.status === 'proposed' && m.outcome, 'the updater posts the result');
+  await skip(DAY + 60); const early = await chain.balance(alice.address); await keep(); m = await market(id);
+  assert.ok(m.status === 'settled' && m.paid === m.bets);
+  assert.equal(await chain.balance(alice.address) - early, STRK / 50n + winnings(m, { yes: STRK, no: 0n }), 'the creator is paid on matched pitches too');
 
   step('the AI lists and rejects pitches by itself');
-  const later = await chain.now() + 20 * DAY, pitched = (await chain.pitches()).length, put = async q => { await lib.send(alice, tx.pitch(config, q, 'fide.com: Game result, last move', 'World', later)); const n = (await chain.pitches()).length; for (const p of people.slice(1, 3)) await lib.send(p, tx.vote(config, n, true)); };
+  const far = await chain.now() + 20 * DAY, pitched = (await chain.pitches()).length, put = async q => { await lib.send(alice, tx.pitch(config, q, 'fide.com: Game result, last move', 'World', far)); const n = (await chain.pitches()).length; for (const p of people.slice(1, 3)) await lib.send(p, tx.vote(config, n, true)); };
   await put('Will a rook be sacrificed in the final by December 31, 2036?'); await put('Will the 2026 final be played by December 31, 2036?');
   aiSays = body => ({ ...fine, unknown: !body.includes('2026 final') }); await keep();
-  const [yes, no] = (await chain.pitches()).slice(pitched), [why, reason] = (await chain.reviews(pitched + 2)).slice(pitched);
-  assert.ok(yes.status === 'approved' && why.byAI && no.status === 'rejected' && reason.byAI); assert.match(reason.note, /^The answer is already known\./);
-  const made = (await chain.markets())[yes.marketId - 1]; assert.ok(made.openResults && BigInt(made.creator) === BigInt(alice.address) && made.status === 'open');
-  await phone.reload(); await phone.waitForSelector('#pitches article', { state: 'attached' }); await phone.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK')); await tab(phone, 'pitch');
-  assert.match(await phone.innerText('#pitches'), /Not accepted[\s\S]*The answer is already known/); await phone.screenshot({ path: 'shots/phone-rejected.png' });
+  const [yes, no] = (await chain.pitches()).slice(pitched), [why, because] = (await chain.reviews(pitched + 2)).slice(pitched);
+  assert.ok(yes.status === 'approved' && why.byAI && no.status === 'rejected' && because.byAI); assert.match(because.note, /^The answer is already known\./);
+  const made = await market(yes.marketId); assert.ok(made.openResults && BigInt(made.creator) === BigInt(alice.address) && made.status === 'open' && made.bets === 2, 'listed and its pool started in one go');
+  await go(phone, '/pitch'); await said(phone, '#pitches', 'Not accepted'); await said(phone, '#pitches', 'The answer is already known'); await phone.screenshot({ path: 'shots/phone-rejected.png' });
   await adminPage(); await office.click('[data-a=aioff]'); await done(office, 'The AI reviewer is off'); await office.fill('#a-votes', '2'); await office.click('[data-f=votes] button'); await done(office, 'Pitches now need 2 votes');
   await put('Will a bishop be promoted in the final by December 31, 2036?'); await keep();
   assert.equal((await chain.pitches()).at(-1).status, 'voting', 'nothing is decided while the AI is off');
   await adminPage(); await office.screenshot({ path: 'shots/admin-ai.png', fullPage: true }); await office.click('[data-a=aion]'); await done(office, 'The AI reviewer is on');
-  await office.click(`#v-admin .card:has-text("rook") [data-a=call]`); await office.click('dialog .main'); await done(office, 'Market called off'); assert.equal((await chain.markets())[yes.marketId - 1].status, 'cancelled');
+  await lib.send(people[6], tx.bet(config, yes.marketId, false, STRK));
+  await office.click(`#view .box:has-text("rook") [data-a=call]`); await office.click('#dlg .main'); await done(office, 'Market called off'); assert.equal((await market(yes.marketId)).status, 'cancelled');
 
-  step('a missing question is called off');
-  const gone = questions.findLastIndex(q => !q.m.closed); questions.splice(gone, 1);
-  const before = (await chain.markets()).filter(m => m.status === 'cancelled').length; await keep();
-  assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1);
-  assert.equal((await chain.markets())[last - 1].status, 'cancelled');
-  await quiet.goto('http://127.0.0.1:8080/#bets'); await quiet.reload(); await quiet.waitForSelector('#bets [data-a=claimhidden]'); assert.match(await quiet.innerText('#bets [data-a=claimhidden]'), /Collect 2 STRK privately/);
-  await quiet.click('#bets [data-a=claimhidden]'); await done(quiet, 'Collected to your private balance');
-  assert.deepEqual(privateRequests[1].map(a => a.type), ['transfer', 'shadow_account_invoke']); assert.ok(privateRequests[1][0].amount === 'OPEN' && BigInt(privateRequests[1][0].recipient) === BigInt(friend.address) && privateRequests[1][1].collect_policy.type === 'all');
-  assert.equal((await chain.positions(shade.address, 12))[last - 1].claimed, true);
-  await quiet.click('#wal'); await quiet.click('dialog [data-a=disconnect]'); assert.equal(await quiet.evaluate(() => localStorage.getItem('privict-shadow')), '{}', 'disconnecting forgets the private address');
-  await back.route('**/chain.json', route => route.fulfill({ json: { ...config, old: [config.market] } }));
-  await back.goto('http://127.0.0.1:8080/#bets'); await back.reload(); await back.click('#wal'); await back.waitForFunction(() => document.querySelector('#wal').textContent.includes('STRK'));
-  await back.waitForSelector('#bets [data-a=claimold]'); assert.match(await back.innerText('#bets .notice'), /1 STRK to collect from a bet on an earlier version/); await back.screenshot({ path: 'shots/phone-old.png' });
+  step('a missing question is called off and refunded');
+  assert.equal((await market(last)).status, 'open');
+  // The market the admin just called off hasn't been paid yet, so it can stand in for an earlier contract.
+  const back = await visit(people[6], PHONE); await back.route('**/chain.json', route => route.fulfill({ json: { ...config, old: [{ market: config.market, count: yes.marketId }] } }));
+  await go(back, '/bets'); await back.waitForSelector('#bets [data-a=claimold]'); assert.match(await back.innerText('#bets .notice'), /1 STRK to collect from a bet on an earlier version/); await back.screenshot({ path: 'shots/phone-old.png' });
   await back.click('#bets [data-a=claimold]'); await done(back, 'Collected to your wallet'); await back.waitForFunction(() => !document.querySelector('[data-a=claimold]'));
-  assert.equal((await chain.positions(people[6].address, 12))[last - 1].claimed, true);
+  assert.equal((await chain.positions(people[6].address, yes.marketId))[yes.marketId - 1].claimed, true);
+  questions.splice(questions.findIndex(q => q.m.id === listed[last - 1].pm), 1);
+  const off = async () => (await chain.markets()).filter(x => x.status === 'cancelled').length, before2 = await off(), held = await chain.balance(shade.address); await keep();
+  assert.equal(await off(), before2 + 1); m = await market(last); assert.ok(m.status === 'cancelled' && m.paid === m.bets);
+  assert.equal(await chain.balance(shade.address) - held, 2n * STRK, 'the private address got its stake back');
+  await go(quiet, '/bets'); await quiet.click('#bets [data-a=sweep]'); await done(quiet, 'Moved to your private balance');
+  assert.deepEqual(privateRequests[1].map(a => a.type), ['transfer', 'shadow_account_invoke']); assert.ok(privateRequests[1][0].amount === 'OPEN' && BigInt(privateRequests[1][0].recipient) === BigInt(friend.address) && privateRequests[1][1].collect_policy.type === 'all');
+  await quiet.click('#wal'); await quiet.click('#dlg [data-a=disconnect]'); assert.equal(await quiet.evaluate(() => localStorage.getItem('privict-shadow')), '{}', 'disconnecting forgets the private address');
   const saved = questions.splice(0); await keep();
-  assert.equal((await chain.markets()).filter(m => m.status === 'cancelled').length, before + 1, 'a Polymarket outage calls nothing off');
+  assert.equal(await off(), before2 + 1, 'a Polymarket outage calls nothing off');
   questions.push(...saved);
 
-  for (const page of [phone, laptop, office, quiet]) assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll');
+  step('nothing overflows, every control has a name, and a saved copy opens at once');
+  for (const [page, paths] of [[phone, ['/', `/m/${M}`, '/pitch', '/groups', '/g/1', '/bets', '/help']], [laptop, ['/', `/m/${P}`, '/groups', '/bets']], [office, ['/admin']]]) for (const path of paths) {
+    await go(page, path); await page.waitForTimeout(400);
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('button,a,input,select')].filter(e => e.checkVisibility() && !(e.ariaLabel || e.textContent.trim() || e.labels?.length || e.placeholder)).map(e => e.outerHTML.slice(0, 120)), [...document.querySelectorAll('[id]')].map(e => e.id).filter((x, i, all) => all.indexOf(x) !== i)]), [0, [], []], path);
+  }
+  await phone.route('**/rpc', route => route.abort()); await phone.goto(HOME); await phone.waitForSelector('#markets .mc', { timeout: 3000 }); await said(phone, '#alerts', "Starknet isn't answering");
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
   console.log('\nEverything works.');

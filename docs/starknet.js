@@ -14,8 +14,11 @@ export const SELECTORS = {
   vote_target: '0x3b3e871ab76f36117aa3682b91409adda3bdcccc18eb542396ad13ac5d64313',
   get_group: '0xfbea6f069341c78d39c04bb1914e4c9bdb1c356fc4f7c5191e767dc8c46d65',
   get_member: '0x21b5b7cfe30232401156f5f7190c568ba381f6266e15b8a9d93ad1022895b08',
+  get_bets: '0x95c05776c5726dffd853d226b483a0937e5d08feb495fd7b5ada9040d7d3fc',
+  get_groups: '0xbe943a02922a0b2f77ac5ac6331f61d52630f625debefeafc79a6e94dfe990',
+  get_groups_of: '0x2ae1f2cd1c7cb237ff6ad6251335149edfa3227d454129eec09fc2914607c59',
+  get_seats: '0x32d4acfd5d5d6600f44a213ecfb6bed2b059a140590348b0f1240d3ba14a7c5',
   claimable: '0x1261a436e7327a572711c5f0f8d807b8482285b3805e342566a434fcb843956',
-  groups_of: '0x292f7d475ab6abfd8d155a1ceedfa1d82dd9e45faff86fa28bc03d99aa5550c',
   group_count: '0xfc6b162bb6a9e6b01e97cba3998e0daf59763370b76723200c0d572275720b',
   get_roles: '0xcc01db6b962e0e97fb664e4be8868e734bbfdc96c6929be3ea8db9fb42a82c',
   get_owners: '0x37b1420a8a3db9d8a7cfbeb9e8b3a45377230ca52cd55fdcd7b685ab5b7d7',
@@ -89,8 +92,9 @@ export const decode = {
   market: r => ({
     close: r.num(), resolveBy: r.num(), stageAt: r.num(), yes: r.u256(), no: r.u256(), status: MARKET_STATUS[r.num()],
     outcome: r.bool(), proposer: r.addr(), disputer: r.addr(), bond: r.u256(), bondReturned: r.bool(),
-    creator: r.addr(), creatorBet: r.bool(), openResults: r.bool(), deposit: r.u256(),
+    creator: r.addr(), creatorBet: r.bool(), openResults: r.bool(), deposit: r.u256(), people: r.num(), bets: r.num(), paid: r.num(),
   }),
+  bet: r => ({ account: r.addr(), yes: r.bool(), amount: r.u256(), at: r.num() }),
   details: r => ({ q: r.text(), s: r.text(), ...readTag(r.text()) }),
   position: r => ({ yes: r.u256(), no: r.u256(), claimable: r.u256(), claimed: r.bool() }),
   pitch: r => ({
@@ -99,33 +103,53 @@ export const decode = {
   }),
   review: r => ({ byAI: r.bool(), referred: r.bool(), note: r.text() }),
   group: r => ({
-    name: r.text(), q: r.text(), creator: r.addr(), judge: r.addr(), stake: r.u256(), close: r.num(), judgeBy: r.num(), judgedAt: r.num(),
+    name: r.text(), q: r.text(), creator: r.addr(), judge: r.addr(), marketId: r.num(), stake: r.u256(), close: r.num(), judgeBy: r.num(), judgedAt: r.num(),
     members: r.num(), disputes: r.num(), opened: r.num(), openedYes: r.num(), status: ['open', 'judged', 'refunded'][r.num()], outcome: r.bool(),
+    secret: r.bool(), inviteKey: r.addr(), paid: r.bool(),
   }),
   member: r => ({ joined: r.bool(), opened: r.bool(), pick: r.bool(), disputed: r.bool(), claimed: r.bool(), sealed: r.u256() }),
+  ownGroup: r => ({ id: r.num(), ...decode.group(r), me: decode.member(r), claimable: r.u256() }),
+  seat: r => ({ account: r.addr(), opened: r.bool(), pick: r.bool(), claimed: r.bool() }),
 };
 
-/** Reads from Starknet, moving to the next node if one fails. */
+/** Nothing about these markets can change any more. */
+export const isFinal = m => (m.status === 'settled' || m.status === 'cancelled') && m.paid === m.bets;
+
+/** Asks one node. Errors from Starknet itself are marked `final`, because every node would say the same. */
+async function ask(url, method, params) {
+  const res = await fetch(url, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error('Node answered ' + res.status);
+  const body = await res.json();
+  // Codes below zero are about the node, such as a rate limit.
+  if (body.error) throw Object.assign(new Error(body.error.message + ' ' + JSON.stringify(body.error.data ?? '')), { code: body.error.code, final: body.error.code > 0 });
+  return body.result;
+}
+
+/** Reads from Starknet. If a node fails or is slow, the next one is asked too, and the first answer wins. */
 export class Chain {
-  constructor(config) { this.config = config; this.node = 0; }
-  async rpc(method, params) {
-    let last;
-    for (let i = 0; i < this.config.rpc.length; i++) {
-      const node = (this.node + i) % this.config.rpc.length;
-      let body;
-      try {
-        const res = await fetch(this.config.rpc[node], {
-          method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20000),
-        });
-        if (!res.ok) throw new Error('Node answered ' + res.status);
-        body = await res.json();
-      } catch (error) { last = error; continue; }
-      this.node = node;
-      if (body.error) throw Object.assign(new Error(body.error.message + ' ' + JSON.stringify(body.error.data ?? '')), { code: body.error.code });
-      return body.result;
-    }
-    throw last;
+  constructor(config, { slow = 2500 } = {}) { this.config = config; this.node = 0; this.slow = slow; }
+  rpc(method, params) {
+    const nodes = this.config.rpc, first = this.node;
+    return new Promise((resolve, reject) => {
+      let asked = 0, waiting = 0, done = false, last, timer;
+      const finish = (end, value) => { if (!done) { done = true; clearTimeout(timer); end(value); } };
+      const next = () => {
+        clearTimeout(timer);
+        if (done) return;
+        if (asked === nodes.length) { if (!waiting) finish(reject, last); return; }
+        const node = (first + asked++) % nodes.length;
+        waiting++;
+        ask(nodes[node], method, params).then(
+          result => { if (!done) this.node = node; finish(resolve, result); },
+          error => { waiting--; last = error; if (error.final) finish(reject, error); else next(); },
+        );
+        timer = setTimeout(next, this.slow);
+      };
+      next();
+    });
   }
   async call(address, name, calldata = []) {
     return new Reader(await this.rpc('starknet_call', {
@@ -134,14 +158,28 @@ export class Chain {
   }
   async now() { return (await this.rpc('starknet_getBlockWithTxHashes', { block_id: 'latest' })).timestamp; }
   async balance(account) { return (await this.call(this.config.token, 'balance_of', [account])).u256(); }
-  async pages(address, name, count, read, before = []) {
-    const size = 25, starts = Array.from({ length: Math.ceil(count / size) }, (_, i) => 1 + i * size);
-    const parts = await Promise.all(starts.map(async first => (await this.call(address, name, [...before, first, size])).list(read)));
-    return parts.flat();
+  /** `keep` is an object for pages that can't change any more, so they are only read once. */
+  async pages(address, name, count, read, { before = [], keep = null, final = null } = {}) {
+    const size = 25, parts = [];
+    for (let first = 1; first <= count; first += size) {
+      const id = [name, ...before.map(hex), first].join();
+      parts.push(keep?.[id] || this.call(address, name, [...before, first, size]).then(r => {
+        const list = r.list(read);
+        if (keep && final && list.length === size && list.every((x, i) => final(x, first - 1 + i))) keep[id] = list;
+        return list;
+      }));
+    }
+    return (await Promise.all(parts)).flat();
   }
-  async markets() {
+  async markets(keep = null) {
     const count = this.marketCount = (await this.call(this.config.market, 'market_count')).num();
-    return (await this.pages(this.config.market, 'get_markets', count, decode.market)).map((m, i) => ({ id: i + 1, ...m }));
+    return (await this.pages(this.config.market, 'get_markets', count, decode.market, { keep, final: isFinal })).map((m, i) => ({ id: i + 1, ...m }));
+  }
+  /** Every bet on a market, oldest first. */
+  async bets(id, count) {
+    const parts = [];
+    for (let first = 1; first <= count; first += 100) parts.push(this.call(this.config.market, 'get_bets', [id, first, 100]).then(r => r.list(decode.bet)));
+    return (await Promise.all(parts)).flat();
   }
   /** Questions and labels, starting from market `first`. They never change, so callers can keep them. */
   async details(first, count) {
@@ -149,12 +187,15 @@ export class Chain {
     for (let at = first; at <= count; at += 20) parts.push(this.call(this.config.market, 'get_details', [at, 20]).then(r => r.list(decode.details)));
     return (await Promise.all(parts)).flat();
   }
-  positions(account, count) { return this.pages(this.config.market, 'get_positions', count, decode.position, [account]); }
+  /** Give `markets` and `keep` to read finished ones only once. */
+  positions(account, count, markets = null, keep = null) {
+    return this.pages(this.config.market, 'get_positions', count, decode.position, { before: [account], keep, final: markets && ((p, i) => markets[i] && isFinal(markets[i]) && !p.claimable) });
+  }
   async pitches() {
     const count = (await this.call(this.config.pitches, 'pitch_count')).num();
     return (await this.pages(this.config.pitches, 'get_pitches', count, decode.pitch)).map((p, i) => ({ id: i + 1, ...p }));
   }
-  votes(account, count) { return this.pages(this.config.pitches, 'get_votes', count, r => r.bool(), [account]); }
+  votes(account, count) { return this.pages(this.config.pitches, 'get_votes', count, r => r.bool(), { before: [account] }); }
   reviews(count) { return this.pages(this.config.pitches, 'get_reviews', count, decode.review); }
   async voteTarget() { return (await this.call(this.config.pitches, 'vote_target')).num(); }
   async group(id, account = 0) {
@@ -163,10 +204,10 @@ export class Chain {
       this.call(g, 'get_group', [id]), this.call(g, 'get_member', [id, account]), this.call(g, 'claimable', [id, account])]);
     return { id, ...decode.group(group), me: decode.member(member), claimable: claimable.u256() };
   }
-  async groupsOf(account) {
-    const ids = (await this.call(this.config.groups, 'groups_of', [account])).list(r => r.num());
-    return Promise.all([...new Set(ids)].reverse().slice(0, 30).map(id => this.group(id, account)));
-  }
+  async groupsOf(account) { return (await this.call(this.config.groups, 'get_groups_of', [account, 0, 40])).list(decode.ownGroup); }
+  async seats(id) { return (await this.call(this.config.groups, 'get_seats', [id])).list(decode.seat); }
+  /** All groups, for the updater. `keep` remembers the ones that are paid. */
+  async allGroups(keep = null) { return (await this.pages(this.config.groups, 'get_groups', await this.groupCount(), decode.group, { keep, final: g => g.paid })).map((g, i) => ({ id: i + 1, ...g })); }
   /** Who runs Privict: the admin, anyone invited to take over, the updater and the arbiter. */
   async roles() {
     const { market, pitches } = this.config;
@@ -204,9 +245,13 @@ export class Chain {
 const call = (contract_address, entry_point, calldata = []) => ({ contract_address, entry_point, calldata: calldata.map(hex) });
 /** Every transaction the app and the scripts send. */
 export const tx = {
-  bet: (c, id, yes, amount) => [call(c.token, 'approve', [c.market, ...u256(amount)]), call(c.market, 'bet', [id, bool(yes), ...u256(amount)])],
+  bet: (c, id, yes, amount) => tx.bets(c, [[id, yes, amount]]),
+  /** Several bets at once, each as [market, yes, amount]. */
+  bets: (c, list) => [call(c.token, 'approve', [c.market, ...u256(list.reduce((sum, b) => sum + b[2], 0n))]), ...list.map(([id, yes, amount]) => call(c.market, 'bet', [id, bool(yes), ...u256(amount)]))],
   dispute: (c, id, bond) => [call(c.token, 'approve', [c.market, ...u256(bond)]), call(c.market, 'dispute', [id])],
   claim: (c, id) => [call(c.market, 'claim', [id])],
+  // Pays everyone in a finished market. Anyone can send it.
+  payOut: (c, id, count) => call(c.market, 'pay_out', [id, count]),
   market: (c, name, args) => call(c.market, name, args),
   // `expectedId` stops a label landing on the wrong market if two are listed at once.
   createMarket: (c, m, expectedId) => call(c.market, 'create_market', [...text(m.q), ...text(m.s), ...text(makeTag(m)), m.close, m.close + 45 * DAY, expectedId, m.creator || 0, bool(m.openResults)]),
@@ -218,9 +263,11 @@ export const tx = {
   refer: (c, id, note) => call(c.pitches, 'refer', [id, ...text(note)]),
   setReviewer: (c, to) => [call(c.pitches, 'set_reviewer', [to])],
   setVoteTarget: (c, votes) => [call(c.pitches, 'set_vote_target', [votes])],
+  // A group follows a market (`marketId`), or has its own question and a judge. A pick is shown (`yes`) or `sealed`, never both.
   createGroup: (c, g) => [call(c.token, 'approve', [c.groups, ...u256(g.stake)]),
-    call(c.groups, 'create', [...text(g.name), ...text(g.q), g.judge, ...u256(g.stake), g.close, g.judgeBy, ...u256(g.sealed)])],
-  joinGroup: (c, id, stake, sealed) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, ...u256(sealed)])],
+    call(c.groups, 'create', [...text(g.name), ...text(g.marketId ? '' : g.q), g.marketId ? 0 : g.judge, g.marketId || 0, ...u256(g.stake), g.close, g.marketId ? 0 : g.judgeBy, g.inviteKey || 0, bool(!g.sealed && g.yes), ...u256(g.sealed || 0n)])],
+  joinGroup: (c, id, { stake, yes, sealed, invite = [0, 0] }) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, bool(!sealed && yes), ...u256(sealed || 0n), ...invite])],
+  openPick: (c, id, account, pick, salt) => [call(c.groups, 'open_pick', [id, account, bool(pick), ...u256(salt)])],
   group: (c, name, args) => [call(c.groups, name, args)],
   // A contract can be replaced while the other stays, so each is only asked to do what it still needs.
   inviteAdmin: (c, to, r, me) => [
@@ -252,9 +299,9 @@ export async function seal(account, pick, salt) {
 }
 export const newSalt = () => BigInt('0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''));
 
-/** The creator earns 1% of the pool, and whoever is right about an open result earns 0.5%. */
 /** The 2% fee, taken only from what the losing side staked, so winners always get their stake back. */
 const feeFor = (m, yes) => { const fee = ((m.yes + m.no) * 200n) / 10000n, lost = yes ? m.no : m.yes; return fee < lost ? fee : lost; };
+/** The creator earns 1% of the pool, and whoever is right about an open result earns 0.5%. */
 export const creatorPart = (m, yes = m.outcome) => feeFor(m, yes) / 2n;
 export const posterPart = (m, yes = m.outcome) => feeFor(m, yes) / 4n;
 
@@ -262,4 +309,17 @@ export const posterPart = (m, yes = m.outcome) => feeFor(m, yes) / 4n;
 export function payout(market, yes, amount) {
   const m = yes ? { yes: market.yes + amount, no: market.no } : { yes: market.yes, no: market.no + amount };
   return (amount * (m.yes + m.no - feeFor(m, yes))) / (yes ? m.yes : m.no);
+}
+
+/** What someone got, or will get, from a finished market, without their dispute deposit. */
+export function winnings(m, position) {
+  if (m.status === 'cancelled') return position.yes + position.no;
+  const [pool, own] = m.outcome ? [m.yes, position.yes] : [m.no, position.no];
+  return pool && own ? (own * (m.yes + m.no - feeFor(m, m.outcome) + (m.bondReturned ? 0n : m.bond))) / pool : 0n;
+}
+
+/** The YES share of a pool in percent, after adding `extra` to one side. */
+export function share(m, yes = true, extra = 0n) {
+  const y = m.yes + (yes ? extra : 0n), all = m.yes + m.no + extra;
+  return all ? Math.round(Number((y * 1000n) / all) / 10) : m.guide;
 }

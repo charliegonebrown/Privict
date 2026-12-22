@@ -1,13 +1,13 @@
-// The updater's account, and sending transactions.
+// The accounts Privict runs, and sending transactions.
 import { scryptSync } from 'node:crypto';
-import { Account, RpcProvider, ec, hash } from 'starknet';
+import { Account, Deployer, RpcProvider, ec, hash } from 'starknet';
 import { Chain, STRK } from '../docs/starknet.js';
 
 export const TOKEN = '0x4718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d';
 export const RPC = process.env.RPC_URL ? [process.env.RPC_URL]
-  : ['https://sepolia.nodes.starknet.org/rpc/v0_10', 'https://starknet-sepolia-rpc.publicnode.com', 'https://api.cartridge.gg/x/starknet/sepolia/rpc/v0_10'];
+  : ['https://sepolia.nodes.starknet.org/rpc/v0_10', 'https://starknet-sepolia-rpc.publicnode.com', 'https://starknet-sepolia.drpc.org', 'https://api.zan.top/public/starknet-sepolia/rpc/v0_10'];
 // OpenZeppelin account, already on Sepolia.
-const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
+export const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
 
 export const box = lines => console.log(['', '='.repeat(64), ...lines, '='.repeat(64), ''].join('\n'));
 
@@ -38,15 +38,23 @@ export async function declare(contract, casm) {
   throw new Error(problems.join('\n\n'));
 }
 
-/** Makes the updater's account from PRIVICT_SECRET. The same secret always gives the same account. */
-export function updater(provider) {
+/** Where the account with this public key is, or will be once it is deployed. */
+export const addressOf = pub => hash.calculateContractAddressFromHash(pub, ACCOUNT_CLASS, [pub], 0);
+/** A call that puts someone's account on Starknet for them. */
+export function deployAccount(pub) {
+  const [call] = new Deployer().buildDeployerCall({ classHash: ACCOUNT_CLASS, salt: pub, unique: false, constructorCalldata: [pub] }, '0x0').calls;
+  return { contract_address: call.contractAddress, entry_point: call.entrypoint, calldata: call.calldata };
+}
+
+/** Makes an account from PRIVICT_SECRET. The same secret and name always give the same account. */
+function account(provider, name) {
   const secret = (process.env.PRIVICT_SECRET || '').trim();
   if (secret.length < 24) throw new Error('PRIVICT_SECRET is missing, or shorter than 24 characters.');
-  const key = '0x' + ec.starkCurve.grindKey(scryptSync(secret, 'privict-sepolia-updater', 32).toString('hex'));
-  const pub = ec.starkCurve.getStarkKey(key);
-  const address = hash.calculateContractAddressFromHash(pub, ACCOUNT_CLASS, [pub], 0);
+  const key = '0x' + ec.starkCurve.grindKey(scryptSync(secret, name, 32).toString('hex'));
+  const pub = ec.starkCurve.getStarkKey(key), address = addressOf(pub);
   const signer = new Account({ provider, address, signer: key });
   return Object.assign(signer, {
+    pub,
     async ensureDeployed() {
       if (await exists(provider, address)) return;
       const { transaction_hash } = await signer.deploySelf({ classHash: ACCOUNT_CLASS, constructorCalldata: [pub], addressSalt: pub });
@@ -54,6 +62,10 @@ export function updater(provider) {
     },
   });
 }
+
+export const updater = provider => account(provider, 'privict-sepolia-updater');
+/** Pays for practice accounts. It is separate, so new visitors can never use up or block the updater. */
+export const welcomer = provider => account(provider, 'privict-sepolia-welcome');
 
 /** True if a contract is at this address. Throws if Starknet can't be asked. */
 export async function exists(provider, address) {

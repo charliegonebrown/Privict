@@ -1,41 +1,50 @@
 # Privict
 
-A prediction market on Starknet. Bet YES or NO on real events, bet privately against friends, or pitch the next market.
+A prediction market on Starknet. Bet YES or NO on real events, bet against friends, or pitch the next market.
 
-Privict runs on **Starknet Sepolia, a test network**. The contracts have not been audited. Do not use them with real money.
+Live at [privict.vercel.app](https://privict.vercel.app). It runs on **Starknet Sepolia, a test network**. The contracts have not been audited. Do not use them with real money.
 
 ## What it does
 
 **Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. The fee never takes more than the losing side staked. If everyone picks the right side, they get their stakes back. If everyone is wrong, Privict keeps the pool.
 
-**Group bets.** Start a bet, send the link, and everyone stakes the same amount. Picks are stored as hashes until betting closes. A judge who isn't betting enters the result. If two thirds of the group dispute it, everyone is refunded.
+**Practice accounts.** Anyone can play without a wallet. The browser makes a key, and Privict puts an account on Starknet for it with 20 test STRK.
 
-**Pitch a Bet.** Anyone can pitch a question. With enough votes an AI that searches the web reviews it: clear questions are listed, bad ones are rejected with a reason, and unclear ones go to the admin. If the same question is on Polymarket, its result posts automatically.
+**Starting stakes.** Privict puts 20 STRK into each new pool, split like the current odds, so there is something to win from the first bet. The app shows these stakes as Privict's and doesn't count them as people.
+
+**Automatic payouts.** Winners are paid by the updater. Nobody has to come back and collect. If the updater ever stops, anyone can still collect or pay out from the contract.
+
+**Group bets.** Pick a market, choose a stake, and send the invite link. Only people with the link can join, up to 50. Picks are stored as hashes until betting closes. The group follows its market and settles by itself. A group can also ask its own question, with a judge who isn't betting. If two thirds of the group dispute the judge, everyone is refunded.
+
+**Pitch a market.** Anyone can pitch a question. With enough votes an AI that searches the web reviews it: clear questions are listed, bad ones are rejected with a reason, and unclear ones go to the admin. If the same question is on Polymarket, its result posts automatically.
 
 ## Results and disputes
 
 1. A result is posted after betting closes.
 2. Anyone with a stake has 24 hours to dispute it with a 5 STRK deposit.
 3. A separate arbiter account decides. If the result changes, the deposit is returned. If not, it goes to the winners.
-
-Pitched markets without a Polymarket match work differently. Anyone except the arbiter can post the result with a 5 STRK deposit. If it stands, they get the deposit back and a quarter of the fee. If someone disputes it, whoever was wrong loses their deposit to whoever was right. The app shows when the person who pitched a market has bet on it.
 4. Stakes are returned if a market is called off, or if no result or ruling arrives in time.
 
-## Privacy today
+Pitched markets without a Polymarket match work differently. Anyone except the arbiter can post the result with a 5 STRK deposit. If it stands, they get the deposit back and a quarter of the fee. If someone disputes it, whoever was wrong loses their deposit to whoever was right. The app shows when the person who pitched a market has bet on it.
 
-Bets and wallet addresses on public markets are **visible on Starknet**. Group picks are hidden until they are opened. Hiding who placed a public bet, using STRK20, is planned and not built.
+## Privacy
+
+Normal bets are public: the address, side and amount are visible on Starknet. Group picks are hidden until they are opened.
+
+**Bet privately** is a switch on each bet. The bet comes from a separate address, paid from the private balance of a wallet that supports STRK20 (Ready X or Xverse). The amount, side and time stay visible.
 
 ## How it fits together
 
 | Folder | What it holds |
 |---|---|
-| `docs/` | The app. Plain HTML and JavaScript, served by Vercel |
+| `docs/` | The app. Plain HTML and JavaScript with no build step, served by Vercel |
+| `api/` | Puts the question into link previews for chat apps |
 | `contracts/` | The Cairo contracts and their tests |
-| `chain/` | The updater, compiled contracts and the full product test |
+| `chain/` | The updater, practice accounts, compiled contracts and the full product test |
 
-The **updater** runs every 5 minutes on a free Render web service. It deploys the contracts the first time, then lists questions, stops betting when an answer is known, posts results and settles markets. It keeps no files: questions, categories and results all live on Starknet.
+The **updater** runs every 5 minutes on a free Render web service. It deploys the contracts the first time, then lists questions, starts their pools, stops betting when an answer is known, posts results, settles markets and groups, and pays winners. It keeps no files: everything it needs is on Starknet.
 
-Question ideas, guide odds and results come from Polymarket. Privict is not affiliated with Polymarket. Check their terms before any paid or real-money use. Bets on people being killed or hurt, or on their bodies, sex lives or private medical matters, are never listed.
+Questions, starting odds and results come from Polymarket. Privict is not affiliated with Polymarket. Check their terms before any paid or real-money use. Bets on people being killed or hurt, or on their bodies, sex lives or private medical matters, are never listed.
 
 ## Running it
 
@@ -43,7 +52,19 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 2. Open the service's web address. It shows an address to fund with test STRK from [faucet.starknet.io](https://faucet.starknet.io). A few minutes after funding, it shows the contract addresses. Save them in `docs/chain.json`.
 3. In an uptime monitor such as UptimeRobot, add an HTTP check on the same address every 5 minutes. Without it, Render puts the free service to sleep and markets stop updating.
 4. Import the repository in Vercel. `vercel.json` already holds the settings.
-5. Open the site with your wallet, go to the **Admin page** from the wallet menu, and tap **Accept**.
+5. Open the site with your wallet, tap your balance, open **Admin** and tap **Accept**.
+
+Settings on Render, all optional:
+
+| Name | What it does |
+|---|---|
+| `STARTING_STAKE` | STRK put into each new pool. 20 unless you change it, 0 turns it off. The updater keeps 700 STRK back for fees |
+| `PRACTICE` | Set to `off` to stop giving out practice accounts |
+| `PRACTICE_DAILY` | Practice accounts and refills in a day, 40 unless you change it |
+| `GEMINI_API_KEY` and `TAVILY_API_KEY` | The free AI check on pitches |
+| `ANTHROPIC_API_KEY` | A paid alternative for the AI check |
+| `AI_MODEL` | Picks another AI model |
+| `TELEGRAM_TOKEN` and `TELEGRAM_CHAT` | Posts results to a Telegram channel |
 
 ## Who controls what
 
@@ -55,16 +76,18 @@ Question ideas, guide odds and results come from Polymarket. Privict is not affi
 
 A new admin has to accept before anything changes, so a mistyped address can't take control. If the admin wallet is lost, nobody can replace it.
 
-To test a change, see `.github/workflows/product.yml`. It deploys everything to a local Starknet and uses the app in a browser.
-
 ## AI check on pitches
 
 When a pitch reaches its votes, the updater asks an AI that searches the web whether the answer is already known, the source fits, the wording is clear and the market is new. It asks twice, and a third time if the answers differ. Two have to agree before a pitch is listed or rejected. Anything else, or anything on a sensitive subject, goes to the admin. Each reason is saved on Starknet.
 
-The admin can turn the AI off, change how many votes a pitch needs, and call off any open market, all on the Admin page. The AI never posts results or rules on disputes.
-
-To turn it on for free, add two keys on Render: `GEMINI_API_KEY` (Google AI Studio) and `TAVILY_API_KEY` (web search). Neither needs a card. Or use one paid key: `ANTHROPIC_API_KEY` (Claude), or `GEMINI_API_KEY` alone with billing turned on. Keep keys on Render only. It runs at most 20 checks a day. `AI_MODEL` is optional and picks another model.
+The admin can turn the AI off, change how many votes a pitch needs, and call off any open market, all on the Admin page. The AI never posts results or rules on disputes. It runs at most 20 checks a day. Keep all keys on Render only.
 
 ## Result alerts
 
-Bettors see an alert in the app when a result is posted on one of their bets. To also post alerts to a Telegram channel, add `TELEGRAM_TOKEN` (the bot's token) and `TELEGRAM_CHAT` (like `@yourchannel`) on Render, make the bot an admin of the channel, and add `"telegram": "https://t.me/yourchannel"` to `docs/chain.json`.
+Bettors see an alert in the app when something happens to one of their bets. To also post results to a Telegram channel, add the two Telegram settings, make the bot an admin of the channel, and add `"telegram": "https://t.me/yourchannel"` to `docs/chain.json`.
+
+## Changing the contracts
+
+Deleting `docs/chain.json` makes the updater deploy the contracts again. The site shows that it is being upgraded until the new addresses are saved. List the old market contract under `"old"`, like `[{ "market": "0x…", "count": 57 }]`, so people can still collect from it.
+
+`.github/workflows/product.yml` deploys everything to a local Starknet and uses the app in a browser, the way people do. Run it before publishing any change.

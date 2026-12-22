@@ -10,7 +10,10 @@
 /// arbiter overturns it, both go to the person who disputed it. Whoever pitched a market
 /// earns half of its fee.
 ///
-/// This version is NOT private: bettor addresses are public on-chain.
+/// Every bet is kept in order, so apps can show how the odds moved, and anyone can trigger the
+/// payouts of a finished market. Money only ever goes to the person it belongs to.
+///
+/// Bettor addresses are public on-chain.
 #[starknet::contract]
 pub mod PrivictMarket {
     use core::num::traits::Zero;
@@ -19,7 +22,8 @@ pub mod PrivictMarket {
     };
     use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
     use crate::interfaces::{
-        Details, IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position, Status,
+        Bet, Details, IERC20Dispatcher, IERC20DispatcherTrait, IPrivictMarket, Market, Position,
+        Status,
     };
     use crate::ownable::OwnableComponent;
 
@@ -35,6 +39,16 @@ pub mod PrivictMarket {
     const RULING_WINDOW: u64 = 604800; // 7 days
     const CREATOR_PART: u256 = 2; // half of the fee
     const POSTER_PART: u256 = 4; // a quarter of the fee
+    const MAX_UNITS: u256 = 10000; // the biggest single bet, in stake units
+    const TWO_64: u128 = 0x10000000000000000;
+    const TWO_128: felt252 = 0x100000000000000000000000000000000;
+
+    /// A bet in two storage slots: who, then the amount, time and side together.
+    #[derive(Drop, Copy, starknet::Store)]
+    struct SavedBet {
+        account: ContractAddress,
+        rest: felt252,
+    }
 
     #[storage]
     struct Storage {
@@ -54,6 +68,7 @@ pub mod PrivictMarket {
         tags: Map<u64, ByteArray>,
         stakes: Map<u64, Map<ContractAddress, Map<bool, u256>>>,
         claimed: Map<u64, Map<ContractAddress, bool>>,
+        bets: Map<u64, Map<u32, SavedBet>>,
     }
 
     #[event]
@@ -212,6 +227,9 @@ pub mod PrivictMarket {
                         creator_has_bet: false,
                         open_results,
                         deposit: 0,
+                        people: 0,
+                        bets: 0,
+                        paid: 0,
                     },
                 );
             self.questions.entry(market_id).write(question.clone());
@@ -221,26 +239,40 @@ pub mod PrivictMarket {
             market_id
         }
 
-        /// Stakes come in three sizes (1x, 2x and 10x the unit) so amounts reveal less.
+        /// Stakes are whole units, because round amounts say less about who placed a bet.
         fn bet(ref self: ContractState, market_id: u64, yes: bool, amount: u256) {
-            let mut market = self.load(market_id);
-            assert(market.status == Status::Open, 'NOT_OPEN');
-            assert(get_block_timestamp() < market.close_time, 'BETTING_CLOSED');
+            self.assert_exists(market_id);
+            // Only the parts that change are written, which keeps the network fee low.
+            let market = self.markets.entry(market_id);
+            let now = get_block_timestamp();
+            assert(market.status.read() == Status::Open, 'NOT_OPEN');
+            assert(now < market.close_time.read(), 'BETTING_CLOSED');
             let unit = self.stake_unit.read();
-            assert(amount == unit || amount == unit * 2 || amount == unit * 10, 'BAD_STAKE');
+            assert(amount >= unit && amount % unit == 0, 'BAD_STAKE');
+            assert(amount <= unit * MAX_UNITS, 'STAKE_TOO_BIG');
 
             let account = get_caller_address();
             if yes {
-                market.yes_pool += amount;
+                market.yes_pool.write(market.yes_pool.read() + amount);
             } else {
-                market.no_pool += amount;
+                market.no_pool.write(market.no_pool.read() + amount);
             }
-            if account == market.creator {
-                market.creator_has_bet = true;
+            if account == market.creator.read() {
+                market.creator_has_bet.write(true);
             }
-            self.markets.entry(market_id).write(market);
-            let stake = self.stakes.entry(market_id).entry(account).entry(yes);
-            stake.write(stake.read() + amount);
+            let stakes = self.stakes.entry(market_id).entry(account);
+            let before = stakes.entry(yes).read();
+            if before == 0 && stakes.entry(!yes).read() == 0 {
+                market.people.write(market.people.read() + 1);
+            }
+            stakes.entry(yes).write(before + amount);
+            let number = market.bets.read() + 1;
+            market.bets.write(number);
+            self
+                .bets
+                .entry(market_id)
+                .entry(number)
+                .write(SavedBet { account, rest: pack(yes, amount, now) });
             self.emit(BetPlaced { market_id, account, yes, amount });
 
             let paid = self.erc20().transfer_from(account, get_contract_address(), amount);
@@ -357,13 +389,33 @@ pub mod PrivictMarket {
         }
 
         fn claim(ref self: ContractState, market_id: u64) -> u256 {
-            let account = get_caller_address();
-            let amount = self.claimable(market_id, account);
+            let amount = self.give(market_id, self.load(market_id), get_caller_address());
             assert(amount > 0, 'NOTHING_TO_CLAIM');
-            self.claimed.entry(market_id).entry(account).write(true);
-            self.emit(Claimed { market_id, account, amount });
-            assert(self.erc20().transfer(account, amount), 'TRANSFER_FAILED');
             amount
+        }
+
+        /// Anyone can call this, so winners don't have to come back to collect. Each payout goes
+        /// to the account that placed the bet, and accounts that already collected are skipped.
+        fn pay_out(ref self: ContractState, market_id: u64, count: u32) -> u32 {
+            let market = self.load(market_id);
+            assert(
+                market.status == Status::Settled || market.status == Status::Cancelled,
+                'NOT_FINISHED',
+            );
+            let end = if count < market.bets - market.paid {
+                market.paid + count
+            } else {
+                market.bets
+            };
+            // Written first, so nothing can be paid twice.
+            self.markets.entry(market_id).paid.write(end);
+            let mut number = market.paid + 1;
+            while number <= end {
+                let account = self.bets.entry(market_id).entry(number).account.read();
+                self.give(market_id, market, account);
+                number += 1;
+            }
+            market.bets - end
         }
 
         fn set_operator(ref self: ContractState, operator: ContractAddress) {
@@ -439,6 +491,19 @@ pub mod PrivictMarket {
             list
         }
 
+        fn get_bets(self: @ContractState, market_id: u64, first: u32, count: u32) -> Array<Bet> {
+            self.assert_exists(market_id);
+            let mut list = array![];
+            let total = self.markets.entry(market_id).bets.read();
+            let mut number = first;
+            while number > 0 && number < first + count && number <= total {
+                let saved = self.bets.entry(market_id).entry(number).read();
+                list.append(unpack(saved));
+                number += 1;
+            }
+            list
+        }
+
         fn get_stake(
             self: @ContractState, market_id: u64, account: ContractAddress, yes: bool,
         ) -> u256 {
@@ -446,7 +511,72 @@ pub mod PrivictMarket {
         }
 
         fn claimable(self: @ContractState, market_id: u64, account: ContractAddress) -> u256 {
-            let market = self.load(market_id);
+            self.owed(market_id, self.load(market_id), account)
+        }
+
+        fn market_count(self: @ContractState) -> u64 {
+            self.count.read()
+        }
+
+        fn fees_accrued(self: @ContractState) -> u256 {
+            self.fees.read()
+        }
+
+        fn dispute_bond(self: @ContractState) -> u256 {
+            self.dispute_bond.read()
+        }
+
+        fn get_roles(self: @ContractState) -> (ContractAddress, ContractAddress) {
+            (self.operator.read(), self.arbiter.read())
+        }
+    }
+
+    /// The amount fits in 128 bits, because a bet is at most 10,000 units.
+    fn pack(yes: bool, amount: u256, at: u64) -> felt252 {
+        let side: u128 = if yes {
+            TWO_64
+        } else {
+            0
+        };
+        let time: u128 = at.into();
+        let low: felt252 = amount.low.into();
+        let high: felt252 = (time + side).into();
+        low + high * TWO_128
+    }
+
+    fn unpack(saved: SavedBet) -> Bet {
+        let rest: u256 = saved.rest.into();
+        Bet {
+            account: saved.account,
+            yes: rest.high >= TWO_64,
+            amount: rest.low.into(),
+            at: (rest.high % TWO_64).try_into().unwrap(),
+        }
+    }
+
+    #[generate_trait]
+    impl Internal of InternalTrait {
+        fn assert_operator(self: @ContractState) {
+            let caller = get_caller_address();
+            assert(caller == self.operator.read() || self.ownable.is_owner(caller), 'NOT_OPERATOR');
+        }
+
+        /// Sends one account everything it is owed from a finished market, once.
+        fn give(
+            ref self: ContractState, market_id: u64, market: Market, account: ContractAddress,
+        ) -> u256 {
+            let amount = self.owed(market_id, market, account);
+            if amount > 0 {
+                self.claimed.entry(market_id).entry(account).write(true);
+                self.emit(Claimed { market_id, account, amount });
+                assert(self.erc20().transfer(account, amount), 'TRANSFER_FAILED');
+            }
+            amount
+        }
+
+        fn owed(
+            self: @ContractState, market_id: u64, market: Market, account: ContractAddress,
+        ) -> u256 {
             if self.claimed.entry(market_id).entry(account).read() {
                 return 0;
             }
@@ -481,30 +611,6 @@ pub mod PrivictMarket {
             stakes.entry(market.outcome).read() * prize / winning_pool + own_bond
         }
 
-        fn market_count(self: @ContractState) -> u64 {
-            self.count.read()
-        }
-
-        fn fees_accrued(self: @ContractState) -> u256 {
-            self.fees.read()
-        }
-
-        fn dispute_bond(self: @ContractState) -> u256 {
-            self.dispute_bond.read()
-        }
-
-        fn get_roles(self: @ContractState) -> (ContractAddress, ContractAddress) {
-            (self.operator.read(), self.arbiter.read())
-        }
-    }
-
-    #[generate_trait]
-    impl Internal of InternalTrait {
-        fn assert_operator(self: @ContractState) {
-            let caller = get_caller_address();
-            assert(caller == self.operator.read() || self.ownable.is_owner(caller), 'NOT_OPERATOR');
-        }
-
         fn write_roles(
             ref self: ContractState, operator: ContractAddress, arbiter: ContractAddress,
         ) {
@@ -515,8 +621,12 @@ pub mod PrivictMarket {
             self.arbiter.write(arbiter);
         }
 
-        fn load(self: @ContractState, market_id: u64) -> Market {
+        fn assert_exists(self: @ContractState, market_id: u64) {
             assert(market_id > 0 && market_id <= self.count.read(), 'NO_MARKET');
+        }
+
+        fn load(self: @ContractState, market_id: u64) -> Market {
+            self.assert_exists(market_id);
             self.markets.entry(market_id).read()
         }
 

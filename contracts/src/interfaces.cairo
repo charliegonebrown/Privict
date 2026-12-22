@@ -36,6 +36,20 @@ pub struct Market {
     pub open_results: bool,
     /// What the person who posted the result paid.
     pub deposit: u256,
+    /// How many people and bets there are. The starting stake counts as one person.
+    pub people: u32,
+    pub bets: u32,
+    /// How many of those bets have been paid out or checked by `pay_out`.
+    pub paid: u32,
+}
+
+/// One bet, in the order it was placed.
+#[derive(Drop, Copy, Serde)]
+pub struct Bet {
+    pub account: ContractAddress,
+    pub yes: bool,
+    pub amount: u256,
+    pub at: u64,
 }
 
 /// The words that go with a market. They never change after listing.
@@ -86,6 +100,8 @@ pub trait IPrivictMarket<T> {
     fn cancel(ref self: T, market_id: u64);
     fn expire(ref self: T, market_id: u64);
     fn claim(ref self: T, market_id: u64) -> u256;
+    /// Pays the next `count` bets of a finished market. Returns how many are left to check.
+    fn pay_out(ref self: T, market_id: u64, count: u32) -> u32;
     fn set_operator(ref self: T, operator: ContractAddress);
     fn set_arbiter(ref self: T, arbiter: ContractAddress);
     fn withdraw_fees(ref self: T, recipient: ContractAddress) -> u256;
@@ -94,6 +110,8 @@ pub trait IPrivictMarket<T> {
     fn get_markets(self: @T, first: u64, count: u64) -> Array<Market>;
     fn get_positions(self: @T, account: ContractAddress, first: u64, count: u64) -> Array<Position>;
     fn get_details(self: @T, first: u64, count: u64) -> Array<Details>;
+    /// Bets on a market, oldest first. The first bet is number 1.
+    fn get_bets(self: @T, market_id: u64, first: u32, count: u32) -> Array<Bet>;
     fn get_stake(self: @T, market_id: u64, account: ContractAddress, yes: bool) -> u256;
     fn claimable(self: @T, market_id: u64, account: ContractAddress) -> u256;
     fn market_count(self: @T) -> u64;

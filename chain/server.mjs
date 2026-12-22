@@ -3,8 +3,10 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { review } from './review.mjs';
+import { provider, review } from './review.mjs';
 
+// Loaded on the side, so the server answers at once while the Starknet library is still starting.
+const practice = import('./practice.mjs').catch(error => { console.log('Practice accounts are off: ' + error.message); return null; });
 const EVERY = Number(process.env.EVERY_MS || 5 * 60_000), LIMIT = 15 * 60_000;
 const script = process.env.UPDATER || fileURLToPath(new URL('updater.mjs', import.meta.url));
 let running = false, since = '', last = null, failures = 0, notice = '';
@@ -28,13 +30,25 @@ function update() {
   });
 }
 
-createServer((req, res) => {
+const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }); res.end(JSON.stringify(body)); };
+/** Reads a small JSON request, or gives null. */
+const read = req => new Promise(done => {
+  let text = '';
+  req.on('data', part => { if (text.length <= 1000) text += part; });
+  req.on('end', () => { try { done(text.length > 1000 ? null : JSON.parse(text)); } catch { done(null); } });
+  for (const trouble of ['error', 'close']) req.on(trouble, () => done(null));
+});
+
+createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
+  if (path === '/start' && req.method === 'POST') {
+    const body = await read(req), ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
+    return json(res, ...(await (await practice)?.start(String(body?.key || ''), ip) || [503, { error: "Practice accounts aren't available right now. You can still connect a wallet." }]));
+  }
+  if (path === '/status') return json(res, 200, { last: last?.toISOString() || null, failures, running, practice: (await practice)?.status() || { on: false }, ai: provider() });
   const asked = path.match(/^\/review\/(\d{1,6})$/);
   if (asked && req.method === 'GET') {
-    const [status, body] = review(Number(asked[1]));
-    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' });
-    return res.end(JSON.stringify(body));
+    return json(res, ...review(Number(asked[1])));
   }
   if (path !== '/' && path !== '/healthz') return res.writeHead(404).end();
   // "/" reports trouble after 3 failed updates in a row, so the monitor can alert you.

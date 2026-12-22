@@ -664,3 +664,107 @@ fn everyone_wrong_still_pays_the_creator_and_poster() {
     assert!(env.act('owner').withdraw_fees(addr('owner')) == 4925);
     assert!(env.balance(env.app.contract_address) == 0);
 }
+
+#[test]
+fn takes_any_whole_number_of_units() {
+    let env = setup();
+    env.act('alice').bet(1, true, UNIT * 7);
+    env.act('alice').bet(1, false, UNIT * 25);
+    let market = env.app.get_market(1);
+    assert!(market.yes_pool == UNIT * 7 && market.no_pool == UNIT * 25);
+    assert!(market.people == 1 && market.bets == 2);
+}
+
+#[test]
+#[should_panic(expected: 'STAKE_TOO_BIG')]
+fn rejects_huge_stakes() {
+    setup().act('alice').bet(1, true, UNIT * 10001);
+}
+
+#[test]
+#[should_panic(expected: 'BAD_STAKE')]
+fn rejects_zero_stake() {
+    setup().act('alice').bet(1, true, 0);
+}
+
+#[test]
+fn keeps_every_bet_in_order() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    start_cheat_block_timestamp_global(START + 5);
+    env.act('bob').bet(1, false, 50000);
+    env.act('alice').bet(1, true, 500);
+    let market = env.app.get_market(1);
+    assert!(market.people == 2 && market.bets == 3);
+    let bets = env.app.get_bets(1, 1, 10);
+    assert!(bets.len() == 3);
+    let (first, second) = (*bets.at(0), *bets.at(1));
+    assert!(first.account == addr('alice') && first.yes && first.amount == 1000);
+    assert!(first.at == START && second.at == START + 5);
+    assert!(second.account == addr('bob') && !second.yes && second.amount == 50000);
+    assert!(env.app.get_bets(1, 3, 1).len() == 1);
+    assert!(env.app.get_bets(1, 0, 5).len() == 0 && env.app.get_bets(1, 4, 5).len() == 0);
+}
+
+#[test]
+fn anyone_can_trigger_the_payouts() {
+    let env = setup();
+    env.fill();
+    env.settle(true);
+    let before = env.balance(addr('alice'));
+    // In parts, so a market with many bets can be paid over several transactions.
+    assert!(env.act('anyone').pay_out(1, 1) == 2);
+    assert!(env.balance(addr('alice')) == before + 4246);
+    assert!(env.act('anyone').pay_out(1, 50) == 0);
+    assert!(env.balance(addr('bob')) == FUNDS - 500 + 2123);
+    assert!(env.balance(addr('carol')) == FUNDS - 5000);
+    assert!(env.app.claimable(1, addr('alice')) == 0);
+    assert!(env.app.get_market(1).paid == 3);
+    assert!(env.act('anyone').pay_out(1, 50) == 0);
+    assert!(env.balance(addr('alice')) == before + 4246);
+}
+
+#[test]
+fn payouts_skip_people_who_already_collected() {
+    let env = setup();
+    env.act('alice').bet(1, true, 1000);
+    env.act('alice').bet(1, true, 1000);
+    env.act('carol').bet(1, false, 2000);
+    env.settle(true);
+    let paid = env.act('alice').claim(1);
+    let held = env.balance(env.app.contract_address);
+    env.act('anyone').pay_out(1, 10);
+    assert!(paid == 3920 && env.balance(env.app.contract_address) == held);
+}
+
+#[test]
+fn payouts_refund_everyone_when_called_off() {
+    let env = setup();
+    env.fill();
+    env.act('operator').cancel(1);
+    env.act('anyone').pay_out(1, 10);
+    for who in array!['alice', 'bob', 'carol'] {
+        assert!(env.balance(addr(who)) == FUNDS);
+    }
+    assert!(env.balance(env.app.contract_address) == 0);
+}
+
+#[test]
+fn payouts_include_a_returned_bond() {
+    let env = setup();
+    env.fill();
+    env.propose(true);
+    env.act('carol').dispute(1);
+    env.act('arbiter').rule(1, false);
+    env.act('anyone').pay_out(1, 10);
+    assert!(env.balance(addr('carol')) == FUNDS - 5000 + 6370);
+}
+
+#[test]
+#[should_panic(expected: 'NOT_FINISHED')]
+fn no_payouts_before_the_result_is_final() {
+    let env = setup();
+    env.fill();
+    env.propose(true);
+    env.act('anyone').pay_out(1, 10);
+}

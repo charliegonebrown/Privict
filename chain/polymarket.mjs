@@ -43,7 +43,7 @@ export function status(m, close, now) {
   }
   // A near-certain price usually means the answer is already known.
   if (close <= now || m.acceptingOrders === false || p >= 0.97 || p <= 0.03) return { st: 'locked' };
-  return { st: 'open' };
+  return { st: 'open', p: Math.round(p * 100) };
 }
 
 const source = m => {

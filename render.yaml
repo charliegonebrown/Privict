@@ -14,6 +14,7 @@ services:
         - chain/**
         - docs/starknet.js
         - docs/match.js
+        - docs/pitch.js
         - docs/chain.json
         - render.yaml
     envVars:
@@ -29,6 +30,12 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: TAVILY_API_KEY
+        sync: false
+      # Optional. STRK put into each new pool (20 unless you change it, 0 turns it off).
+      - key: STARTING_STAKE
+        sync: false
+      # Optional. Set to "off" to stop giving out practice accounts.
+      - key: PRACTICE
         sync: false
       - key: NODE_VERSION
         value: "22"
