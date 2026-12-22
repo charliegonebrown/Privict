@@ -17,6 +17,7 @@ createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('e
 const lib = await import('./lib.mjs');
 const { run } = await import('./updater.mjs');
 const practice = await import('./practice.mjs');
+const { plan } = await import('./deploy.mjs');
 
 // A stand-in for Polymarket: 12 questions across categories.
 const later = h => new Date(Date.now() + h * 36e5).toISOString();
@@ -46,24 +47,10 @@ try {
   const [alice, bob, judge, boss, friend] = people;
   await assert.rejects(run(), /public Starknet address/);
   process.env.ADMIN_ADDRESS = boss.address;
-  step('asks for funds first');
-  assert.equal(await run(), null);
-  await rpc('devnet_mint', { address: owner.address, amount: 3000 * 1e18, unit: 'FRI' });
-  step('deploys, lists markets, starts their pools and funds practice accounts');
-  const { config } = await keep();
-  writeFileSync(CHAIN_FILE, JSON.stringify(config));
-  const chain = new Chain(config), market = async id => (await chain.markets())[id - 1];
-  let markets = await chain.markets();
-  assert.equal(markets.length, 12);
-  assert.ok(BigInt(config.house) === BigInt(owner.address) && markets.every(m => m.yes === 12n * STRK && m.no === 8n * STRK && m.people === 1 && m.bets === 2), 'every pool starts with 20 STRK, split like the odds');
-  const listed = await chain.details(1, 12), first = listed[0], source = id => questions.find(q => q.m.id === listed[id - 1].pm), rule = id => source(id).m.description.split('\n\n')[1];
-  assert.ok(first.pm && first.q.endsWith('?') && first.c === 'Sport' && first.guide === 60 && first.e.startsWith('Event'));
-  assert.equal(await chain.balance(lib.welcomer(provider).address), 250n * STRK);
-  await keep();
-  markets = await chain.markets();
-  assert.ok(markets.length === 12 && markets.every(m => m.bets === 2), 'running twice adds nothing');
-  rmSync(CHAIN_FILE);
-  assert.deepEqual((await keep()).config, config, 'finds the same contracts without a saved file');
+  // The addresses are saved before the contracts exist, so one publish is enough.
+  const { config } = plan(owner.address, boss.address), chain = new Chain(config);
+  writeFileSync(CHAIN_FILE, JSON.stringify({ ...config, market: '0x123' }));
+  await assert.rejects(run(), /aren't the ones in this version, so nothing was deployed/);
   writeFileSync(CHAIN_FILE, JSON.stringify(config));
 
   // ---- browser
@@ -121,6 +108,31 @@ try {
   const done = (page, words) => said(page, '#toast', words);
   const go = async (page, path) => { await page.goto(HOME + path); if (await page.evaluate(() => !!localStorage.getItem('privict-wallet'))) await connected(page); };
   const skip = async seconds => { await rpc('devnet_increaseTime', { time: seconds }); };
+
+  step('the site waits for its contracts');
+  const early = await (await browser.newContext({ viewport: PHONE })).newPage(); early.on('pageerror', e => errors.push(e.message)); await early.goto(HOME);
+  await said(early, '#alerts', 'Privict is being upgraded'); await early.click('#markets [data-a=bet]:visible >> nth=0'); assert.ok(await early.isDisabled('#go')); assert.equal(await early.innerText('#go'), 'Opens soon');
+  await early.click('#dlg [data-a=shut] >> nth=0'); await early.click('#nav a[href="/groups"]'); await said(early, '#view', 'Back in a few minutes'); await early.click('#nav a[href="/"]'); await early.screenshot({ path: 'shots/phone-soon.png' });
+
+  step('asks for funds first');
+  assert.equal(await run(), null);
+  await rpc('devnet_mint', { address: owner.address, amount: 3000 * 1e18, unit: 'FRI' });
+  step('deploys, lists markets, starts their pools and funds practice accounts');
+  assert.deepEqual((await keep()).config, config);
+  const market = async id => (await chain.markets())[id - 1];
+  await early.evaluate(() => dispatchEvent(new Event('visibilitychange'))); await said(early, '#markets', 'Will Rovers win the cup final?'); await early.waitForSelector('#start:not([hidden])'); assert.ok(!(await early.isVisible('#alerts')), 'the site opens by itself'); await early.close();
+  let markets = await chain.markets();
+  assert.equal(markets.length, 12);
+  assert.ok(BigInt(config.house) === BigInt(owner.address) && markets.every(m => m.yes === 12n * STRK && m.no === 8n * STRK && m.people === 1 && m.bets === 2), 'every pool starts with 20 STRK, split like the odds');
+  const listed = await chain.details(1, 12), first = listed[0], source = id => questions.find(q => q.m.id === listed[id - 1].pm), rule = id => source(id).m.description.split('\n\n')[1];
+  assert.ok(first.pm && first.q.endsWith('?') && first.c === 'Sport' && first.guide === 60 && first.e.startsWith('Event'));
+  assert.equal(await chain.balance(lib.welcomer(provider).address), 250n * STRK);
+  await keep();
+  markets = await chain.markets();
+  assert.ok(markets.length === 12 && markets.every(m => m.bets === 2), 'running twice adds nothing');
+  rmSync(CHAIN_FILE);
+  assert.deepEqual((await keep()).config, config, 'finds the same contracts without a saved file');
+  writeFileSync(CHAIN_FILE, JSON.stringify(config));
 
   step('Alice bets on a phone, Bob on a laptop');
   const phone = await visit(alice, PHONE), laptop = await visit(bob, LAPTOP), M = 3;
@@ -324,9 +336,9 @@ try {
   await lib.send(alice, tx.bet(config, id, true, STRK)); await lib.send(bob, tx.bet(config, id, false, STRK));
   Object.assign(topic.m, { closed: true, outcomePrices: '["1","0"]' }); await keep();
   m = await market(id); assert.ok(m.status === 'proposed' && m.outcome, 'the updater posts the result');
-  await skip(DAY + 60); const early = await chain.balance(alice.address); await keep(); m = await market(id);
+  await skip(DAY + 60); const prior = await chain.balance(alice.address); await keep(); m = await market(id);
   assert.ok(m.status === 'settled' && m.paid === m.bets);
-  assert.equal(await chain.balance(alice.address) - early, STRK / 50n + winnings(m, { yes: STRK, no: 0n }), 'the creator is paid on matched pitches too');
+  assert.equal(await chain.balance(alice.address) - prior, STRK / 50n + winnings(m, { yes: STRK, no: 0n }), 'the creator is paid on matched pitches too');
 
   step('the AI lists and rejects pitches by itself');
   const far = await chain.now() + 20 * DAY, pitched = (await chain.pitches()).length, put = async q => { await lib.send(alice, tx.pitch(config, q, 'fide.com: Game result, last move', 'World', far)); const n = (await chain.pitches()).length; for (const p of people.slice(1, 3)) await lib.send(p, tx.vote(config, n, true)); };

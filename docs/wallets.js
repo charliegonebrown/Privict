@@ -108,6 +108,7 @@ export async function refill() {
 }
 
 // ---- connecting
+export const LATER = ['Back in a few minutes', '<p>Privict is being upgraded. You can look around until betting opens again.</p>'];
 // Links that open this page inside a wallet's app. Ready doesn't publish one.
 const APPS = { braavos: ['Braavos', () => `https://link.braavos.app/dapp/${location.host}${location.pathname}`], xverse: ['Xverse', () => `https://connect.xverse.app/browser?url=${encodeURIComponent(location.href)}`] };
 const GET = [['Ready X', 'https://chromewebstore.google.com/detail/dlcobpjiigpikoobohmabehhmhfoodbb'], ['Braavos', 'https://chromewebstore.google.com/detail/jnlgamecbpmbajjfhmmmlhejkemejdma']];
@@ -127,7 +128,7 @@ export function ways(found = []) {
     <p class="sm dim">Privict runs on a test network. Set your wallet to Sepolia. The STRK has no real value.</p></div>`);
 }
 export async function connect() {
-  if (!S.chain) { sheet('Back in a few minutes', '<p>Privict is being upgraded. You can look around until betting opens again.</p>'); return false; }
+  if (S.soon || !S.chain) { sheet(...LATER); return false; }
   const found = await findWallets(), last = found.find(w => (w.id || 'default') === store.get('privict-wallet')), list = last ? [last] : found;
   // One wallet in this browser: connect to it straight away.
   if (list.length !== 1) { ways(list); return false; }

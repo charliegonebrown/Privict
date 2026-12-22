@@ -3,7 +3,8 @@ import { DAY, STRK, creatorPart, hex, isFinal, same, share, winnings } from './s
 import { CATS } from './icons.js';
 
 export const S = {
-  chain: null, clock: 0, ready: false, failed: false, busy: false,
+  // `soon` means a new version is on its way and its contracts can't be used yet.
+  chain: null, clock: 0, ready: false, failed: false, soon: false, busy: false,
   // Public
   markets: [], details: [], pitches: [], target: 3, house: [], history: new Map(), rules: new Map(),
   // This person

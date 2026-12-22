@@ -88,6 +88,12 @@ Bettors see an alert in the app when something happens to one of their bets. To 
 
 ## Changing the contracts
 
-Deleting `docs/chain.json` makes the updater deploy the contracts again. The site shows that it is being upgraded until the new addresses are saved. List the old market contract under `"old"`, like `[{ "market": "0x…", "count": 57 }]`, so people can still collect from it.
+Contract addresses are worked out from the code, so they can be saved before the contracts exist. That makes a release one step:
+
+1. Push the change to `next`. GitHub tests it and saves the compiled contracts in `chain/release/`.
+2. In `chain/`, run `node deploy.mjs <updater address> <admin address>`. It writes the new addresses to `docs/chain.json`, and lists the old market contract under `"old"` so people can still collect from it.
+3. Merge into `main`. The site says it is being upgraded, the updater deploys exactly those contracts, and the site opens again by itself a few minutes later.
+
+The updater never deploys anything whose address isn't the saved one.
 
 `.github/workflows/product.yml` deploys everything to a local Starknet and uses the app in a browser, the way people do. Run it before publishing any change.

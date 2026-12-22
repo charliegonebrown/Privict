@@ -1,40 +1,46 @@
-// Finds Privict's contracts, or puts them on Starknet if they don't exist yet.
-import { existsSync, readFileSync } from 'node:fs';
+// Finds Privict's contracts, or puts them on Starknet if they aren't there yet.
+//
+// To release changed contracts, first save where they will be, then publish everything at once:
+//   node deploy.mjs <updater address> <admin address>
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { hash, json } from 'starknet';
 import { Chain, STRK, hex, same, tx, u256 } from '../docs/starknet.js';
 import { RPC, TOKEN, balance, box, declare, exists, send, strk } from './lib.mjs';
 
-const PINNED = new URL('../docs/chain.json', import.meta.url);
+const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups'];
 const NEEDED = 60n * STRK;
-const settings = (house, market, pitches, groups) => ({
-  network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups,
-});
+const saved = () => (existsSync(PINNED) ? JSON.parse(readFileSync(PINNED, 'utf8')) : null);
+
+/** Works out where this version's contracts belong. An address depends only on the code and settings, so running twice can't make two copies. */
+export function plan(house, admin) {
+  const list = [];
+  const add = (name, args, salt) => {
+    const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));
+    const calldata = args.map(hex), contract = file('contract_class'), classHash = hash.computeContractClassHash(contract), address = hash.calculateContractAddressFromHash(salt, classHash, calldata, 0);
+    list.push({ name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address });
+    return address;
+  };
+  const market = add('PrivictMarket', [house, house, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200], '0x3');
+  const pitches = add('PrivictPitches', [house, house, 3], '0x2'); // owner, AI reviewer, votes needed
+  const groups = add('PrivictGroups', [TOKEN, market], '0x2');
+  return { list, config: { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups } };
+}
 
 /** Returns the contract addresses, or null if the updater needs test STRK first. */
 export async function contracts(provider, me) {
-  // Once the addresses are saved in the repository, never deploy again.
-  if (existsSync(PINNED)) return JSON.parse(readFileSync(PINNED, 'utf8'));
-
+  const pinned = saved(), missingFrom = async list => { const gone = []; for (const p of list) if (!(await exists(provider, p.address))) gone.push(p); return gone; };
   const admin = (process.env.ADMIN_ADDRESS || '').trim();
+  /** Until the admin wallet accepts, make sure it has been invited. */
+  const invite = async c => { const calls = tx.inviteAdmin(c, admin, await new Chain(c).roles(), me.address); if (calls.length) await send(me, calls); };
+  // Once the saved contracts are on Starknet, nothing is ever deployed again.
+  if (pinned && !(await missingFrom(PARTS.map(k => ({ address: pinned[k] })))).length) { if (admin) await invite(pinned); return pinned; }
+
   if (!/^0x[0-9a-f]{50,64}$/i.test(admin)) throw new Error("ADMIN_ADDRESS must be your wallet's public Starknet address. It starts with 0x.");
   if (same(admin, me.address)) throw new Error("ADMIN_ADDRESS must be your own wallet, not the updater's account.");
+  const { list, config } = plan(me.address, admin);
+  if (pinned && !PARTS.every(k => same(pinned[k], config[k]))) throw new Error("The contracts saved in docs/chain.json aren't on Starknet, and they aren't the ones in this version, so nothing was deployed.");
 
-  const plan = [];
-  const add = (name, args, salt) => {
-    const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));
-    const calldata = args.map(hex), contract = file('contract_class'), classHash = hash.computeContractClassHash(contract);
-    // The address depends only on the code and settings, so running twice can't make two copies.
-    const address = hash.calculateContractAddressFromHash(salt, classHash, calldata, 0);
-    plan.push({ name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address });
-    return address;
-  };
-  const market = add('PrivictMarket', [me.address, me.address, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200], '0x3');
-  const pitches = add('PrivictPitches', [me.address, me.address, 3], '0x2'); // owner, AI reviewer, votes needed
-  const groups = add('PrivictGroups', [TOKEN, market], '0x2');
-  const config = settings(me.address, market, pitches, groups);
-
-  const missing = [];
-  for (const p of plan) if (!(await exists(provider, p.address))) missing.push(p);
+  const missing = await missingFrom(list);
   if (missing.length) {
     const funds = await balance(me.address);
     if (funds < NEEDED) {
@@ -53,10 +59,16 @@ export async function contracts(provider, me) {
     console.log('Contracts are live.');
   }
 
-  // Until the admin wallet accepts, make sure it has been invited.
-  const roles = await new Chain(config).roles();
-  const invite = tx.inviteAdmin(config, admin, roles, me.address);
-  if (invite.length) await send(me, invite);
+  await invite(config);
+  if (pinned) return pinned;
   box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups}`]);
   return config;
+}
+
+if (process.argv[1]?.endsWith('deploy.mjs')) {
+  const [house, admin] = process.argv.slice(2), before = saved(), { config } = plan(house, admin);
+  // People can still collect from the market contracts that came before this one.
+  const old = before && !same(before.market, config.market) ? [...(before.old || []), { market: before.market, count: (await new Chain(before).call(before.market, 'market_count')).num() }] : before?.old || [];
+  writeFileSync(PINNED, JSON.stringify({ ...config, ...(before?.telegram && { telegram: before.telegram }), ...(old.length && { old }) }, null, 2) + '\n');
+  console.log(readFileSync(PINNED, 'utf8'));
 }

@@ -6,7 +6,7 @@ import { SOURCES, pitchProblem, site } from './pitch.js';
 import { $, BLOCKED, DEPOSIT, FEE_ROOM, S, alerts, byPool, calm, canAdmin, canOpen, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, store, strk, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
 import { button, closer, copy, dialog, empty, open, paint, share, sheet, shut, toast, working } from './ui.js';
-import { accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, practiceWallet, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
+import { LATER, accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, practiceWallet, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
 let admin = null, helpText = '', limit = 24, playing = !calm.matches, restUntil = 0, matches = [], picked = null;
@@ -26,18 +26,22 @@ function restore() {
   Object.assign(S, { markets: s.markets, details: s.details, pitches: s.pitches, target: s.target, house: s.house || [] }); keep = s.keep || {};
   return s.market;
 }
-let saved = restore();
+let saved = restore(), live = false; // live: these contracts have answered before
 async function setup() {
   if (S.chain) return;
   const c = await json('chain.json').catch(() => null);
-  if (c?.market) {
-    if (saved && saved !== c.market) { Object.assign(S, { markets: [], details: [], pitches: [], house: [] }); keep = {}; store.set(SAVED, ''); }
-    S.chain = new Chain(c);
-  } else if (!S.markets.length) {
-    // Between versions there is no contract to read, so show what is coming with betting switched off.
+  if (!c?.market) return;
+  live = saved === c.market;
+  if (saved && !live) { Object.assign(S, { markets: [], details: [], pitches: [], house: [] }); keep = {}; store.set(SAVED, ''); }
+  S.chain = new Chain(c);
+}
+/** Between versions there are no markets to read, so show what is coming with betting switched off. */
+async function comingUp() {
+  if (!S.soon && !S.markets.length) {
     const feed = (await json('markets.json').catch(() => null))?.markets || [];
     S.markets = feed.filter(m => m.st === 'open').map((m, i) => ({ id: i + 1, pm: m.id, q: m.q, e: m.e, c: cleanCat(m.c), s: m.s, guide: m.p, close: Date.parse(m.close) / 1000, yes: 0n, no: 0n, people: 0, bets: 0, status: 'open' }));
   }
+  S.soon = S.ready = true; S.failed = false;
 }
 let loading = null, loadingFor = null;
 /** One refresh at a time. If somebody connected while one was running, another follows for them. */
@@ -50,8 +54,12 @@ async function refresh() {
   try {
     await setup();
     const { chain } = S;
-    if (!chain) { S.ready = true; draw(); return; }
+    if (!chain) { await comingUp(); draw(); return; }
     const [block, list, ideas, target] = await Promise.all([chain.now(), chain.markets(keep), chain.pitches(), chain.voteTarget()]);
+    if (!list.length) throw Object.assign(new Error('No markets yet'), { code: 20 });
+    // The new version has opened, so start fresh.
+    if (S.soon) { location.reload(); return; }
+    live = true;
     const gap = block - Math.floor(Date.now() / 1000);
     S.clock = Math.abs(gap) > 120 ? gap : 0; S.target = target;
     const [more, judged] = await Promise.all([S.details.length < list.length ? chain.details(S.details.length + 1, list.length) : [], ideas.length ? chain.reviews(ideas.length) : []]);
@@ -67,7 +75,10 @@ async function refresh() {
     await Promise.all(jobs);
     store.save(SAVED, { market: chain.config.market, markets: S.markets, details: S.details, pitches: S.pitches, target: S.target, house: S.house, keep });
     checkOlder(); openQuietly();
-  } catch (error) { console.error(error); S.failed = true; }
+  } catch (error) {
+    // 20 means that there is no contract at this address yet.
+    if (error.code === 20 && !live) await comingUp(); else { console.error(error); S.failed = true; }
+  }
   draw(); loadPage();
 }
 async function loadMine(list, ideas) {
@@ -84,7 +95,7 @@ async function loadGroup() {
 }
 /** Things only one page needs. They arrive after the page is already showing. */
 async function loadPage() {
-  if (S.page !== 'market' || !S.chain) return;
+  if (S.page !== 'market' || !S.chain || S.soon) return;
   const m = find(S.id);
   if (!m) return;
   if (S.history.get(m.id)?.count !== m.bets) S.chain.bets(m.id, m.bets).then(list => { S.history.set(m.id, { count: m.bets, list }); draw(); }).catch(() => {});
@@ -127,6 +138,7 @@ S.load = load;
 /** Asks the wallet to send calls, then waits for Starknet. Returns true if it worked. With `via`, the private address sends them. */
 async function send(calls, done, via = null, after = null) {
   if (S.busy) return false;
+  if (S.soon) { sheet(...LATER); return false; }
   if (!(await needWallet())) return false;
   S.busy = true;
   const { wallet, chain } = S;
@@ -189,7 +201,7 @@ function visit(to) {
 function arrive(y) {
   if (dialog().open && !S.busy) shut();
   route(); draw(); scrollTo(0, y); jump(); loadPage();
-  if (S.page === 'group' && S.chain) loadGroup().then(draw);
+  if (S.page === 'group' && S.chain && !S.soon) loadGroup().then(draw);
   $('main').focus({ preventScroll: true });
 }
 async function loadAdmin() {
@@ -202,11 +214,12 @@ async function loadAdmin() {
 const typing = el => el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.value;
 const head = (title, body, action = '') => `<div class="head"><div><h1>${title}</h1><p>${body}</p></div>${action}</div>`;
 function view() {
+  if (S.soon && !['help', 'bets', 'admin'].includes(S.page)) return empty('Back in a few minutes', 'Privict is being upgraded. This page opens by itself when it\'s ready.', '<a class="btn" href="/">See what\'s coming</a>');
   switch (S.page) {
     case 'market': return marketHTML(find(S.id));
-    case 'pitch': return head('Pitch a market', `Ask a question people want to bet on. With ${S.target} votes it can go live, and you earn 1% of its pool.`, button('newpitch', '', `${ic('plus')}New pitch`, 'main')) + `<div class="pitches" id="pitches">${S.chain ? pitchesHTML() : empty('Back in a few minutes', 'Privict is being upgraded.')}</div>`;
+    case 'pitch': return head('Pitch a market', `Ask a question people want to bet on. With ${S.target} votes it can go live, and you earn 1% of its pool.`, button('newpitch', '', `${ic('plus')}New pitch`, 'main')) + `<div class="pitches" id="pitches">${pitchesHTML()}</div>`;
     case 'onepitch': return pitchHTML(S.pitches[S.id - 1]);
-    case 'groups': return head('Group bets', 'You and your friends, the same stake each, with sealed picks.', button('newgroup', '', `${ic('plus')}New group bet`, 'main')) + `<div class="groups" id="groups">${S.chain ? groupsHTML() : empty('Back in a few minutes', 'Privict is being upgraded.')}</div>`;
+    case 'groups': return head('Group bets', 'You and your friends, the same stake each, with sealed picks.', button('newgroup', '', `${ic('plus')}New group bet`, 'main')) + `<div class="groups" id="groups">${groupsHTML()}</div>`;
     case 'group': return groupHTML();
     case 'bets': return `<h1>My bets</h1><div class="narrow">${S.me ? accountHTML() : ''}</div><div id="bets">${betsHTML()}</div>`;
     case 'help': return helpText;
@@ -224,7 +237,7 @@ function draw() {
   $('wal').className = S.me ? 'wal' : 'wal main'; $('wal').ariaLabel = S.me ? `Your account, ${S.balance === null ? 'loading' : `${strk(S.balance)} test STRK`}` : 'Connect';
   $('net').hidden = !S.chain;
   $('home').hidden = !home; $('view').hidden = home;
-  const notice = (S.ready && !S.chain && S.markets.length ? '<div class="notice plain"><p><b>Privict is being upgraded.</b> <span class="dim">Betting opens again in a few minutes.</span></p></div>' : S.failed && S.markets.length ? `<div class="notice plain"><p class="sm">Starknet isn't answering, so this may be a few minutes old. Trying again.</p>${button('retry', '', 'Try now')}</div>` : '') + (['markets', 'bets'].includes(S.page) ? alertsHTML() : '');
+  const notice = (S.soon ? '<div class="notice plain"><p><b>Privict is being upgraded.</b> <span class="dim">Betting opens again in a few minutes.</span></p></div>' : S.failed && S.markets.length ? `<div class="notice plain"><p class="sm">Starknet isn't answering, so this may be a few minutes old. Trying again.</p>${button('retry', '', 'Try now')}</div>` : '') + (['markets', 'bets'].includes(S.page) ? alertsHTML() : '');
   paint($('alerts'), notice); $('alerts').hidden = !notice;
   if (!S.slip || !find(S.slip.id) || !isOpen(find(S.slip.id))) { const [first] = topMarkets().length ? topMarkets() : S.markets.filter(isOpen).sort(byPool); S.slip = first ? { id: first.id, yes: true, amount: S.slip?.amount || 5 } : null; }
   if (m && isOpen(m) && S.slip.id !== m.id) S.slip = { ...S.slip, id: m.id, yes: true };
@@ -236,7 +249,7 @@ function draw() {
   // A slip that is already open on a phone keeps up too.
   if (!wide.matches && dialog().open) { if (document.activeElement?.id === 'amt') quote(); else reslip(); }
   $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket. Privict runs on Starknet Sepolia, a test network, so STRK here has no value. For people aged 18 and over.`;
-  $('contract').hidden = !S.chain; if (S.chain) $('contract').href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
+  $('contract').hidden = !S.chain || S.soon; if (S.chain) $('contract').href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
   const tg = /^https:\/\/t\.me\/\w+$/.test(S.chain?.config.telegram || '') ? S.chain.config.telegram : ''; $('tg').hidden = !tg; if (tg) $('tg').href = tg;
 }
 S.draw = draw;
@@ -247,7 +260,7 @@ function drawHome() {
   const cards = plain ? heroes() : '';
   if (paint($('feat'), cards)) paint($('dots'), topMarkets().length > 1 ? topMarkets().map((_, n) => button('slide', n, '', '', `aria-label="Show market ${n + 1} of ${topMarkets().length}"`)).join('') : '');
   $('top').hidden = !cards; dots();
-  $('start').hidden = !!S.me || searching || !S.chain; paint($('start'), startHTML());
+  $('start').hidden = !!S.me || searching || S.soon; paint($('start'), startHTML());
   paint($('sorts'), Object.entries(SORTS).map(([k, v]) => button('sort', k, v, '', `aria-pressed="${k === S.sort}"`)).join('')); $('sorts').hidden = searching || !S.markets.length;
   $('found').hidden = !searching; $('found').textContent = searching ? `Results for “${S.find.trim()}”` : '';
   paint($('markets'), marketsHTML(limit));
@@ -334,7 +347,7 @@ const ACTIONS = {
   search: () => { document.body.classList.add('finding'); $('q').focus(); }, unsearch: () => { document.body.classList.remove('finding'); $('q').value = S.find = ''; draw(); },
   allbets: () => { S.allBets = true; draw(); }, allrules: () => { S.allRules = !S.allRules; draw(); }, mine: id => { S.mine = id; draw(); },
   wallet: () => { S.then = null; if (S.me) accountSheet(canAdmin() ? `<a class="btn" href="/admin">${ic('admin')}Admin${waiting() ? ` (${waiting()} waiting)` : ''}</a>` : ''); else connect(); },
-  ways: async () => ways(await findWallets(1)), practice: () => (S.chain ? startPractice() : connect()), refill,
+  ways: async () => ways(await findWallets(1)), practice: () => (S.chain && !S.soon ? startPractice() : connect()), refill,
   pick: async i => { shut(); try { await useWallet(injected()[i], false); resume(); } catch (error) { toast(esc(reason(error))); } },
   disconnect: () => { disconnect(); shut(); draw(); },
   copy: value => copy(value), share: path => { const url = /^https?:/.test(path) ? path : link(path), m = path.startsWith('/m/') && find(path.slice(3)), p = path.startsWith('/p/') && S.pitches[path.slice(3) - 1], g = /\/g\//.test(path) && S.group; return share(m ? m.q : p ? `Vote for my pitch: ${p.q}` : g ? `Join my bet: ${groupQ(g)}` : 'Privict', url); },
