@@ -3,9 +3,9 @@ import { Chain, DAY, STRK, hex, newSalt, posterPart, same, seal, shadow, tx } fr
 import { CATS, face, ic } from './icons.js';
 import { searchQuery, suggest } from './match.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
-import { $, BLOCKED, DEPOSIT, FEE_ROOM, S, alerts, byPool, calm, canAdmin, canOpen, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, store, strk, until, waiting, wide } from './state.js';
+import { BLOCKED, DEPOSIT, FEE_ROOM, S, $, alerts, byPool, calm, canAdmin, canOpen, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, store, strk, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
-import { button, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
+import { button, celebrate, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
 import { LATER, accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, practiceWallet, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
@@ -235,7 +235,6 @@ function draw() {
   paint($('nav'), Object.entries(PAGES).map(([k, [to, label]]) => `<a href="${to}" ${k === section ? 'aria-current="page"' : ''}>${ic(k, 22)}<span>${label}</span>${k === 'bets' && notes ? `<i aria-label="${notes} new">${notes}</i>` : ''}</a>`).join('') + (canAdmin() ? `<a class="adm" href="/admin" ${S.page === 'admin' ? 'aria-current="page"' : ''}>${ic('admin', 22)}<span>Admin</span>${waiting() ? `<i>${waiting()}</i>` : ''}</a>` : ''));
   paint($('wal'), S.me ? `${face(S.me, 24)}<b>${S.balance === null ? '…' : `${strk(S.balance)} STRK`}</b>` : 'Connect');
   $('wal').className = S.me ? 'wal' : 'wal main'; $('wal').ariaLabel = S.me ? `Your account, ${S.balance === null ? 'loading' : `${strk(S.balance)} test STRK`}` : 'Connect';
-  $('net').hidden = !S.chain;
   $('home').hidden = !home; $('view').hidden = home;
   const notice = (S.soon ? '<div class="notice plain"><p><b>Privict is being upgraded.</b> <span class="dim">Betting opens again in a few minutes.</span></p></div>' : S.failed && S.markets.length ? `<div class="notice plain"><p class="sm">Starknet isn't answering, so this may be a few minutes old. Trying again.</p>${button('retry', '', 'Try now')}</div>` : '') + (['markets', 'bets'].includes(S.page) ? alertsHTML() : '');
   paint($('alerts'), notice); $('alerts').hidden = !notice;
@@ -250,9 +249,8 @@ function draw() {
   $('beside').hidden = !$('beside').innerHTML;
   // A slip that is already open on a phone keeps up too.
   if (!wide.matches && dialog().open) { if (document.activeElement?.id === 'amt') quote(); else reslip(); }
-  $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket. Privict runs on Starknet Sepolia, a test network, so STRK here has no value. For people aged 18 and over.`;
-  $('contract').hidden = !S.chain || S.soon; if (S.chain) $('contract').href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
-  const tg = /^https:\/\/t\.me\/\w+$/.test(S.chain?.config.telegram || '') ? S.chain.config.telegram : ''; $('tg').hidden = !tg; if (tg) $('tg').href = tg;
+  $('contract').hidden = !S.chain || S.soon; if (S.chain) $('contract').firstChild.href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
+  const tg = /^https:\/\/t\.me\/\w+$/.test(S.chain?.config.telegram || '') ? S.chain.config.telegram : ''; $('tg').hidden = !tg; if (tg) $('tg').firstChild.href = tg;
 }
 S.draw = draw;
 function drawHome() {
@@ -419,7 +417,7 @@ const FORMS = {
     if (!isOpen(m)) return 'Betting on this market has ended.';
     if (quiet && hasCreator(m) && same(m.creator, S.me)) { S.hide = false; reslip(); return; }
     if (!quiet && short(stake)) return MORE();
-    await send(tx.bet(S.chain.config, id, yes, stake), '', quiet ? { fund: stake } : null, hash => open(ticketHTML(find(id), yes, stake, hash, quiet)));
+    await send(tx.bet(S.chain.config, id, yes, stake), '', quiet ? { fund: stake } : null, hash => celebrate(ticketHTML(find(id), yes, stake, hash, quiet), 'Bet successful', `${strk(stake)} STRK on ${side(yes)}${quiet ? ', privately' : ''}`));
   },
   async group() {
     const name = $('g-name').value.trim(), stake = BigInt($('g-st').value) * STRK, secret = $('g-secret').checked, m = forMarket;

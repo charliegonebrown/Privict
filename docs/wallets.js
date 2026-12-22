@@ -125,7 +125,7 @@ export function ways(found = []) {
   open(`<div class="st ways">${closer}<h2>${found.length ? 'Choose how to play' : 'Start playing'}</h2>
     <button class="way first" data-a="practice"><span>${LOGO}</span><span><b>${saved?.ready ? 'Continue with your practice account' : 'Use a practice account'}</b><small>${saved?.ready ? esc(short(saved.address)) : '20 free test STRK. No wallet or app needed.'}</small></span></button>
     <p class="or">${found.length ? 'or use your wallet' : onPhone ? 'or open Privict in your wallet app' : 'or use a Starknet wallet'}</p>${other}
-    <p class="sm dim">Privict runs on a test network. Set your wallet to Sepolia. The STRK has no real value.</p></div>`);
+    <p class="sm dim">Set your wallet to Sepolia. The STRK here has no real value.</p></div>`);
 }
 export async function connect() {
   if (S.soon || !S.chain) { sheet(...LATER); return false; }

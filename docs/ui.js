@@ -1,5 +1,5 @@
 // Buttons, dialogs and putting HTML on the page.
-import { ic } from './icons.js';
+import { LOGO, ic } from './icons.js';
 import { $, calm, esc } from './state.js';
 
 export const button = (a, id, label, cls = '', extra = '') => `<button class="${cls}" data-a="${a}" data-id="${id}" ${extra}>${label}</button>`;
@@ -50,7 +50,10 @@ export function open(html, cls = '') {
   const d = dialog(), was = lowered(), from = depth(d);
   settle(d);
   const all = grip(html);
-  d.className = cls; d.innerHTML = all; painted.set(d, all);
+  d.className = cls; painted.set(d, all);
+  // The celebration keeps playing while the ticket is put in place behind it.
+  const party = d.querySelector(':scope > .yay');
+  if (party) { while (d.firstChild !== party) d.firstChild.remove(); party.insertAdjacentHTML('beforebegin', all); } else d.innerHTML = all;
   if (was) d.close();
   const fresh = !d.open;
   if (fresh) d.showModal();
@@ -128,7 +131,35 @@ export const closer = `<button class="icon x" type="button" data-a="shut" aria-l
 export const sheet = (title, body, action = '') => open(`<div class="st">${closer}<h2>${title}</h2>${body}<div class="stack">${action || '<button class="main" data-a="shut">OK</button>'}</div></div>`);
 export const confirm = (title, body, a, id, label, s = '') => sheet(esc(title), `<p>${esc(body)}</p>`, button(a, id, esc(label), 'main', `data-s="${s}"`));
 /** Shown while a transaction is on its way. */
-export const working = (title, body, steps = null) => open(`<div class="st busy"><div class="blink" aria-hidden="true"><i></i><i></i></div><h2>${title}</h2><p class="dim">${body}</p>${steps || ''}</div>`, 'still');
+export const working = (title, body, steps = null) => open(`<div class="st busy"><div class="blink">${LOGO}</div><h2>${title}</h2><p class="dim">${body}</p>${steps || ''}</div>`, 'still');
+
+const wait = ms => new Promise(done => setTimeout(done, ms));
+/**
+ * After a bet, the waiting logo grows until it fills the view, blinks, says it worked, and lands on the ticket.
+ * `html` is the sheet with the ticket. A tap skips to it.
+ */
+export async function celebrate(html, title, line) {
+  const d = dialog(), eye = d.open && d.querySelector('.blink svg')?.getBoundingClientRect();
+  const finish = () => { const h = d.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
+  if (!eye || calm.matches) { open(html); finish(); return; }
+  const yay = document.createElement('div'), W = innerWidth, H = innerHeight, x = W / 2, y = phone.matches ? H * 0.4 : H / 2 - 40, size = Math.min(210, W * 0.5), R = phone.matches ? Math.hypot(x, H - y) + 8 : 300;
+  const set = vars => { for (const [name, value] of Object.entries(vars)) yay.style.setProperty(`--${name}`, value); };
+  const round = (cx, cy, r) => `${cy - r}px ${W - cx - r}px ${H - cy - r}px ${cx - r}px round ${r}px`, middle = r => [r.left + r.width / 2, r.top + r.height / 2];
+  const [ex, ey] = middle(eye);
+  set({ x: `${x}px`, y: `${y}px`, size: `${size}px`, full: round(x, y, R), from: round(ex, ey, 46), fx: `${ex - x}px`, fy: `${ey - y}px`, fs: eye.width / size });
+  yay.className = 'yay'; yay.ariaHidden = 'true';
+  const lashes = [-66, -40, -13, 13, 40, 66].flatMap(a => [a, a + 180]).map(a => `<i style="--a:${a}deg;--d:${(size * (0.43 + 0.13 * (Math.abs(((a + 90) % 180) - 90) / 66) ** 2)).toFixed()}px"></i>`).join('');
+  yay.innerHTML = `<div class="yay-eye">${LOGO}</div>${lashes}<p><b>${title}</b><span>${line}</span></p>`;
+  const tapped = new Promise(done => yay.addEventListener('click', e => { e.stopPropagation(); done(true); }));
+  yay.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+  d.append(yay);
+  await Promise.race([wait(430), tapped]);
+  open(html);
+  const t = d.querySelector('.ticket').getBoundingClientRect(), mark = d.querySelector('.ticket svg').getBoundingClientRect(), [mx, my] = middle(mark);
+  set({ to: `${t.top}px ${W - t.right}px ${H - t.bottom}px ${t.left}px round 18px`, tx: `${mx - x}px`, ty: `${my - y}px`, ts: mark.width / size });
+  if (!(await Promise.race([wait(1250), tapped]))) { yay.classList.add('land'); await Promise.race([wait(660), tapped]); }
+  yay.remove(); finish();
+}
 
 let timer;
 export function toast(html) {

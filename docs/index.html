@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Privict</title>
-<meta name="description" content="Private prediction market on Starknet. Bet YES or NO on real events. Keep your wallet address off a bet, or play with just your friends. It runs on test STRK, so it's free to try.">
+<meta name="description" content="Private prediction market on Starknet. Bet YES or NO on real events. Bet privately, or against just your friends. Start free, no wallet needed.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#00120b">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Privict"><meta property="og:title" content="Private prediction market on Starknet"><meta property="og:description" content="Bet YES or NO on real events. Keep your wallet address off a bet, or play with just your friends. It runs on test STRK, so it's free to try."><meta property="og:image" content="https://privict.vercel.app/og.png?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Two bet tickets, YES and NO, with the names of the people who placed them blacked out"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Privict"><meta property="og:title" content="Private prediction market on Starknet"><meta property="og:description" content="Bet YES or NO on real events. Bet privately, or against just your friends. Start free, no wallet needed."><meta property="og:image" content="https://privict.vercel.app/og.png?v=4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Two bet tickets, YES and NO, with the names of the people who placed them blacked out"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-192.png?v=2"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -12,7 +12,6 @@
 <a class="skip" href="#main" data-skip>Skip to content</a>
 <header class="top"><div class="in">
   <a class="logo" href="/" aria-label="Privict home"><svg viewBox="0 10 64 44" aria-hidden="true"><path d="M30 12C18 13 8.500 21 2 32c6.500 11 16 19 28 20V43a11 11 0 0 1 0-22z" fill="#c200fb"/><path d="M34 12c12 1 21.500 9 28 20-6.500 11-16 19-28 20z" fill="#8a1fb3"/></svg><span>Privict</span></a>
-  <span id="net" hidden>Testnet</span>
   <nav id="nav" aria-label="Main"></nav>
   <div class="finder"><input id="q" type="search" placeholder="Search markets" aria-label="Search markets" autocomplete="off" enterkeyhint="search"><button class="icon" data-a="unsearch" aria-label="Clear search"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button class="icon" id="searcher" data-a="search" aria-label="Search markets"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20"/></svg></button>
@@ -36,8 +35,11 @@
 <aside id="beside" aria-label="More" hidden></aside>
 </div>
 <footer><div class="in">
-  <nav aria-label="Help"><a href="/help">How it works</a><a href="/help#fees">Fees</a><a href="/help#results">Results and payouts</a><a href="/help#rules">Market rules</a><a href="/help#data">Privacy</a><a id="contract" hidden target="_blank" rel="noopener">Contract</a><a id="tg" hidden target="_blank" rel="noopener">Telegram alerts</a></nav>
-  <p id="foot"></p>
+  <div class="f-top"><a class="logo" href="/" aria-label="Privict home"><svg viewBox="0 10 64 44" aria-hidden="true"><path d="M30 12C18 13 8.500 21 2 32c6.500 11 16 19 28 20V43a11 11 0 0 1 0-22z" fill="#c200fb"/><path d="M34 12c12 1 21.500 9 28 20-6.500 11-16 19-28 20z" fill="#8a1fb3"/></svg><span>Privict</span></a><p>Private prediction market on Starknet</p></div>
+  <nav aria-labelledby="f-1"><h2 id="f-1">Explore</h2><ul><li><a href="/">Markets</a></li><li><a href="/pitch">Pitch a market</a></li><li><a href="/groups">Group bets</a></li><li><a href="/bets">My bets</a></li></ul></nav>
+  <nav aria-labelledby="f-2"><h2 id="f-2">Help</h2><ul><li><a href="/help">How it works</a></li><li><a href="/help#fees">Fees</a></li><li><a href="/help#results">Results and payouts</a></li><li><a href="/help#private">Betting privately</a></li></ul></nav>
+  <nav class="f-more" aria-labelledby="f-3"><h2 id="f-3">About</h2><ul><li><a href="/help#rules">Market rules</a></li><li><a href="/help#data">Privacy</a></li><li><a href="/help#money">About your STRK</a></li><li id="contract" hidden><a target="_blank" rel="noopener">Contract<svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li><li id="tg" hidden><a target="_blank" rel="noopener">Telegram alerts<svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li></ul></nav>
+  <div class="f-end"><p>Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket.</p><p class="age"><b>18+</b>For adults only</p><p>© Privict</p></div>
 </div></footer>
 <dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status"></div>
 <script type="module" src="/app.js"></script>

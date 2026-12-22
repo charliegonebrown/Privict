@@ -141,7 +141,7 @@ try {
   await go(phone, `/m/${M}`); await said(phone, '#view', rule(M)); await phone.click('#view .split [data-s=yes]');
   await phone.fill('#amt', '7'); await said(phone, '#go', 'Bet 7 STRK on YES'); await said(phone, '#quote', '9.7'); await phone.click('#dlg [data-a=stake][data-id="10"]'); await said(phone, '#quote', '13.36');
   await phone.screenshot({ path: 'shots/phone-slip.png' });
-  await phone.click('#go'); await phone.waitForSelector('#dlg .ticket', { timeout: 60000 }); assert.match(await phone.innerText('#dlg'), /Bet placed[\s\S]*YES[\s\S]*10 STRK/); await phone.screenshot({ path: 'shots/phone-ticket.png' });
+  await phone.click('#go'); await phone.waitForSelector('.yay', { timeout: 60000 }); assert.match(await phone.textContent('.yay'), /Bet successful10 STRK on YES/); await phone.waitForTimeout(1000); await phone.screenshot({ path: 'shots/phone-success.png' }); await phone.waitForSelector('.yay', { state: 'detached' }); assert.match(await phone.innerText('#dlg'), /Bet successful[\s\S]*YES[\s\S]*10 STRK/); await phone.screenshot({ path: 'shots/phone-ticket.png' });
   assert.equal((await market(M)).yes, 22n * STRK);
   await laptop.click(`#markets [data-a=bet][data-id="${M}"][data-s=no]:visible >> nth=0`); await laptop.fill('#amt', '2'); await said(laptop, '#go', 'Bet 2 STRK on NO');
   await laptop.click('#go'); await laptop.waitForSelector('#dlg .ticket', { timeout: 60000 }); await laptop.click('#dlg .main');
@@ -203,7 +203,7 @@ try {
   await go(quiet, `/m/${last}`); await quiet.click('#view .split [data-s=no]'); await quiet.click('#dlg [data-a=hide]');
   await quiet.waitForSelector('#dlg [data-a=hide][aria-checked=true]'); assert.match(await quiet.innerText('#dlg'), /costs 2 STRK/); assert.equal(await quiet.locator('#dlg .chips button').count(), 3, 'private stakes come in three sizes');
   await quiet.click('#dlg [data-a=stake][data-id="2"]'); await quiet.screenshot({ path: 'shots/phone-private.png' });
-  await quiet.click('#go'); await said(quiet, '#dlg', 'Private bet placed');
+  await quiet.click('#go'); await said(quiet, '#dlg h2', 'Private bet successful'); await quiet.waitForSelector('.yay', { state: 'detached' });
   assert.deepEqual(privateRequests[0].map(a => a.type), ['withdraw', 'shadow_account_invoke']);
   assert.deepEqual(privateRequests[0][1].collect_policy, { type: 'exact', amount: '0x0' });
   assert.equal((await chain.positions(friend.address, 12))[last - 1].no, 0n, 'the wallet itself has no bet');
@@ -215,7 +215,8 @@ try {
   await laptop.click('.back'); await laptop.waitForSelector('#home:not([hidden])'); assert.equal(new URL(laptop.url()).pathname, '/'); await laptop.goBack(); await laptop.waitForSelector('#view .chart'); assert.equal(new URL(laptop.url()).pathname, `/m/${M}`);
   await laptop.fill('#q', 'rocket'); await said(laptop, '#found', 'rocket'); assert.equal(await laptop.locator('#markets .mc').count(), 1); await laptop.fill('#q', '');
   await laptop.click('[data-a=sort][data-id=ended]'); await said(laptop, '#markets', 'No ended markets yet'); await laptop.click('[data-a=sort][data-id=popular]');
-  await laptop.click('footer a[href="/help#results"]'); await said(laptop, '#view', 'Then winners are paid automatically');
+  assert.match(await laptop.innerText('footer'), /Explore[\s\S]*Help[\s\S]*About[\s\S]*Contract[\s\S]*18\+/); assert.doesNotMatch(await laptop.innerText('body'), /testnet|test network/i);
+  await laptop.click('footer a[href="/help#money"]'); await said(laptop, '#view', 'Never send real STRK'); await laptop.click('footer a[href="/help#results"]'); await said(laptop, '#view', 'Then winners are paid automatically');
   for (const [from, to] of [[`/#m-${M}`, `/m/${M}`], ['/#pitch', '/pitch'], ['/#help-fees', '/help#fees']]) { await laptop.goto('about:blank'); await laptop.goto(HOME + from); await laptop.waitForFunction(p => location.pathname + location.hash === p, to); }
   await go(phone, '/'); await phone.mouse.move(5, 5); await phone.evaluate(() => document.activeElement.blur());
   await phone.waitForFunction(() => document.querySelector('#feat').scrollLeft > 100, null, { timeout: 25000 }); // the top cards take turns
