@@ -20,7 +20,7 @@ export function paint(el, html) {
 export const dialog = () => $('dlg');
 export function open(html, cls = '') {
   const d = dialog();
-  d.className = cls; d.innerHTML = html;
+  d.className = cls; d.innerHTML = html; painted.set(d, html);
   if (!d.open) d.showModal();
   d.scrollTop = 0;
 }

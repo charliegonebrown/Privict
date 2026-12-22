@@ -6,7 +6,7 @@ import { SOURCES, pitchProblem, site } from './pitch.js';
 import { $, BLOCKED, DEPOSIT, FEE_ROOM, S, alerts, byPool, calm, canAdmin, canOpen, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, store, strk, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
 import { button, closer, copy, dialog, empty, open, paint, share, sheet, shut, toast, working } from './ui.js';
-import { accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
+import { accountSheet, connect, disconnect, findWallets, injected, needWallet, practiceSaved, practiceWallet, reason, refill, rememberApp, resume, rightNetwork, signer, startPractice, unlock, useWallet, ways } from './wallets.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
 let admin = null, helpText = '', limit = 24, playing = !calm.matches, restUntil = 0, matches = [], picked = null;
@@ -233,6 +233,8 @@ function draw() {
   paint($('acct'), accountHTML()); paint($('leftlist'), leftListHTML());
   if (document.activeElement?.id !== 'amt' || dialog().open) paint($('beside'), besideHTML()); else quote();
   $('beside').hidden = !$('beside').innerHTML;
+  // A slip that is already open on a phone keeps up too.
+  if (!wide.matches && dialog().open) { if (document.activeElement?.id === 'amt') quote(); else reslip(); }
   $('foot').textContent = `Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket. Privict runs on Starknet Sepolia, a test network, so STRK here has no value. For people aged 18 and over.`;
   $('contract').hidden = !S.chain; if (S.chain) $('contract').href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
   const tg = /^https:\/\/t\.me\/\w+$/.test(S.chain?.config.telegram || '') ? S.chain.config.telegram : ''; $('tg').hidden = !tg; if (tg) $('tg').href = tg;
@@ -280,7 +282,7 @@ function nextCard() {
 // ---- the slip
 const quote = () => { const el = $('quote'); if (el) el.innerHTML = quoteHTML(); if ($('go')) $('go').textContent = slipLabel(); for (const b of document.querySelectorAll('.chips [data-a=stake]')) b.classList.toggle('on', Number(b.dataset.id) === S.slip.amount); };
 const openSlip = () => (wide.matches ? draw() : open(slipHTML(), 'bottom'));
-const reslip = () => { if (wide.matches) draw(); else if (dialog().open) dialog().innerHTML = slipHTML(); };
+const reslip = () => { if (wide.matches) draw(); else if (dialog().querySelector('.slip')) paint(dialog(), slipHTML()); };
 const setStake = n => { S.slip.amount = Math.min(10000, Math.max(0, n)); };
 
 // ---- dialogs with forms
@@ -501,7 +503,7 @@ const lastWallet = store.get('privict-wallet');
 const comeBack = (async () => {
   await setup();
   if (!S.chain) return;
-  if (lastWallet === 'practice') { if (practiceSaved()?.ready) await startPractice(); return; }
+  if (lastWallet === 'practice') { if (practiceSaved()?.ready) await useWallet(practiceWallet(), true); return; }
   if (lastWallet) {
     // Wallets can take a moment to appear on the page.
     for (let i = 0; i < 10 && !S.wallet; i++) {

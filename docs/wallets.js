@@ -56,7 +56,7 @@ async function giveSTRK(pub) {
   return data;
 }
 /** Behaves like a wallet, so the rest of the app doesn't have to know the difference. */
-function practiceWallet() {
+export function practiceWallet() {
   const { key, address } = practiceSaved();
   let account;
   const sign = async () => {
@@ -95,7 +95,7 @@ export async function startPractice() {
       S.busy = false;
       await useWallet(practiceWallet(), true); shut();
       toast(amount ? `You have ${amount} test STRK to play with.` : 'Welcome back.');
-    } else { S.busy = false; await useWallet(practiceWallet(), true); shut(); }
+    } else { working('Opening your account', ''); S.busy = false; await useWallet(practiceWallet(), true); shut(); }
     resume();
     return true;
   } catch (error) { sheet("That didn't work", `<p>${esc(reason(error))}</p>`); return false; } finally { S.busy = false; }
