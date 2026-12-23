@@ -12,7 +12,7 @@ export const S = {
   // Private betting: the address that bets for this person, its positions and any STRK left in it.
   secret: null, hide: false, privacyFee: null,
   // What is on screen
-  page: 'markets', id: 0, code: '', group: null, cat: 'All', sort: 'popular', find: '', mine: 'open', slip: null, playing: true,
+  page: 'markets', id: 0, code: '', group: null, named: false, called: null, cat: 'All', sort: 'popular', find: '', mine: 'open', slip: null, playing: true,
 };
 
 export const $ = id => document.getElementById(id);
@@ -125,6 +125,9 @@ export const savedPick = sealed => (sealed ? store.read('privict-picks', {})[hex
 /** True when someone should open their pick themselves. The updater does it for Privict accounts, so they only see this if it is late. */
 export const canOpen = g => g.secret && g.me.joined && !g.me.opened && g.status !== 'refunded' && now() >= groupEnds(g) + (builtIn() ? 900 : 0) && (g.status === 'open' || now() < g.judgedAt + 3 * DAY)
   && !(g.status === 'judged' && savedPick(g.me.sealed) && !!savedPick(g.me.sealed)[0] !== g.outcome);
+
+/** What someone called themselves in the last group they joined, so they don't have to type it again. */
+export const usualName = () => store.get('privict-name') || '';
 
 // ---- things waiting for this person
 export const seen = () => store.read('privict-seen', []);

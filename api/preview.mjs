@@ -9,6 +9,7 @@ const SELECTORS = {
   get_markets: '0x36b1bda145bdc1366b78f6ebfb1e112aeb951d634c9893bf5323accbf17652f',
   get_pitches: '0x20ffc70076dc35683a59c32bb2c194e4b21cd84e96038a180cd6c7b63f667b2',
   get_group: '0xfbea6f069341c78d39c04bb1914e4c9bdb1c356fc4f7c5191e767dc8c46d65',
+  get_names: '0x3d336624e31f83884ff60c0308844cee3e7221fa5499994138fd8aea3e8b',
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
@@ -35,6 +36,11 @@ async function market(config, id) {
   const odds = all ? Math.round(Number((yes * 1000n) / all) / 10) : 50;
   return { question, line: status === 3 ? `The result is in: ${m[9] ? 'YES' : 'NO'}.` : status === 4 ? 'This market was called off.' : `YES ${odds}%, NO ${100 - odds}%. What do you think?` };
 }
+/** What the person who started a group calls themselves. The invite link that was shared is what makes it readable. */
+async function starter(config, room, account, code) {
+  const { forName, tidy, unlock } = await import('../docs/names.js'), [, low, high] = await call(config, config.names, 'get_names', [room, 1, account]);
+  return tidy(await unlock(low + (high << 128n), forName(code, account)));
+}
 const LOOK = {
   m: market,
   async p(config, id) {
@@ -42,18 +48,19 @@ const LOOK = {
     if (!f[0]) throw new Error('No such pitch');
     return { question: text(f, 2)[0], line: 'Vote for this question to become a market on Privict.' };
   },
-  async g(config, id) {
+  async g(config, id, code) {
     const f = await call(config, config.groups, 'get_group', [id]), [name, next] = text(f, 0), [own, after] = text(f, next), marketId = Number(f[after + 2]);
-    return { question: marketId ? (await market(config, marketId)).question : own, line: `You're invited to bet in ${name}. Same stake each, sealed picks, and no wallet needed.` };
+    const [question, by] = await Promise.all([marketId ? market(config, marketId).then(m => m.question) : own, code ? starter(config, f[after + 15], f[after], code).catch(() => '') : '']);
+    return { question, line: `You're invited to bet in ${name}${by ? `, started by ${by}` : ''}. Same stake each, sealed picks, and no wallet needed.` };
   },
 };
 
 export default async function handler(req, res) {
   let page = file('index.html');
   try {
-    const { kind, id } = req.query, number = Number(String(id).match(/^\d{1,9}/)?.[0]);
+    const { kind, id } = req.query, [, digits, code] = String(id).match(/^(\d{1,9})(?:-([A-Za-z0-9]{6,40}))?/) || [], number = Number(digits);
     if (!LOOK[kind] || !number) throw new Error('Not a page with a preview');
-    const { question, line } = await LOOK[kind](JSON.parse(file('chain.json')), number);
+    const { question, line } = await LOOK[kind](JSON.parse(file('chain.json')), number, code);
     const title = esc(question), about = esc(line);
     page = page.replace(/<title>.*?<\/title>/, `<title>${title} | Privict</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${about}`).replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${about}`);
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=3600');

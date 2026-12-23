@@ -27,6 +27,7 @@ export const SELECTORS = {
   get_shadow_accounts: '0x21108f52038fd171399fadd200a5243018cee55ae27e6a44e948df18d4b779f',
   get_fee_amount: '0x3d323cd692ad43935b81ce230c47bfc57f69656249c5a33fe5223c17dd32ed2',
   get_public_key: '0x1a35984e05126dbecb7c3bb9929e7dd9106d460c59b1633739a5c733a5fb13b',
+  get_names: '0x3d336624e31f83884ff60c0308844cee3e7221fa5499994138fd8aea3e8b',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
@@ -211,6 +212,8 @@ export class Chain {
   }
   async groupsOf(account) { return (await this.call(this.config.groups, 'get_groups_of', [account, 0, 40])).list(decode.ownGroup); }
   async seats(id) { return (await this.call(this.config.groups, 'get_seats', [id])).list(decode.seat); }
+  /** Scrambled names, one for each account. `room` is the group's invite key. See names.js. */
+  async names(room, accounts) { return (await this.call(this.config.names, 'get_names', [room, accounts.length, ...accounts])).list(r => ({ name: r.u256(), memo: r.u256() })); }
   /** All groups, for the updater. `keep` remembers the ones that are paid. */
   async allGroups(keep = null) { return (await this.pages(this.config.groups, 'get_groups', await this.groupCount(), decode.group, { keep, final: g => g.paid })).map((g, i) => ({ id: i + 1, ...g })); }
   /** Who runs Privict: the admin, anyone invited to take over, the updater and the arbiter. */
@@ -274,6 +277,7 @@ export const tx = {
   joinGroup: (c, id, { stake, yes, sealed, invite = [0, 0] }) => [call(c.token, 'approve', [c.groups, ...u256(stake)]), call(c.groups, 'join', [id, bool(!sealed && yes), ...u256(sealed || 0n), ...invite])],
   openPick: (c, id, account, pick, salt) => [call(c.groups, 'open_pick', [id, account, bool(pick), ...u256(salt)])],
   group: (c, name, args) => [call(c.groups, name, args)],
+  setName: (c, room, name, memo = 0n) => call(c.names, 'set_name', [room, ...u256(name), ...u256(memo)]),
   // A contract can be replaced while the other stays, so each is only asked to do what it still needs.
   inviteAdmin: (c, to, r, me) => [
     ...(same(r.owner, me) && !same(r.invited, to) ? [call(c.market, 'propose_owner', [to])] : []),

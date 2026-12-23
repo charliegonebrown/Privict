@@ -6,7 +6,7 @@
   "outputDirectory": "docs",
   "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- docs api vercel.json || exit 1",
   "functions": {
-    "api/preview.mjs": { "includeFiles": "docs/{index.html,chain.json}", "maxDuration": 10 }
+    "api/preview.mjs": { "includeFiles": "docs/{index.html,chain.json,names.js}", "maxDuration": 10 }
   },
   "rewrites": [
     { "source": "/find", "destination": "https://gamma-api.polymarket.com/public-search" },

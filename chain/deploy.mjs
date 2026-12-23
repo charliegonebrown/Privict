@@ -7,7 +7,7 @@ import { hash, json } from 'starknet';
 import { Chain, STRK, hex, same, tx, u256 } from '../docs/starknet.js';
 import { RPC, TOKEN, balance, box, declare, exists, send, strk } from './lib.mjs';
 
-const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups'];
+const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups', 'names'];
 const NEEDED = 60n * STRK;
 const saved = () => (existsSync(PINNED) ? JSON.parse(readFileSync(PINNED, 'utf8')) : null);
 
@@ -22,8 +22,8 @@ export function plan(house, admin) {
   };
   const market = add('PrivictMarket', [house, house, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200], '0x3');
   const pitches = add('PrivictPitches', [house, house, 3], '0x2'); // owner, AI reviewer, votes needed
-  const groups = add('PrivictGroups', [TOKEN, market], '0x2');
-  return { list, config: { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups } };
+  const groups = add('PrivictGroups', [TOKEN, market], '0x2'), names = add('PrivictNames', [], '0x1');
+  return { list, config: { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups, names } };
 }
 
 /** Returns the contract addresses, or null if the updater needs test STRK first. */
@@ -61,7 +61,7 @@ export async function contracts(provider, me) {
 
   await invite(config);
   if (pinned) return pinned;
-  box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups}`]);
+  box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups} names ${config.names}`]);
   return config;
 }
 

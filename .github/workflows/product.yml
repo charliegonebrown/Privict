@@ -27,7 +27,7 @@ jobs:
       - name: The saved signer.js is what its source makes
         run: npm run signer && git diff --exit-code ../docs/signer.js
         working-directory: chain
-      - run: node --test test.mjs polymarket.test.mjs match.test.mjs pitch.test.mjs review.test.mjs decide.test.mjs notify.test.mjs updater.test.mjs server.test.mjs
+      - run: node --test test.mjs names.test.mjs polymarket.test.mjs match.test.mjs pitch.test.mjs review.test.mjs decide.test.mjs notify.test.mjs updater.test.mjs server.test.mjs
         working-directory: chain
       - run: node preflight.mjs
         working-directory: chain

@@ -2,10 +2,11 @@
 import { Chain, DAY, STRK, hex, newSalt, posterPart, same, seal, shadow, tx } from './starknet.js';
 import { CATS, face, ic } from './icons.js';
 import { searchQuery, suggest } from './match.js';
+import { forCode, forName, lock, nameProblem, tidy, unlock as unscramble } from './names.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
 import { AMOUNTS, LATER, accountSheet, canAdd, codeForm, codeSheet, connect, disconnect, enter, findWallets, injected, moneyHTML, moneySheet, needAccount, pay, plan, reason, receiveSheet, rememberApp, resume, rightNetwork, sendSheet, signIn, unlock, useWallet, walletList, ways } from './wallets.js';
-import { BLOCKED, DEPOSIT, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, tooLittle, until, waiting, wide } from './state.js';
-import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
+import { BLOCKED, DEPOSIT, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, tooLittle, until, usualName, waiting, wide } from './state.js';
+import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, leftListHTML, marketHTML, marketsHTML, nameField, nameSheet, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
 import { button, celebrate, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
 import { accountWallet, accounts, addMoney, canPasskey, codeOf, createAccount, isLive, keep as keepAccount, openCode, ownSalt, signer } from './account.js';
 
@@ -63,14 +64,16 @@ async function refresh() {
     live = true;
     const gap = block - Math.floor(Date.now() / 1000);
     S.clock = Math.abs(gap) > 120 ? gap : 0; S.target = target;
-    const [more, judged] = await Promise.all([S.details.length < list.length ? chain.details(S.details.length + 1, list.length) : [], ideas.length ? chain.reviews(ideas.length) : []]);
-    S.details.push(...more);
+    // Privict's own stake in a market is needed to show it properly, so new markets wait for that.
+    const stakes = () => chain.positions(chain.config.house, list.length, list, keep), fresh = !!chain.config.house && S.house.length < list.length;
+    const [more, judged, house] = await Promise.all([S.details.length < list.length ? chain.details(S.details.length + 1, list.length) : [], ideas.length ? chain.reviews(ideas.length) : [], fresh ? stakes() : S.house]);
+    S.details.push(...more); S.house = house;
     S.markets = list.filter(m => S.details[m.id - 1]).map(m => ({ ...m, ...S.details[m.id - 1], c: cleanCat(S.details[m.id - 1].c) }));
     S.pitches = ideas.map((p, i) => ({ ...p, ...judged[i] }));
     S.ready = true; S.failed = false;
     draw();
     const jobs = [];
-    if (chain.config.house) jobs.push(chain.positions(chain.config.house, list.length, list, keep).then(h => { S.house = h; }));
+    if (chain.config.house && !fresh) jobs.push(stakes().then(h => { S.house = h; }));
     if (S.me) jobs.push(loadMine(list, ideas));
     if (S.page === 'group') jobs.push(loadGroup());
     await Promise.all(jobs);
@@ -91,8 +94,32 @@ async function loadMine(list, ideas) {
 }
 async function loadGroup() {
   const { id, me } = S;
-  try { const [group, seats] = await Promise.all([S.chain.group(id, me || 0), S.chain.seats(id)]); if (S.page === 'group' && S.id === id && S.me === me) S.group = { ...group, seats }; } catch (error) { if (!S.group && error.final) S.group = { missing: true }; }
+  try {
+    const [group, seats] = await Promise.all([S.chain.group(id, me || 0), S.chain.seats(id)]), names = await readNames(group, seats.map(s => s.account));
+    if (S.page === 'group' && S.id === id && S.me === me) S.group = { ...group, seats, names: names || S.group?.names || {} };
+  } catch (error) { if (!S.group && error.final) S.group = { missing: true }; }
   if (S.group?.me?.joined && S.group.status === 'open' && !S.qr) { const { qr } = await import('./qr.js'); S.qr = qr(inviteLink(id)); }
+}
+/**
+ * What these people call themselves in a group, by address. It takes the invite code to read that. Someone with a
+ * Privict account keeps a copy of the code with their own name, so this also brings it back on a new device.
+ */
+async function readNames(g, people) {
+  if (!S.chain.config.names || !BigInt(g.inviteKey) || !people.length) return null;
+  let list;
+  try { list = await S.chain.names(g.inviteKey, people); S.named = true; } catch { return null; } // a group works without names too
+  let code = (S.page === 'group' && S.id === g.id && S.code) || invites()[g.id];
+  const own = list[people.findIndex(a => S.me && same(a, S.me))];
+  if (!code && builtIn() && own?.memo) { code = await unscramble(own.memo, forCode(S.wallet.account.key, g.inviteKey)); if (code) rememberInvite(g.id, code); }
+  const names = {};
+  if (code) await Promise.all(list.map(async (x, i) => { const name = tidy(await unscramble(x.name, forName(code, people[i]))); if (name) names[people[i]] = name; }));
+  return names;
+}
+/** The call that saves someone's name in a group, or nothing if there is none to save. */
+async function nameCall(room, code, name) {
+  const own = builtIn();
+  if (!S.named || !code || !(name || own)) return [];
+  return [tx.setName(S.chain.config, room, name ? await lock(name, forName(code, S.me)) : 0n, own ? await lock(code, forCode(S.wallet.account.key, room)) : 0n)];
 }
 /** Things only one page needs. They arrive after the page is already showing. */
 async function loadPage() {
@@ -122,10 +149,12 @@ async function checkOlder() {
   }
   if (`${S.me} ${S.secret?.address || ''}` === id && list.length) { S.owed.list = list; draw(); }
 }
-/** Works out what a Privict account picked on another device, so its owner can see it here too. */
+/** Works out what a Privict account picked on another device, and brings back its invite links, so everything is here too. */
+const lookedFor = new Set();
 async function findPicks() {
   if (!builtIn()) return;
   let found = false;
+  for (const g of S.groups) if (!invites()[g.id] && !lookedFor.has(g.id)) { lookedFor.add(g.id); await readNames(g, [S.me]); found ||= !!invites()[g.id]; }
   for (const g of [...S.groups, S.group]) {
     if (!g?.me?.sealed || g.me.opened || savedPick(g.me.sealed) || !BigInt(g.inviteKey)) continue;
     try { const salt = await ownSalt(g.inviteKey); for (const pick of [true, false]) if (await seal(S.me, pick, salt) === g.me.sealed) { savePick(g.me.sealed, pick, salt); found = true; } } catch (error) { console.error(error); }
@@ -232,7 +261,7 @@ async function loadAdmin() {
 }
 
 // ---- drawing
-const typing = el => el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && document.activeElement.value;
+const typing = el => el.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && (document.activeElement.value || document.activeElement.id === 'j-name');
 const head = (title, body, action = '') => `<div class="head"><div><h1>${title}</h1><p>${body}</p></div>${action}</div>`;
 function view() {
   if (S.soon && !['help', 'bets', 'admin'].includes(S.page)) return empty('Back in a few minutes', 'Privict is being upgraded. This page opens by itself when it\'s ready.', '<a class="btn" href="/">See what\'s coming</a>');
@@ -334,8 +363,9 @@ function chooseMarket(text = '') {
 function newGroup() { open(`<div class="st">${closer}<h2>What's the bet?</h2><input id="g-find" type="search" placeholder="Search markets" aria-label="Search markets"><div class="choose" id="g-list">${chooseMarket()}</div>${button('ownquestion', '', 'Ask your own question instead', 'more')}</div>`); }
 async function groupForm(marketId) {
   forMarket = marketId ? find(marketId) : null; S.pick = null;
+  if (!S.named && S.chain?.config.names) S.named = await S.chain.names(1, []).then(() => true, () => false);
   const own = `<label>Question<input id="g-q" maxlength="130" required placeholder="Will…?"></label>`, judge = `<label>Judge's address<input id="g-j" required autocomplete="off" placeholder="0x…"></label><p class="sm dim">Someone you all trust, who isn't betting. They enter the result. They can copy their address by tapping their balance on Privict.</p><div class="two"><label>Betting ends in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>`;
-  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting ends ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label><label>Each person stakes<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} STRK</option>`).join('')}</select></label>${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody sees them until betting ends. Everyone then has to open theirs to win.</small></span></label>${foot('Create group')}</form>`);
+  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting ends ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label>${S.named ? nameField('g-you', usualName()) : ''}<label>Each person stakes<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} STRK</option>`).join('')}</select></label>${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody in the group sees them until betting ends.</small></span></label>${foot('Create group')}</form>`);
 }
 async function pitchForm() {
   matches = []; picked = null;
@@ -393,7 +423,7 @@ const ACTIONS = {
   },
   findhidden: async () => { if (await unlock()) { draw(); toast(myMarkets().some(m => hiddenBet(m).yes || hiddenBet(m).no) ? 'Your private bets are showing.' : 'No private bets on this account yet.'); } },
   friends: id => groupForm(Number(id)), newgroup: newGroup, ownquestion: () => groupForm(0), newpitch: pitchForm,
-  gpick: (_, s) => { S.pick = s === 'yes'; draw(); },
+  gpick: (_, s) => { S.pick = s === 'yes'; draw(); }, rename: () => open(nameSheet(S.group.names?.[S.me] || usualName())),
   fpick: (_, s) => { S.pick = s === 'yes'; clearError($('g-pick').closest('form')); for (const b of $('g-pick').children) { const on = b.dataset.s === s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } },
   vote: async id => { if (!(await needAccount(() => ACTIONS.vote(id)))) return; const on = !S.votes[id - 1]; return send(tx.vote(S.chain.config, id, on), on ? 'Vote counted.' : 'Vote removed.', null, null, on ? 'Adding your vote' : 'Removing your vote'); },
   // Winnings are sent automatically. These are a backup if that is slow.
@@ -489,8 +519,11 @@ const FORMS = {
   async group() {
     const name = $('g-name').value.trim(), stake = BigInt($('g-st').value) * STRK, secret = $('g-secret').checked, m = forMarket;
     const text = m ? m.q : $('g-q').value.trim(), judge = m ? 0 : $('g-j').value.trim();
+    const called = tidy($('g-you')?.value || ''), odd = nameProblem(called);
     if (S.pick === null) return 'Choose YES or NO.';
     if (!name || text.length < 5) return 'Fill in every field.';
+    if (odd) return odd;
+    store.set('privict-name', called);
     if (BLOCKED.test(text)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
     if (!m && !isAddress(judge)) return "Enter the judge's full Starknet address. It starts with 0x.";
     if (tooLong(text, 140) || tooLong(name, 40)) return 'Use a shorter question or name.';
@@ -498,15 +531,18 @@ const FORMS = {
     return withMoney(stake, 'group', async () => {
       if (!m && same(judge, S.me)) return "The judge can't be you, because you're betting.";
       const key = await inviteKey(code), sealed = secret ? await sealPick(pick, key.open) : null;
-      const made = await send(tx.createGroup(S.chain.config, { name, q: text, judge, marketId: m?.id, stake, close, judgeBy, inviteKey: key.open, yes: pick, sealed }), 'Group created. Send the link to your friends.', null, null, 'Creating your group');
+      const made = await send([...tx.createGroup(S.chain.config, { name, q: text, judge, marketId: m?.id, stake, close, judgeBy, inviteKey: key.open, yes: pick, sealed }), ...await nameCall(key.open, code, called)], 'Group created. Send the link to your friends.', null, null, 'Creating your group');
       const mineNow = made && S.groups.find(g => same(g.inviteKey, key.open));
       if (mineNow) { rememberInvite(mineNow.id, code); visit(`/g/${mineNow.id}`); } else if (made) visit('/groups');
       return '';
     });
   },
   async join() {
-    const { id, inviteKey: lock, stake } = S.group, code = S.code || invites()[id], pick = S.pick, key = BigInt(lock) ? await inviteKey(code) : null;
-    if (key && !same(key.open, lock)) return "This invite link isn't right. Ask for it again.";
+    const { id, inviteKey: door, stake } = S.group, code = S.code || invites()[id], pick = S.pick, called = tidy(S.called ?? usualName()), odd = nameProblem(called);
+    if (odd) return odd;
+    const key = BigInt(door) ? await inviteKey(code) : null;
+    if (key && !same(key.open, door)) return "This invite link isn't right. Ask for it again.";
+    if (called) store.set('privict-name', called);
     return withMoney(stake, 'join', async () => {
       const g = S.group;
       if (g?.id !== id || g.me.joined) { shut(); toast("You're already in this group."); return ''; }
@@ -515,13 +551,21 @@ const FORMS = {
         const { ec, hash } = await signer(), s = ec.starkCurve.sign(hash.computePoseidonHashOnElements([id, S.me]), key.secret);
         invite = [s.r, s.s];
       }
-      const sealed = g.secret ? await sealPick(pick, lock) : null;
-      await send(tx.joinGroup(S.chain.config, id, { stake, yes: pick, sealed, invite }), '', null, hash => {
+      const sealed = g.secret ? await sealPick(pick, door) : null;
+      await send([...tx.joinGroup(S.chain.config, id, { stake, yes: pick, sealed, invite }), ...await nameCall(door, code, called)], '', null, hash => {
         if (code) rememberInvite(id, code);
         S.qr = ''; draw(); celebrate(joinedHTML(S.group, pick, hash), "You're in", `${strk(stake)} STRK on ${side(pick)}`); loadGroup().then(draw);
       }, `Joining ${esc(g.name)}`);
       return '';
     });
+  },
+  async name() {
+    const g = S.group, code = S.code || invites()[g.id], called = tidy($('n-name').value), odd = nameProblem(called);
+    if (odd) return odd;
+    if (!code) return 'Open the invite link of this group first, then try again.';
+    store.set('privict-name', called);
+    if (await send(await nameCall(g.inviteKey, code, called), called ? 'Your name is saved.' : 'Your name is gone.', null, null, 'Saving your name')) { await loadGroup(); draw(); }
+    return '';
   },
   async pitch() {
     const text = $('p-q').value.trim(), look = $('p-l').value.trim(), days = Number($('p-d').value);
@@ -562,6 +606,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', async e => {
   e.preventDefault();
+  // A field in the page that kept its focus would hold back the next redraw.
+  if (!dialog().contains(e.target)) document.activeElement?.blur();
   const form = e.target, err = () => form.querySelector('.err') || form.insertBefore(Object.assign(document.createElement('p'), { className: 'err', role: 'alert' }), form.querySelector('button.main'));
   if (form.querySelector('.err')) form.querySelector('.err').textContent = '';
   const problem = await FORMS[form.dataset.f]?.(form);
@@ -575,6 +621,7 @@ document.addEventListener('input', e => {
   if (id === 'amt') { const text = value.replace(/\D/g, ''); setStake(Number(text)); e.target.value = text && String(S.slip.amount); quote(); }
   if (id === 'q') { S.find = value; limit = 24; if (S.page !== 'markets') { history.pushState(null, '', '/'); route(); } draw(); }
   if (id === 'g-find') $('g-list').innerHTML = chooseMarket(value);
+  if (id === 'j-name') S.called = value; // kept, because the page around it is drawn again
   // Changing the wording undoes the match.
   if (id === 'p-q' && picked && value.trim() !== picked.q) { picked = null; $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = false; $('p-lw').hidden = false; $('p-s').value = ''; $('p-m').innerHTML = ''; }
 });
