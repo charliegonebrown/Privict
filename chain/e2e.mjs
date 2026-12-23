@@ -303,7 +303,7 @@ try {
   // The judge has never used Privict either. One tap makes them an account, without money to bet, and the judge.
   const referee = await withFingerprint(forJudge); await said(referee, '#view', 'Alice Adé asked you to judge a bet in Film night'); await referee.fill('#j-name', 'Tunde'); await referee.screenshot({ path: 'shots/phone-be-judge.png', fullPage: true }); await referee.click('.join .main'); await party(referee, /You're the judgeFilm night/); await referee.screenshot({ path: 'shots/phone-judge.png' }); await referee.click('#dlg .main'); await said(referee, '#view', "You're the judge. Come back when betting ends"); assert.match(await referee.innerText('#wal'), /^0 STRK/);
   const [ref] = await inBrowser(referee), left = await chain.balance(ref.address); assert.equal(BigInt((await chain.judges([2]))[0]), BigInt(ref.address)); assert.ok(left > STRK / 5n && left < STRK / 2n, `a judge gets enough for network fees and no more, and has ${Number(left) / 1e18} left`);
-  await assert.rejects(lib.send(judge, tx.beJudge(config, 2, [1, 1])), /JUDGE_TAKEN|4a554447455f54414b454e/i, 'the link works once');
+  await assert.rejects(lib.send(judge, [tx.beJudge(config, 2, [1, 1])]), /JUDGE_TAKEN|4a554447455f54414b454e/i, 'the link works once');
   await go(laptop, '/g/2'); await said(laptop, '#view', 'Tunde'); await go(phone, '/g/2'); await said(phone, '#view', 'Tunde'); assert.doesNotMatch(await phone.innerText('#view'), /Choose your judge/);
   // Groups from before judges had links still name one directly.
   const soon = await chain.now() + 3600; await lib.send(people[6], tx.createGroup(config, { name: 'Older crew', q: 'Does a pasted address still work?', judge: judge.address, stake: STRK, close: soon, judgeBy: soon + 7 * DAY, yes: true }));
