@@ -141,7 +141,9 @@ const canCheck = m => m.status === 'proposed' && now() < m.stageAt + DAY && hasS
 export function alerts() {
   if (!S.me) return [];
   const list = [], known = seen(), add = (key, item) => { if (!known.includes(`${S.me}:${key}`)) list.push({ key: `${S.me}:${key}`, ...item }); };
-  for (const g of S.groups) if (canRule(g)) list.push({ kind: 'rule', g }); else if (canOpen(g)) list.push({ kind: 'open', g });
+  for (const g of S.groups) if (canRule(g)) list.push({ kind: 'rule', g });
+    else if (needsJudge(g) && now() >= g.close && same(g.creator, S.me)) list.push({ kind: 'nojudge', g });
+    else if (canOpen(g)) list.push({ kind: 'open', g });
   for (const m of S.markets) {
     if (canCheck(m)) add(`${m.id}:${m.stageAt}`, { kind: 'result', m });
     else if (isOver(m) && hasStake(m) && isFinal(m) && now() - (m.stageAt || m.close) < 21 * DAY) add(`${m.id}:over`, { kind: 'over', m });
