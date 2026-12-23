@@ -1,0 +1,58 @@
+# The question lab: an experiment that has nothing to do with the live site or the updater.
+# Run it by hand from the Actions tab. It takes about 15 minutes and needs no keys.
+name: Question lab
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  news:
+    name: ${{ matrix.desk }} desk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        desk: [World, Politics, Crime, Tech, Entertainment, Sport]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: question-lab }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Start a free AI on this machine
+        run: |
+          mkdir -p /tmp/ai && cd /tmp/ai
+          curl -sfL -H "authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" > r.json
+          URL=$(python3 -c "import json,re;print(next(a['browser_download_url'] for r in json.load(open('r.json')) for a in r['assets'] if re.search(r'bin-ubuntu-(cpu-)?x64\.tar\.gz$',a['name'])))")
+          curl -sfL "$URL" | tar xz
+          curl -sfL -o model.gguf "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-Q3_K_M.gguf"
+          nohup $(find . -name llama-server -type f | head -1) -m model.gguf -c 12288 -t 4 --jinja --host 127.0.0.1 --port 8080 > server.log 2>&1 &
+          for i in $(seq 100); do curl -sf http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 3; done; tail server.log; exit 1
+      - run: node run.mjs news
+        working-directory: question-lab
+        env:
+          AI_URL: http://127.0.0.1:8080/v1
+          AI_MODEL: gemma-4-26b
+          DESK: ${{ matrix.desk }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "news-${{ matrix.desk }}", path: question-lab/out/news }
+  report:
+    needs: news
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: question-lab }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { pattern: "news-*", path: question-lab/out/news, merge-multiple: true }
+      - run: node --test test.mjs
+        working-directory: question-lab
+      - run: node --max-old-space-size=6000 run.mjs report
+        working-directory: question-lab
+      - run: cat question-lab/out/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: report, path: "question-lab/out/*.*" }
