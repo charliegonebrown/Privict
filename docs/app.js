@@ -94,9 +94,13 @@ async function loadMine(list, ideas) {
 }
 async function loadGroup() {
   const { id, me } = S;
+  const still = () => S.page === 'group' && S.id === id && S.me === me;
   try {
-    const [group, seats] = await Promise.all([S.chain.group(id, me || 0), S.chain.seats(id)]), names = await readNames(group, seats.map(s => s.account));
-    if (S.page === 'group' && S.id === id && S.me === me) S.group = { ...group, seats, names: names || S.group?.names || {} };
+    const [group, seats] = await Promise.all([S.chain.group(id, me || 0), S.chain.seats(id)]), reading = readNames(group, seats.map(s => s.account));
+    // Names normally arrive with the rest. If they are slow, the page doesn't wait for them.
+    const names = await Promise.race([reading, new Promise(r => setTimeout(r, 1500))]);
+    if (still()) S.group = { ...group, seats, names: names || S.group?.names || {} };
+    if (names === undefined) reading.then(late => { if (late && still() && S.group) { S.group.names = late; draw(); } });
   } catch (error) { if (!S.group && error.final) S.group = { missing: true }; }
   if (S.group?.me?.joined && S.group.status === 'open' && !S.qr) { const { qr } = await import('./qr.js'); S.qr = qr(inviteLink(id)); }
 }
@@ -115,10 +119,10 @@ async function readNames(g, people) {
   if (code) await Promise.all(list.map(async (x, i) => { const name = tidy(await unscramble(x.name, forName(code, people[i]))); if (name) names[people[i]] = name; }));
   return names;
 }
-/** The call that saves someone's name in a group, or nothing if there is none to save. */
-async function nameCall(room, code, name) {
+/** The call that saves someone's name in a group, or nothing if there is none to save. `remove` also takes a name away. */
+async function nameCall(room, code, name, remove = false) {
   const own = builtIn();
-  if (!S.named || !code || !(name || own)) return [];
+  if (!S.named || !code || !(name || own || remove)) return [];
   return [tx.setName(S.chain.config, room, name ? await lock(name, forName(code, S.me)) : 0n, own ? await lock(code, forCode(S.wallet.account.key, room)) : 0n)];
 }
 /** Things only one page needs. They arrive after the page is already showing. */
@@ -523,7 +527,7 @@ const FORMS = {
     if (S.pick === null) return 'Choose YES or NO.';
     if (!name || text.length < 5) return 'Fill in every field.';
     if (odd) return odd;
-    store.set('privict-name', called);
+    if (called) store.set('privict-name', called);
     if (BLOCKED.test(text)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
     if (!m && !isAddress(judge)) return "Enter the judge's full Starknet address. It starts with 0x.";
     if (tooLong(text, 140) || tooLong(name, 40)) return 'Use a shorter question or name.';
@@ -554,7 +558,7 @@ const FORMS = {
       const sealed = g.secret ? await sealPick(pick, door) : null;
       await send([...tx.joinGroup(S.chain.config, id, { stake, yes: pick, sealed, invite }), ...await nameCall(door, code, called)], '', null, hash => {
         if (code) rememberInvite(id, code);
-        S.qr = ''; draw(); celebrate(joinedHTML(S.group, pick, hash), "You're in", `${strk(stake)} STRK on ${side(pick)}`); loadGroup().then(draw);
+        S.qr = ''; S.called = null; draw(); celebrate(joinedHTML(S.group, pick, hash), "You're in", `${strk(stake)} STRK on ${side(pick)}`); loadGroup().then(draw);
       }, `Joining ${esc(g.name)}`);
       return '';
     });
@@ -563,8 +567,9 @@ const FORMS = {
     const g = S.group, code = S.code || invites()[g.id], called = tidy($('n-name').value), odd = nameProblem(called);
     if (odd) return odd;
     if (!code) return 'Open the invite link of this group first, then try again.';
-    store.set('privict-name', called);
-    if (await send(await nameCall(g.inviteKey, code, called), called ? 'Your name is saved.' : 'Your name is gone.', null, null, 'Saving your name')) { await loadGroup(); draw(); }
+    store.set('privict-name', called); S.called = null;
+    if (called === (g.names?.[S.me] || '')) { shut(); return ''; }
+    if (await send(await nameCall(g.inviteKey, code, called, true), called ? 'Your name is saved.' : 'Your name is gone.', null, null, 'Saving your name')) { await loadGroup(); draw(); }
     return '';
   },
   async pitch() {
