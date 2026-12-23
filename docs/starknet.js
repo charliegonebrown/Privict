@@ -32,6 +32,8 @@ export const STRK = 10n ** 18n;
 export const DAY = 86400;
 // The kind of account Privict makes for itself and for people without a wallet: OpenZeppelin's.
 export const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
+/** Kept in every Privict account for network fees, on top of what people add. The dearest thing they can do, starting a group, costs about 0.2. */
+export const FEE_RESERVE = STRK / 2n;
 
 /** Starknet's shared privacy contracts, by network. Source: strk20.starknet.io/docs/contract-addresses */
 export const PRIVACY = {

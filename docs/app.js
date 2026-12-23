@@ -4,7 +4,7 @@ import { CATS, face, ic } from './icons.js';
 import { searchQuery, suggest } from './match.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
 import { AMOUNTS, LATER, accountSheet, canAdd, codeForm, codeSheet, connect, disconnect, enter, findWallets, injected, moneyHTML, moneySheet, needAccount, pay, plan, reason, receiveSheet, rememberApp, resume, rightNetwork, sendSheet, signIn, unlock, useWallet, walletList, ways } from './wallets.js';
-import { BLOCKED, DEPOSIT, FEE_ROOM, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, until, waiting, wide } from './state.js';
+import { BLOCKED, DEPOSIT, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, tooLittle, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
 import { button, celebrate, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
 import { accountWallet, accounts, addMoney, canPasskey, codeOf, createAccount, isLive, keep as keepAccount, openCode, ownSalt, signer } from './account.js';
@@ -167,7 +167,6 @@ async function sealPick(pick, inviteKey) {
 
 // ---- paying
 const MOST = `You can add up to ${AMOUNTS.at(-1)} test STRK a day, so try a smaller stake.`;
-const short = n => S.balance !== null && S.balance < BigInt(n) + FEE_ROOM;
 /**
  * Runs `go` once this person can pay `need`. People without a wallet are asked how much to add, and adding it also
  * makes their account, so an invite link is all anyone needs. Returns what went wrong, if anything.
@@ -177,7 +176,7 @@ async function withMoney(need, what, go) {
   plan(need, what, go, () => told(withMoney(need, what, go)));
   if (!S.me && !canAdd() && !(await findWallets()).length) return MOST;
   if (!(await needAccount(null, true))) return '';
-  if (!short(need)) return go();
+  if (!tooLittle(need)) return go();
   if (!builtIn()) return 'You need more test STRK, including a little for the network fee. Get some at faucet.starknet.io.';
   if (!canAdd()) return MOST;
   moneySheet();

@@ -1,5 +1,5 @@
 // What the app knows right now, and the small questions every screen asks about it.
-import { DAY, STRK, creatorPart, hex, isFinal, same, share, winnings } from './starknet.js';
+import { DAY, FEE_RESERVE, STRK, creatorPart, hex, isFinal, same, share, winnings } from './starknet.js';
 import { CATS } from './icons.js';
 
 export const S = {
@@ -24,11 +24,13 @@ export const onPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export const BLOCKED = /\b(die|dies|died|deaths?|dead|kill\w*|murdered|assassin\w*|shot|shooting|stab\w*|kidnap\w*|suicide|overdose|injur\w*|rap(e|ed|ist)|affairs?|cheat\w*|sex\w*|nudes?|pregnan\w*|abortion|cancer|diagnos\w*)\b/i;
 export const DEPOSIT = 5n * STRK;
 /** Kept back for the network fee, which is paid in STRK too. */
-export const FEE_ROOM = (3n * STRK) / 10n;
+const FEE_ROOM = (3n * STRK) / 10n;
 /** Someone signed in with a Privict account, not with their own wallet. */
 export const builtIn = () => !!S.wallet?.account;
 /** What this person can use. Privict accounts keep a little aside for network fees, so nobody has to think about those. */
-export const spendable = () => (S.balance === null || !builtIn() ? S.balance : S.balance > FEE_ROOM ? S.balance - FEE_ROOM : 0n);
+export const spendable = () => (S.balance === null || !builtIn() ? S.balance : S.balance > FEE_RESERVE ? S.balance - FEE_RESERVE : 0n);
+/** True if someone can't pay this much. */
+export const tooLittle = n => S.balance !== null && S.balance < BigInt(n) + (builtIn() ? FEE_RESERVE : FEE_ROOM);
 
 /** Browser storage. It can be empty or refuse to work, so nothing depends on it. BigInts are saved as "12n". */
 export const store = {

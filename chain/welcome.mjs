@@ -1,15 +1,13 @@
 // New accounts and the money people add. An account's key is made in its owner's browser and never comes here. This
 // puts the account on Starknet and sends it free test STRK, so nobody needs a wallet, an app or a faucet to start.
 import { ec } from 'starknet';
-import { Chain, STRK, tx } from '../docs/starknet.js';
+import { Chain, FEE_RESERVE, STRK, tx } from '../docs/starknet.js';
 import { TOKEN, RPC, addressOf, connect, deployAccount, exists, reason, welcomer } from './lib.mjs';
 
 /** How much can be added at once, in STRK, and by one account in a day. The app offers the same amounts. */
 export const AMOUNTS = [5, 10, 25], A_DAY = 25;
 // Friends in one house, or everyone on one mobile network, can look like one place. The daily total is what protects the balance.
 const PLACE = 250, DAILY = Number(process.env.GIFTS_DAILY || 800), BATCH = 5;
-/** Kept in every account for network fees, on top of what was added. The app doesn't count it as money to spend. */
-const FEES = (3n * STRK) / 10n;
 const chain = new Chain({ rpc: RPC, token: TOKEN });
 
 let day = '', given = 0, people = new Map(), places = new Map(), working = false, payer = null;
@@ -55,7 +53,7 @@ export async function start(key, ip, amount) {
   count(amount);
   try {
     const known = await exists(await connect(), address), has = known ? await chain.balance(address) : 0n;
-    const total = BigInt(amount) * STRK + (has < FEES ? FEES - has : 0n);
+    const total = BigInt(amount) * STRK + (has < FEE_RESERVE ? FEE_RESERVE - has : 0n);
     const hash = await ask([...(known ? [] : [deployAccount(key)]), tx.transfer({ token: TOKEN }, address, total)], total);
     console.log(`${known ? 'Added to an account' : 'New account'}: ${amount} test STRK (${given} of ${DAILY} today)`);
     return [200, { address, hash, amount }];
