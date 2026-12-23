@@ -44,7 +44,7 @@ export async function judge(p, open, now, ask) {
   const early = verdict(reviews);
   if (early) return early;
   reviews.push(read(await ask(text)));
-  return verdict(reviews) || { action: 'refer', note: clip(`The AI couldn't settle this. ${reviews[0].why}`) };
+  return verdict(reviews) || { action: 'refer', note: clip(`Not clear enough to list by itself. ${reviews[0].why}`) };
 }
 
 // When checks last failed, so a service that is down isn't asked every 5 minutes. Losing this file is harmless.
@@ -101,7 +101,7 @@ export async function decidePitches(chain, me, send, log = console.log) {
       const n = (tried?.n || 0) + 1;
       past.tries[p.id] = { n, at: now };
       log(`AI: could not decide pitch ${p.id} (try ${n}): ${String(error.message).slice(0, 200)}`);
-      if (n >= TRIES) try { await send([tx.refer(config, p.id, 'The AI check was not available, so a person has to look at this.')]); delete past.tries[p.id]; } catch { /* it stays in the admin's list */ }
+      if (n >= TRIES) try { await send([tx.refer(config, p.id, 'It could not be checked, so please look at it yourself.')]); delete past.tries[p.id]; } catch { /* it stays in the admin's list */ }
     }
   }
   try { writeFileSync(FILE, JSON.stringify(past)); } catch { /* only means an earlier retry */ }

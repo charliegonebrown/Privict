@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CallData, byteArray, hash, shortString as short } from 'starknet';
-import { DAY, SELECTORS, STRK, hex, isFinal, payout, seal, share, shortString, text, tx, winnings } from '../docs/starknet.js';
+import { CallData, byteArray, ec, hash, shortString as short } from 'starknet';
+import { DAY, SELECTORS, STRK, hex, isFinal, payout, pickSalt, seal, share, shortString, text, tx, winnings } from '../docs/starknet.js';
 
 test('selectors match starknet.js', () => {
   for (const [name, value] of Object.entries(SELECTORS)) assert.equal(hex(hash.getSelectorFromName(name)), hex(value), name);
@@ -14,6 +14,14 @@ test('text encodes like starknet.js', () => {
 test('sealed pick matches the contract test', async () => {
   const salt = 0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdefn;
   assert.equal(await seal('0x123', true, salt), 0x5df70bfe96c39c03abbb9dc935760948ef3503a9a26be8d72f4348a754b3c7d8n);
+});
+test('an account and the updater reach the same salt, and it differs for each group and person', async () => {
+  const [one, two, updater] = ['11', '22', '33'].map(x => '0x' + ec.starkCurve.grindKey(x.repeat(32))), pub = ec.starkCurve.getStarkKey;
+  const mine = await pickSalt(ec, one, pub(updater), '0x5');
+  assert.equal(mine, await pickSalt(ec, updater, pub(one), '0x5'), 'both sides agree');
+  const others = await Promise.all([pickSalt(ec, one, pub(updater), '0x6'), pickSalt(ec, two, pub(updater), '0x5'), pickSalt(ec, two, pub(one), '0x5')]);
+  assert.equal(new Set([mine, ...others]).size, 4, 'nobody else gets it, and neither does another group');
+  assert.ok(mine < 1n << 256n);
 });
 test('payout takes 2%, but never from the winners', () => {
   assert.equal(payout({ yes: 9000n, no: 100n }, true, 1000n), 1000n);

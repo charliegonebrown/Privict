@@ -26,9 +26,12 @@ export const SELECTORS = {
   get_details: '0x320fd3c65e13a766848bb334fb34a6e43986ce8ac8740ed79174ca0324aab27',
   get_shadow_accounts: '0x21108f52038fd171399fadd200a5243018cee55ae27e6a44e948df18d4b779f',
   get_fee_amount: '0x3d323cd692ad43935b81ce230c47bfc57f69656249c5a33fe5223c17dd32ed2',
+  get_public_key: '0x1a35984e05126dbecb7c3bb9929e7dd9106d460c59b1633739a5c733a5fb13b',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
+// The kind of account Privict makes for itself and for people without a wallet: OpenZeppelin's.
+export const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
 
 /** Starknet's shared privacy contracts, by network. Source: strk20.starknet.io/docs/contract-addresses */
 export const PRIVACY = {
@@ -291,11 +294,17 @@ export const shadow = (c, calls, { address, fund = 0n, collect = null }) => [
   { type: 'shadow_account_invoke', dapp_name: SHADOW_NAME, nonce: '0x0', calls, collect_policy: collect ? { type: 'all' } : { type: 'exact', amount: '0x0' } },
 ];
 
+const sha256 = async bytes => BigInt('0x' + [...new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)))].map(b => b.toString(16).padStart(2, '0')).join(''));
 /** Hides a group pick: SHA-256 of salt, account and pick. Same as `seal` in groups.cairo. */
-export async function seal(account, pick, salt) {
-  const data = new Uint8Array([...bytesOf(salt, 32), ...bytesOf(account, 32), 0, 0, 0, pick ? 1 : 0]);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-  return BigInt('0x' + [...hash].map(b => b.toString(16).padStart(2, '0')).join(''));
+export const seal = (account, pick, salt) => sha256([...bytesOf(salt, 32), ...bytesOf(account, 32), 0, 0, 0, pick ? 1 : 0]);
+/**
+ * The salt for a Privict account's pick in one group. It comes from a secret that only two sides can work out: the
+ * account, with its own key and the updater's public one, and the updater the other way round. So the updater can
+ * open the pick when betting ends, and its owner can find it again on any device.
+ */
+export function pickSalt(ec, key, otherPublic, inviteKey) {
+  const shared = ec.starkCurve.ProjectivePoint.fromHex('02' + hex(otherPublic).slice(2).padStart(64, '0')).multiply(BigInt(key)).toAffine().x;
+  return sha256([...new TextEncoder().encode('privict-pick'), ...bytesOf(shared, 32), ...bytesOf(inviteKey, 32)]);
 }
 export const newSalt = () => BigInt('0x' + [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join(''));
 

@@ -21,7 +21,7 @@ function systemHTML() {
   if (!system) return '<p class="dim">Checking…</p>';
   const s = system.status, late = !s?.last || Date.now() - Date.parse(s.last) > 20 * 60000;
   const row = (k, v, bad) => `<div><dt>${k}</dt><dd class="${bad ? 'warn' : ''}">${v}</dd></div>`;
-  return `<dl class="facts">${row('Updater', !s ? 'Not answering' : late ? 'Running late' : s.failures ? 'Last update had a problem' : 'Working', !s || late || s.failures)}${row('Last update', s?.last ? exact(Date.parse(s.last) / 1000) : 'Unknown')}${row('Updater balance', system.balance === null ? 'Unknown' : `${strk(system.balance)} STRK`, system.balance !== null && system.balance < 100n * STRK)}${row('AI reviewer', { free: 'Gemini with Tavily', claude: 'Claude', gemini: 'Gemini' }[s?.ai] || 'No key set', s && !s.ai)}${row('Practice accounts today', s?.practice?.on ? `${s.practice.today} of ${s.practice.daily}` : 'Off')}</dl>`;
+  return `<dl class="facts">${row('Updater', !s ? 'Not answering' : late ? 'Running late' : s.failures ? 'Last update had a problem' : 'Working', !s || late || s.failures)}${row('Last update', s?.last ? exact(Date.parse(s.last) / 1000) : 'Unknown')}${row('Updater balance', system.balance === null ? 'Unknown' : `${strk(system.balance)} STRK`, system.balance !== null && system.balance < 100n * STRK)}${row('AI reviewer', s?.reviews ? 'Has a key' : 'No key set', s && !s.reviews)}${row('Test STRK given to new people today', s?.gifts?.on ? `${s.gifts.today} of ${s.gifts.daily}` : 'Off')}</dl>`;
 }
 
 export function adminHTML() {

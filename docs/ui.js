@@ -163,8 +163,11 @@ export async function celebrate(html, title, line) {
 
 let timer;
 export function toast(html) {
-  $('toast').innerHTML = html; clearTimeout(timer);
-  timer = setTimeout(() => { $('toast').innerHTML = ''; }, 6000);
+  const t = $('toast');
+  clearTimeout(timer); t.innerHTML = html;
+  // As a popover it also shows above an open sheet.
+  try { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } catch { /* older browsers show it below */ }
+  timer = setTimeout(() => { t.innerHTML = ''; try { t.hidePopover(); } catch { /* it was never above */ } }, 6000);
 }
 export async function copy(text, done = 'Copied') {
   try { await navigator.clipboard.writeText(text); toast(esc(done)); } catch { open(`<div class="st">${closer}<h2>Copy this</h2><textarea readonly rows="4">${esc(text)}</textarea></div>`); }

@@ -8,15 +8,15 @@ Live at [privict.vercel.app](https://privict.vercel.app). It runs on **Starknet 
 
 **Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. The fee never takes more than the losing side staked. If everyone picks the right side, they get their stakes back. If everyone is wrong, Privict keeps the pool.
 
-**Practice accounts.** Anyone can play without a wallet. The browser makes a key, and Privict puts an account on Starknet for it with 20 test STRK.
+**No wallet needed.** People choose how much to add, and their account is made with it. On most devices it opens with a fingerprint, face or screen lock: the key is made from a passkey, so it is the same wherever that passkey syncs. Elsewhere, such as in the browsers inside chat apps, the key is kept in that browser and there is a recovery code. Keys never leave the device. Money can also come from another wallet, and go to one.
 
 **Starting stakes.** Privict puts 20 STRK into each new pool, split like the current odds, so there is something to win from the first bet. The app shows these stakes as Privict's and doesn't count them as people.
 
 **Automatic payouts.** Winners are paid by the updater. Nobody has to come back and collect. If the updater ever stops, anyone can still collect or pay out from the contract.
 
-**Group bets.** Pick a market, choose a stake, and send the invite link. Only people with the link can join, up to 50. Picks are stored as hashes until betting closes. The group follows its market and settles by itself. A group can also ask its own question, with a judge who isn't betting. If two thirds of the group dispute the judge, everyone is refunded.
+**Group bets.** Pick a market, choose a stake, and send the invite link. Only people with the link can join, up to 50. Picks are stored as hashes until betting closes. The updater then opens the picks of people with a Privict account, so they don't have to come back. People with their own wallet open theirs. The group follows its market and settles by itself. A group can also ask its own question, with a judge who isn't betting. If two thirds of the group dispute the judge, everyone is refunded.
 
-**Pitch a market.** Anyone can pitch a question. With enough votes an AI that searches the web reviews it: clear questions are listed, bad ones are rejected with a reason, and unclear ones go to the admin. If the same question is on Polymarket, its result posts automatically.
+**Pitch a market.** Anyone can pitch a question. With enough votes it gets reviewed: clear questions are listed, and the rest are turned down with a reason. If the same question is on Polymarket, its result posts automatically.
 
 ## Results and disputes
 
@@ -29,7 +29,7 @@ Pitched markets without a Polymarket match work differently. Anyone except the a
 
 ## Privacy
 
-Normal bets are public: the address, side and amount are visible on Starknet. Group picks are hidden until they are opened.
+Normal bets are public: the address, side and amount are visible on Starknet. Group picks are hidden until they are opened. The salt for a Privict account's pick comes from a secret it shares with the updater, so the updater could work out that pick early. With another wallet, only the device that made the pick knows it.
 
 **Bet privately** is a switch on each bet. The bet comes from a separate address, paid from the private balance of a wallet that supports STRK20 (Ready X or Xverse). The amount, side and time stay visible.
 
@@ -40,7 +40,7 @@ Normal bets are public: the address, side and amount are visible on Starknet. Gr
 | `docs/` | The app. Plain HTML and JavaScript with no build step, served by Vercel |
 | `api/` | Puts the question into link previews for chat apps |
 | `contracts/` | The Cairo contracts and their tests |
-| `chain/` | The updater, practice accounts, compiled contracts and the full product test |
+| `chain/` | The updater, new accounts, compiled contracts and the full product test |
 
 The **updater** runs every 5 minutes on a free Render web service. It deploys the contracts the first time, then lists questions, starts their pools, stops betting when an answer is known, posts results, settles markets and groups, and pays winners. It keeps no files: everything it needs is on Starknet.
 
@@ -59,11 +59,11 @@ Settings on Render, all optional:
 | Name | What it does |
 |---|---|
 | `STARTING_STAKE` | STRK put into each new pool. 20 unless you change it, 0 turns it off. The updater keeps 700 STRK back for fees |
-| `PRACTICE` | Set to `off` to stop giving out practice accounts |
-| `PRACTICE_DAILY` | Practice accounts and refills in a day, 40 unless you change it |
-| `GEMINI_API_KEY` and `TAVILY_API_KEY` | The free AI check on pitches |
-| `ANTHROPIC_API_KEY` | A paid alternative for the AI check |
-| `AI_MODEL` | Picks another AI model |
+| `PRACTICE` | Set to `off` to stop opening accounts and giving out test STRK |
+| `GIFTS_DAILY` | Test STRK given out in a day, 800 unless you change it. One account can get 25 a day |
+| `GEMINI_API_KEY` and `TAVILY_API_KEY` | Review pitches automatically, for free |
+| `ANTHROPIC_API_KEY` | A paid alternative |
+| `AI_MODEL` | Picks another model |
 | `TELEGRAM_TOKEN` and `TELEGRAM_CHAT` | Posts results to a Telegram channel |
 
 ## Who controls what
@@ -76,11 +76,11 @@ Settings on Render, all optional:
 
 A new admin has to accept before anything changes, so a mistyped address can't take control. If the admin wallet is lost, nobody can replace it.
 
-## AI check on pitches
+## Reviewing pitches
 
-When a pitch reaches its votes, the updater asks an AI that searches the web whether the answer is already known, the source fits, the wording is clear and the market is new. It asks twice, and a third time if the answers differ. Two have to agree before a pitch is listed or rejected. Anything else, or anything on a sensitive subject, goes to the admin. Each reason is saved on Starknet.
+When a pitch reaches its votes, the updater reviews it, using `chain/decide.mjs` and `chain/review.mjs`. Unclear or sensitive ones go to the admin. Each reason is saved on Starknet.
 
-The admin can turn the AI off, change how many votes a pitch needs, and call off any open market, all on the Admin page. The AI never posts results or rules on disputes. It runs at most 20 checks a day. Keep all keys on Render only.
+The admin can turn automatic reviews off, change how many votes a pitch needs, and call off any open market, all on the Admin page. Keep all keys on Render only.
 
 ## Result alerts
 

@@ -15,7 +15,7 @@
   <nav id="nav" aria-label="Main"></nav>
   <div class="finder"><input id="q" type="search" placeholder="Search markets" aria-label="Search markets" autocomplete="off" enterkeyhint="search"><button class="icon" data-a="unsearch" aria-label="Clear search"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button class="icon" id="searcher" data-a="search" aria-label="Search markets"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20"/></svg></button>
-  <button id="wal" class="wal main" data-a="wallet">Connect</button>
+  <button id="wal" class="wal main" data-a="wallet">Sign in</button>
 </div></header>
 <div class="shell">
 <aside id="left" aria-label="Your account"><div id="acct"></div><div id="leftlist"></div></aside>
@@ -41,6 +41,6 @@
   <nav class="f-more" aria-labelledby="f-3"><h2 id="f-3">About</h2><ul><li><a href="/help#rules">Market rules</a></li><li><a href="/help#data">Privacy</a></li><li><a href="/help#money">About your STRK</a></li><li id="contract" hidden><a target="_blank" rel="noopener">Contract<svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li><li id="tg" hidden><a target="_blank" rel="noopener">Telegram alerts<svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></li></ul></nav>
   <div class="f-end"><p>Questions, starting odds and most results come from Polymarket. Privict isn't affiliated with Polymarket.</p><p class="age"><b>18+</b>For adults only</p><p>© Privict</p></div>
 </div></footer>
-<dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status"></div>
+<dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status" popover="manual"></div>
 <script type="module" src="/app.js"></script>
 </body></html>

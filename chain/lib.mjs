@@ -1,13 +1,11 @@
 // The accounts Privict runs, and sending transactions.
 import { scryptSync } from 'node:crypto';
 import { Account, Deployer, RpcProvider, ec, hash } from 'starknet';
-import { Chain, STRK } from '../docs/starknet.js';
+import { ACCOUNT_CLASS, Chain, STRK, pickSalt } from '../docs/starknet.js';
 
 export const TOKEN = '0x4718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d';
 export const RPC = process.env.RPC_URL ? [process.env.RPC_URL]
   : ['https://sepolia.nodes.starknet.org/rpc/v0_10', 'https://starknet-sepolia-rpc.publicnode.com', 'https://starknet-sepolia.drpc.org', 'https://api.zan.top/public/starknet-sepolia/rpc/v0_10'];
-// OpenZeppelin account, already on Sepolia.
-export const ACCOUNT_CLASS = '0x5b4b537eaa2399e3aa99c4e2e0208ebd6c71bc1467938cd52c798c601e43564';
 
 export const box = lines => console.log(['', '='.repeat(64), ...lines, '='.repeat(64), ''].join('\n'));
 
@@ -55,6 +53,8 @@ function account(provider, name) {
   const signer = new Account({ provider, address, signer: key });
   return Object.assign(signer, {
     pub,
+    /** The salt that the owner of `theirs`, a public key, sealed their pick with. */
+    saltFor: (theirs, inviteKey) => pickSalt(ec, key, theirs, inviteKey),
     async ensureDeployed() {
       if (await exists(provider, address)) return;
       const { transaction_hash } = await signer.deploySelf({ classHash: ACCOUNT_CLASS, constructorCalldata: [pub], addressSalt: pub });
@@ -64,7 +64,7 @@ function account(provider, name) {
 }
 
 export const updater = provider => account(provider, 'privict-sepolia-updater');
-/** Pays for practice accounts. It is separate, so new visitors can never use up or block the updater. */
+/** Pays for new accounts and the test STRK people add. It is separate, so new visitors can never use up or block the updater. */
 export const welcomer = provider => account(provider, 'privict-sepolia-welcome');
 
 /** True if a contract is at this address. Throws if Starknet can't be asked. */

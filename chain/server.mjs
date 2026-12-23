@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { provider, review } from './review.mjs';
 
 // Loaded on the side, so the server answers at once while the Starknet library is still starting.
-const practice = import('./practice.mjs').catch(error => { console.log('Practice accounts are off: ' + error.message); return null; });
+const welcome = import('./welcome.mjs').catch(error => { console.log('New accounts are off: ' + error.message); return null; });
 const EVERY = Number(process.env.EVERY_MS || 5 * 60_000), LIMIT = 15 * 60_000;
 const script = process.env.UPDATER || fileURLToPath(new URL('updater.mjs', import.meta.url));
 let running = false, since = '', last = null, failures = 0, notice = '';
@@ -43,9 +43,9 @@ createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   if (path === '/start' && req.method === 'POST') {
     const body = await read(req), ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
-    return json(res, ...(await (await practice)?.start(String(body?.key || ''), ip) || [503, { error: "Practice accounts aren't available right now. You can still connect a wallet." }]));
+    return json(res, ...(await (await welcome)?.start(String(body?.key || ''), ip, body?.amount) || [503, { error: "New accounts aren't available right now. You can still use a Starknet wallet." }]));
   }
-  if (path === '/status') return json(res, 200, { last: last?.toISOString() || null, failures, running, practice: (await practice)?.status() || { on: false }, ai: provider() });
+  if (path === '/status') return json(res, 200, { last: last?.toISOString() || null, failures, running, gifts: (await welcome)?.status() || { on: false }, reviews: !!provider() });
   const asked = path.match(/^\/review\/(\d{1,6})$/);
   if (asked && req.method === 'GET') {
     return json(res, ...review(Number(asked[1])));

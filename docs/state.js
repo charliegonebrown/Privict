@@ -25,6 +25,10 @@ export const BLOCKED = /\b(die|dies|died|deaths?|dead|kill\w*|murdered|assassin\
 export const DEPOSIT = 5n * STRK;
 /** Kept back for the network fee, which is paid in STRK too. */
 export const FEE_ROOM = (3n * STRK) / 10n;
+/** Someone signed in with a Privict account, not with their own wallet. */
+export const builtIn = () => !!S.wallet?.account;
+/** What this person can use. Privict accounts keep a little aside for network fees, so nobody has to think about those. */
+export const spendable = () => (S.balance === null || !builtIn() ? S.balance : S.balance > FEE_ROOM ? S.balance - FEE_ROOM : 0n);
 
 /** Browser storage. It can be empty or refuse to work, so nothing depends on it. BigInts are saved as "12n". */
 export const store = {
@@ -97,7 +101,6 @@ export function record() {
 }
 
 // ---- who may do what. The contracts check every one of these again.
-export const practising = () => !!S.wallet?.practice;
 export const isOwner = () => !!S.roles && same(S.roles.owner, S.me);
 export const isArbiter = () => !!S.roles && same(S.roles.arbiter, S.me);
 export const isInvited = () => !!S.roles && [S.roles.invited, S.roles.pitchInvited].some(x => BigInt(x) !== 0n && same(x, S.me));
@@ -115,9 +118,10 @@ export const groupQ = g => (g.marketId ? find(g.marketId)?.q || 'Loading…' : g
 /** When betting in a group ends. A market can stop early, and then its groups stop too. */
 export const groupEnds = g => { const m = g.marketId && find(g.marketId); return m ? (m.status === 'open' ? Math.min(g.close, m.close) : 0) : g.close; };
 export const groupPaidAt = g => Math.max(g.marketId ? 0 : g.judgedAt + DAY, g.opened === g.members ? 0 : g.judgedAt + 3 * DAY);
-/** The salt is needed to open a sealed pick. It is only ever kept on the device that made the pick. */
+/** The salt is needed to open a sealed pick. It is kept on the device that made the pick. Privict accounts can work theirs out again. */
 export const savedPick = sealed => (sealed ? store.read('privict-picks', {})[hex(sealed)] : null);
-export const canOpen = g => g.secret && g.me.joined && !g.me.opened && g.status !== 'refunded' && now() >= groupEnds(g) && (g.status === 'open' || now() < g.judgedAt + 3 * DAY)
+/** True when someone should open their pick themselves. The updater does it for Privict accounts, so they only see this if it is late. */
+export const canOpen = g => g.secret && g.me.joined && !g.me.opened && g.status !== 'refunded' && now() >= groupEnds(g) + (builtIn() ? 900 : 0) && (g.status === 'open' || now() < g.judgedAt + 3 * DAY)
   && !(g.status === 'judged' && savedPick(g.me.sealed) && !!savedPick(g.me.sealed)[0] !== g.outcome);
 
 // ---- things waiting for this person
@@ -132,5 +136,6 @@ export function alerts() {
     else if (isOver(m) && hasStake(m) && isFinal(m) && now() - (m.stageAt || m.close) < 21 * DAY) add(`${m.id}:over`, { kind: 'over', m });
   }
   for (const p of S.pitches) if (same(p.author, S.me) && p.status !== 'voting') add(`p${p.id}`, { kind: 'pitch', p });
+  if (builtIn() && !S.wallet.account.kept && (S.groups.length || myMarkets().length)) list.push({ kind: 'save' });
   return list;
 }

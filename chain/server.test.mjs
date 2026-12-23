@@ -39,7 +39,7 @@ test('a failed update shows its short reason', () => withServer(18904, "const l=
 }));
 test('answers the app, and refuses requests that make no sense', () => withServer(18905, "console.log('fine')", async get => {
   const status = JSON.parse((await get('/status')).body);
-  assert.ok(status.last && status.failures === 0 && status.practice.on && status.practice.daily === 40); assert.doesNotMatch(JSON.stringify(status), /do-not-show/);
+  assert.ok(status.last && status.failures === 0 && status.gifts.on && status.gifts.daily === 800 && status.reviews === false); assert.doesNotMatch(JSON.stringify(status), /do-not-show|gemini|claude|tavily/i);
   const start = body => get('/start', { method: 'POST', body });
   assert.equal((await start('{"key":"0x5"}')).status, 400); assert.equal((await start('not json')).status, 400); assert.equal((await start('x'.repeat(5000))).status, 400); assert.equal((await get('/start')).status, 404);
 }));

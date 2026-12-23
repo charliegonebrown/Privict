@@ -1,19 +1,19 @@
 // One update. server.mjs runs it every 5 minutes. Deploys Privict the first time, then lists new
 // markets and starts their pools, stops betting when an answer is known, posts results, settles
 // markets and groups, and pays everyone. Everything it needs to remember is on Starknet.
-import { Chain, DAY, STRK, isFinal, tx } from '../docs/starknet.js';
+import { Chain, DAY, STRK, hex, isFinal, same, seal, tx } from '../docs/starknet.js';
 import { decidePitches } from './decide.mjs';
 import { contracts } from './deploy.mjs';
 import { notify, texts } from './notify.mjs';
-import { balance, box, connect, deployAccount, exists, reason, send, strk, updater, welcomer } from './lib.mjs';
+import { addressOf, balance, box, connect, deployAccount, exists, reason, send, strk, updater, welcomer } from './lib.mjs';
 import { findNew, lookup } from './polymarket.mjs';
 
 const BATCH = 8, HOUR = 3600;
 const PAY = 60; // bets paid in one transaction
 // What Privict puts into each new pool, so there is something to win from the first bet. 0 turns it off.
 const setting = (process.env.STARTING_STAKE || '').trim(), STARTING = /^\d{1,4}$/.test(setting) ? BigInt(setting) : 20n, RESERVE = 700n * STRK;
-// Test STRK kept ready for people who start with a practice account.
-const WELCOME = { low: 100n * STRK, fill: 250n * STRK, reserve: 900n * STRK };
+// Test STRK kept ready for people who open an account or add money.
+const WELCOME = { low: 200n * STRK, fill: 400n * STRK, reserve: 900n * STRK };
 const brief = error => reason(error).slice(0, 300);
 const off = name => process.env[name] === 'off';
 
@@ -113,16 +113,41 @@ export async function run({ limit } = {}) {
   for (const m of current.filter(m => ['settled', 'cancelled'].includes(m.status) && !isFinal(m)))
     for (let left = m.bets - m.paid; left > 0; left -= PAY) pay.push([`pay ${m.id}`, tx.payOut(config, m.id, PAY)]);
   await work(pay, 3);
-  await payGroups(chain, new Map(current.map(m => [m.id, m])), now, work);
+  const byId = new Map(current.map(m => [m.id, m]));
+  try { await openPicks(chain, me, byId, now, work); } catch (error) { console.log('Could not open picks: ' + brief(error)); }
+  await payGroups(chain, byId, now, work);
   // These help people get started, but nothing depends on them, so trouble here isn't a failed update either.
   let started = 0;
   try { started = await startPools(chain, me, current.filter(m => m.status === 'open' && m.close > now + HOUR && (!m.pm || odds.has(m.pm))), odds); } catch (error) { console.log('Could not start pools: ' + brief(error)); }
-  try { await fillWelcome(provider, me, config); } catch (error) { console.log('Could not fund practice accounts: ' + brief(error)); }
+  try { await fillWelcome(provider, me, config); } catch (error) { console.log('Could not fund new accounts: ' + brief(error)); }
 
   const left = await balance(me.address);
   console.log(`Done. ${jobs.length} updates, ${pay.length} payouts, ${fresh.length} new markets, ${started} pools started, ${open.length + fresh.length} open, ${strk(left)} test STRK left.`);
   if (left < 15n * STRK) console.log(`LOW BALANCE: top up ${me.address} at https://faucet.starknet.io`);
   return { config, failed };
+}
+
+/** True while sealed picks in a group can be opened. Same rule as `open_pick` in groups.cairo. */
+export function picksOpen(g, market, now) {
+  if (g.status === 'refunded' || !g.secret || g.opened === g.members) return false;
+  return g.status === 'judged' ? now < g.judgedAt + 3 * DAY : now >= g.close || (!!market && (market.status !== 'open' || now >= market.close));
+}
+/**
+ * Opens the sealed picks of people with a Privict account once betting has ended, so nobody has to come back for it.
+ * It can only do this for those accounts, because their picks are sealed with a secret that they share with the updater.
+ */
+async function openPicks(chain, me, markets, now, work) {
+  const { config } = chain, jobs = [];
+  for (const g of await chain.allGroups()) {
+    if (!picksOpen(g, markets.get(g.marketId), now) || !BigInt(g.inviteKey)) continue;
+    await each((await chain.seats(g.id)).filter(s => !s.opened), 5, async ({ account }) => {
+      const pub = await chain.call(account, 'get_public_key').then(r => hex(r.felt())).catch(() => null);
+      if (!pub || !same(addressOf(pub), account)) return; // someone's own wallet, which only they can open
+      const { me: member } = await chain.group(g.id, account), salt = await me.saltFor(pub, g.inviteKey);
+      for (const pick of [true, false]) if (await seal(account, pick, salt) === member.sealed) jobs.push([`open a pick in group ${g.id}`, ...tx.openPick(config, g.id, account, pick, salt)]);
+    });
+  }
+  await work(jobs);
 }
 
 /** Copies results into groups that follow a market, unlocks refunds, and pays every group that is ready. */
@@ -155,13 +180,13 @@ async function startPools(chain, me, markets, odds) {
   return started;
 }
 
-/** Keeps the account that pays for practice accounts topped up, while there is plenty left. */
+/** Keeps the account that pays for new people topped up, while there is plenty left. */
 async function fillWelcome(provider, me, config) {
   if (off('PRACTICE')) return;
   const w = welcomer(provider);
   if (await balance(w.address) >= WELCOME.low || await balance(me.address) < WELCOME.reserve) return;
   await send(me, [...(await exists(provider, w.address) ? [] : [deployAccount(w.pub)]), tx.transfer(config, w.address, WELCOME.fill)]);
-  console.log(`Sent ${strk(WELCOME.fill)} test STRK for practice accounts.`);
+  console.log(`Sent ${strk(WELCOME.fill)} test STRK to the account that pays for new people.`);
 }
 
 if (process.argv[1]?.endsWith('updater.mjs')) {

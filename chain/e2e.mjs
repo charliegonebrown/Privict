@@ -16,7 +16,7 @@ const sentAlerts = [];
 createServer((req, res) => { let body = ''; req.on('data', d => body += d).on('end', () => { sentAlerts.push(JSON.parse(body).text); res.end('{}'); }); }).listen(8098);
 const lib = await import('./lib.mjs');
 const { run } = await import('./updater.mjs');
-const practice = await import('./practice.mjs');
+const welcome = await import('./welcome.mjs');
 const { plan } = await import('./deploy.mjs');
 
 // A stand-in for Polymarket: 12 questions across categories.
@@ -66,8 +66,8 @@ try {
   // What Vercel and Render do on the live site.
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, HOME), json = (code, body) => res.writeHead(code, { 'content-type': 'application/json' }).end(JSON.stringify(body));
-    if (pathname === '/start') { let body = ''; for await (const d of req) body += d; return json(...await practice.start(JSON.parse(body).key, req.socket.remoteAddress)); }
-    if (pathname === '/status') return json(200, { last: new Date().toISOString(), failures: 0, practice: practice.status(), ai: 'claude' });
+    if (pathname === '/start') { let body = ''; for await (const d of req) body += d; { const { key, amount } = JSON.parse(body); return json(...await welcome.start(key, req.socket.remoteAddress, amount)); } }
+    if (pathname === '/status') return json(200, { last: new Date().toISOString(), failures: 0, gifts: welcome.status(), reviews: true });
     if (pathname.startsWith('/review/')) return json(200, review(Number(pathname.split('/')[2]))[1]);
     if (pathname.startsWith('/rules/') || pathname === '/find') return fetch(process.env.POLYMARKET_API + (pathname === '/find' ? '/public-search' + req.url.slice(5) : '/markets/' + pathname.slice(7))).then(async r => res.writeHead(r.status).end(await r.text()));
     const read = name => readFileSync(new URL('../docs/' + name, import.meta.url)), name = pathname.slice(1) || 'index.html';
@@ -117,7 +117,7 @@ try {
   step('asks for funds first');
   assert.equal(await run(), null);
   await rpc('devnet_mint', { address: owner.address, amount: 3000 * 1e18, unit: 'FRI' });
-  step('deploys, lists markets, starts their pools and funds practice accounts');
+  step('deploys, lists markets, starts their pools and sets money aside for new people');
   assert.deepEqual((await keep()).config, config);
   const market = async id => (await chain.markets())[id - 1];
   await early.evaluate(() => dispatchEvent(new Event('visibilitychange'))); await said(early, '#markets', 'Will Rovers win the cup final?'); await early.waitForSelector('#start:not([hidden])'); assert.ok(!(await early.isVisible('#alerts')), 'the site opens by itself'); await early.close();
@@ -126,7 +126,7 @@ try {
   assert.ok(BigInt(config.house) === BigInt(owner.address) && markets.every(m => m.yes === 12n * STRK && m.no === 8n * STRK && m.people === 1 && m.bets === 2), 'every pool starts with 20 STRK, split like the odds');
   const listed = await chain.details(1, 12), first = listed[0], source = id => questions.find(q => q.m.id === listed[id - 1].pm), rule = id => source(id).m.description.split('\n\n')[1];
   assert.ok(first.pm && first.q.endsWith('?') && first.c === 'Sport' && first.guide === 60 && first.e.startsWith('Event'));
-  assert.equal(await chain.balance(lib.welcomer(provider).address), 250n * STRK);
+  assert.equal(await chain.balance(lib.welcomer(provider).address), 400n * STRK);
   await keep();
   markets = await chain.markets();
   assert.ok(markets.length === 12 && markets.every(m => m.bets === 2), 'running twice adds nothing');
@@ -158,11 +158,11 @@ try {
     if (setup) await page.addInitScript(setup, [alice.address, config.chainId]);
     await page.goto(HOME + path); await page.waitForSelector(path === '/' ? '#markets .mc' : '#view h1'); return page;
   }
-  const none = await bare(null, android, '/m/2'); await none.click('#wal'); await none.waitForSelector('[data-app=braavos]');
+  const none = await bare(null, android, '/m/2'); await none.click('#wal'); await said(none, '#dlg', 'Open a free account'); await none.click('#dlg [data-a=wallets]'); await none.waitForSelector('[data-app=braavos]');
   assert.equal(await none.getAttribute('[data-app=braavos]', 'href'), 'https://link.braavos.app/dapp/127.0.0.1:8080/m/2', 'the wallet app opens the same page'); assert.match(await none.getAttribute('[data-app=xverse]', 'href'), /^https:\/\/connect\.xverse\.app\/browser\?url=http%3A.*%2Fm%2F2$/);
-  const desk = await bare(); await desk.click('#wal'); await said(desk, '#dlg', 'Get Ready X');
-  // A wallet that appears only after the click still connects without another click.
-  const slow = await bare(([a, c]) => addEventListener('click', () => setTimeout(() => { window.starknet_late = { id: 'late', name: 'Late', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, 400), { once: true }));
+  const desk = await bare(); await desk.click('#wal'); await desk.click('#dlg [data-a=wallets]'); await said(desk, '#dlg', 'Get Ready X');
+  // A wallet that appears a moment after the page still connects without another click.
+  const slow = await bare(([a, c]) => setTimeout(() => { window.starknet_late = { id: 'late', name: 'Late', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, 900));
   await slow.click('#wal'); await connected(slow);
   // A wallet that announces itself, and the one used last time is chosen over the other.
   const two = ([a, c]) => { const request = async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c; window.starknet_a = { id: 'a', name: 'First', request }; const w = { name: 'Second', features: { 'starknet:walletApi': { id: 'b', request } } }, tell = api => api.register(w); addEventListener('wallet-standard:app-ready', e => tell(e.detail)); };
@@ -171,7 +171,7 @@ try {
   // Inside a wallet app's browser it connects by itself, but not again after a disconnect.
   const inside = await bare(([a, c]) => { window.starknet_x = { id: 'x', name: 'X', request: async ({ type }) => type === 'wallet_requestAccounts' ? [a] : c }; }, android);
   await connected(inside); await inside.click('#wal'); await inside.click('#dlg [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets .mc'); await inside.waitForTimeout(1500);
-  assert.match(await inside.innerText('#wal'), /Connect/);
+  assert.match(await inside.innerText('#wal'), /Sign in/);
 
   step('the bet slip can be dragged down to look around');
   const touch = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage(); touch.on('pageerror', e => errors.push(e.message));
@@ -181,20 +181,34 @@ try {
   await touch.goto(HOME); await touch.waitForSelector('#markets .mc'); await touch.tap('#markets [data-a=bet][data-s=no]:visible >> nth=0'); await touch.waitForSelector('#dlg .slip'); await touch.waitForTimeout(400); await touch.tap('#dlg [data-a=stake][data-id="10"]');
   await pull(25); assert.equal(await slipIs(), 'open', 'a small pull springs back');
   await pull(200); assert.equal(await slipIs(), 'lowered'); await touch.screenshot({ path: 'shots/phone-lowered.png' });
-  await touch.tap('#markets [data-a=bet][data-s=yes]:visible >> nth=3'); await touch.waitForTimeout(500); assert.equal(await slipIs(), 'open', 'the page behind it works'); assert.equal(await touch.inputValue('#amt'), '10'); assert.equal(await touch.innerText('#go'), 'Start betting');
+  await touch.tap('#markets [data-a=bet][data-s=yes]:visible >> nth=3'); await touch.waitForTimeout(500); assert.equal(await slipIs(), 'open', 'the page behind it works'); assert.equal(await touch.inputValue('#amt'), '10'); assert.equal(await touch.innerText('#go'), 'Bet 10 STRK on YES');
   await pull(200); await pull(120); assert.equal(await slipIs(), 'gone', 'pulling again puts it away'); await touch.close();
 
-  step('a visitor plays without a wallet');
+  step('adding money is all it takes to get an account');
+  const inBrowser = page => page.evaluate(() => JSON.parse(localStorage.getItem('privict-accounts') || '[]')), party = async (page, words) => { await page.waitForSelector('.yay', { timeout: 90000 }); assert.match(await page.textContent('.yay'), words); await page.waitForSelector('.yay', { state: 'detached' }); };
+  // A browser without passkeys, like the ones inside chat apps. One tap makes the account, adds the money and places the bet.
   const guest = await bare(null, android, '/m/5');
-  await guest.click('#view .split [data-s=no]'); await guest.click('#go'); await guest.click('#dlg [data-a=practice]');
-  await connected(guest); assert.match(await guest.innerText('#wal'), /20 STRK/); await guest.waitForSelector('#dlg .slip'); // back where they left off
-  await guest.click('#dlg [data-a=stake][data-id="5"]'); await guest.click('#go'); await guest.waitForSelector('#dlg .ticket', { timeout: 60000 }); await guest.click('#dlg .main');
-  const own = await guest.evaluate(() => JSON.parse(localStorage.getItem('privict-practice')));
-  assert.equal((await chain.positions(own.address, 12))[4].no, 5n * STRK);
-  await guest.reload(); await connected(guest); await guest.click('#wal'); await said(guest, '#dlg', 'This account lives in this browser only'); await guest.screenshot({ path: 'shots/phone-practice.png' });
-  await guest.click('[data-a=refill]'); await done(guest, 'You still have enough');
-  assert.deepEqual([(await practice.start('0x5', 'x'))[0], (await practice.start('hello', 'x'))[0], (await practice.start(own.pub, 'x'))[1].hash], [400, 400, undefined], 'only real keys, and no second gift');
-  assert.equal(practice.status().today, 1);
+  await guest.click('#view .split [data-s=no]'); await guest.click('#go'); await said(guest, '#dlg', 'This bet costs 5 STRK'); assert.doesNotMatch(await guest.innerText('#dlg'), /fingerprint/);
+  await guest.click('#dlg [data-a=amount][data-id="10"]'); await guest.screenshot({ path: 'shots/phone-add.png' }); await guest.click('#dlg .main'); await party(guest, /Bet successful5 STRK on NO/); await guest.click('#dlg .main');
+  const [own] = await inBrowser(guest); assert.ok(own.ready && !own.kept);
+  assert.equal((await chain.positions(own.address, 12))[4].no, 5n * STRK); assert.match(await guest.innerText('#wal'), /^4\.\d+ STRK|^5 STRK/, 'the money for network fees is not shown');
+  await guest.reload(); await connected(guest); await guest.click('#wal'); await said(guest, '#dlg', "it's only in this browser"); await guest.screenshot({ path: 'shots/phone-account.png' });
+  await guest.click('#dlg [data-a=code]'); const code = await guest.inputValue('#dlg textarea'); assert.match(code, /^privict-account-[0-9a-f]{64}$/);
+  const moved = await bare(null, android); await moved.click('#wal'); await moved.click('#dlg [data-a=signin]'); await moved.fill('#c-code', code.replace(/.$/, c => (c === '1' ? '2' : '1'))); await moved.click('#dlg .main'); await said(moved, '#dlg .err', "doesn't open an account");
+  await moved.fill('#c-code', code); await moved.click('#dlg .main'); await connected(moved); assert.equal((await inBrowser(moved))[0].address, own.address, 'the code opens it on another phone');
+  await moved.click('#wal'); await moved.click('#dlg [data-a=sendout]'); await moved.fill('#s-to', people[7].address); await moved.fill('#s-n', '1.5'); const purse = await chain.balance(people[7].address); await moved.click('#dlg .main'); await said(moved, '#dlg', 'Send 1.5 STRK?'); await moved.click('#dlg [data-a=sendyes]'); await done(moved, 'Sent 1.5 STRK'); assert.equal(await chain.balance(people[7].address) - purse, 15n * STRK / 10n); await moved.close();
+  const codes = await Promise.all([['0x5', 5], ['hello', 5], [own.pub, 7], [own.pub, 25]].map(([key, amount]) => welcome.start(key, 'x', amount))); assert.deepEqual(codes.map(c => c[0]), [400, 400, 400, 429]); assert.match(codes[3][1].error, /so 15 more today/); assert.equal(welcome.status().today, 10);
+
+  step('a fingerprint opens the same account again');
+  const LOCAL = 'http://localhost:8080', reader = { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, automaticPresenceSimulation: true, isUserVerified: true };
+  async function withFingerprint(path) {
+    const page = await (await browser.newContext({ viewport: PHONE, userAgent: android })).newPage(), cdp = await page.context().newCDPSession(page); page.on('pageerror', e => errors.push(e.message));
+    await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: reader });
+    await page.goto(LOCAL + path); await page.waitForSelector(path === '/' ? '#markets .mc' : '#view h1'); return page;
+  }
+  const ada = await withFingerprint('/'); await ada.click('#start [data-a=open]'); await said(ada, '#dlg', 'fingerprint, face or screen lock'); await ada.screenshot({ path: 'shots/phone-open.png' }); await ada.click('#dlg .main'); await done(ada, 'You have 10 STRK');
+  const [adas] = await inBrowser(ada); assert.equal(adas.kept, 'passkey'); await ada.click('#wal'); await ada.click('#dlg [data-a=disconnect]'); assert.deepEqual(await inBrowser(ada), [], 'signing out leaves nothing behind');
+  await ada.click('#wal'); await ada.click('#dlg [data-a=signin]'); await connected(ada); assert.equal((await inBrowser(ada))[0].address, adas.address); assert.match(await ada.innerText('#wal'), /10 STRK/);
 
   step('a private bet');
   await go(phone, '/m/2'); await phone.click('#view .split [data-s=yes]'); await phone.click('#dlg [data-a=hide]');
@@ -233,7 +247,7 @@ try {
   let roles = await chain.roles();
   assert.ok(BigInt(roles.owner) === BigInt(boss.address) && BigInt(roles.pitchOwner) === BigInt(boss.address) && BigInt(roles.operator) === BigInt(owner.address) && BigInt(roles.arbiter) === BigInt(boss.address));
   const adminPage = async () => { await go(office, '/admin'); await said(office, '#view', 'People and accounts'); };
-  await adminPage(); await said(office, '#view', 'Practice accounts today1 of 40');
+  await adminPage(); await said(office, '#view', 'Test STRK given to new people today20 of 800');
 
   step('pitch, votes and approval');
   await go(phone, '/pitch'); await phone.click('[data-a=newpitch] >> nth=0');
@@ -245,7 +259,7 @@ try {
   await lib.send(people[2], tx.vote(config, 1, true));
   aiSays = () => ({ ...fine, clear: null }); await keep(); aiSays = () => fine;
   assert.equal((await chain.reviews(1))[0].referred, true, 'an unclear pitch goes to the admin'); assert.equal((await chain.pitches())[0].status, 'voting');
-  await adminPage(); assert.match(await office.innerText('#view'), /The AI passed this to you\. The AI couldn't settle this/); await office.screenshot({ path: 'shots/admin.png' });
+  await adminPage(); assert.match(await office.innerText('#view'), /The AI passed this to you\. Not clear enough to list by itself/); await office.screenshot({ path: 'shots/admin.png' });
   await office.click('[data-a=approve]'); await said(office, '#dlg', 'No match found'); await said(office, '#dlg', 'AI advice: looks good');
   assert.match(await office.innerText('[data-advice]'), /The <b>game<\/b> has not/); assert.equal(await office.getAttribute('[data-advice] a', 'href'), 'https://www.fide.com/x'); await office.screenshot({ path: 'shots/admin-advice.png' }); await office.click('[data-a=approveown]'); await done(office, 'Pitch is live');
   const P = (await chain.pitches())[0].marketId; assert.equal(P, 13);
@@ -262,15 +276,20 @@ try {
   await go(laptop, '/g/1'); await said(laptop, '#view', 'Only people with the invite link can join');
   await assert.rejects(lib.send(bob, tx.joinGroup(config, 1, { stake: 5n * STRK, sealed: 7n })), /NOT_INVITED|4e4f545f494e5649544544/i, 'guessing the number is not enough');
   await go(laptop, new URL(invite).pathname.replace(/.$/, c => (c === 'Q' ? 'R' : 'Q'))); await laptop.click('.join [data-s=no]'); await laptop.click('.join .main'); await said(laptop, '.join .err', "This invite link isn't right");
-  await go(laptop, new URL(invite).pathname); await laptop.click('.join [data-s=no]'); await laptop.screenshot({ path: 'shots/laptop-join.png' }); await laptop.click('.join .main'); await done(laptop, "You're in");
-  await go(guest, new URL(invite).pathname); await guest.click('.join [data-s=yes]'); await guest.click('.join .main'); await done(guest, "You're in");
+  await go(laptop, new URL(invite).pathname); await laptop.click('.join [data-s=no]'); await laptop.screenshot({ path: 'shots/laptop-join.png' }); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
+  // A friend who has never heard of Starknet: pick, add money, and they're in.
+  const newbie = await withFingerprint(new URL(invite).pathname); await said(newbie, '#view', "You're invited to Sunday crew"); await newbie.screenshot({ path: 'shots/phone-invited.png', fullPage: true });
+  await newbie.click('.join [data-s=no]'); await newbie.click('.join .main'); await said(newbie, '#dlg', 'Joining costs 5 STRK'); await newbie.click('#dlg .main'); await party(newbie, /You're in5 STRK on NO/); await newbie.screenshot({ path: 'shots/phone-joined.png' }); await newbie.click('#dlg .main'); await said(newbie, '#view', '3 people in');
+  const [friendly] = await inBrowser(newbie); assert.equal((await chain.group(1, friendly.address)).me.joined, true);
+  await newbie.evaluate(() => localStorage.removeItem('privict-picks')); await newbie.reload(); await said(newbie, '#view', 'You picked NO'); // worked out again from the account itself
+  await go(guest, new URL(invite).pathname); await guest.click('.join [data-s=yes]'); await guest.click('.join .main'); await said(guest, '#dlg', 'How much do you want to add?'); await guest.click('#dlg .main'); await party(guest, /You're in/); await said(guest, '#dlg', 'Save your account');
   let group = await chain.group(1, bob.address);
-  assert.ok(group.members === 3 && group.me.joined && !group.me.opened && !group.me.pick && group.opened === 0 && group.secret, 'nobody can see the picks');
+  assert.ok(group.members === 4 && group.me.joined && !group.me.opened && !group.me.pick && group.opened === 0 && group.secret, 'nobody can see the picks');
 
   step('a group with its own question and a judge');
   await go(phone, '/groups'); await phone.click('[data-a=newgroup] >> nth=0'); await phone.click('[data-a=ownquestion]');
   await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.fill('#g-j', judge.address); await phone.selectOption('#g-st', '2'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created');
-  await phone.waitForSelector('#view .qr'); await go(laptop, new URL(await phone.getAttribute('.share [data-a=copy]', 'data-id')).pathname); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await done(laptop, "You're in");
+  await phone.waitForSelector('#view .qr'); await go(laptop, new URL(await phone.getAttribute('.share [data-a=copy]', 'data-id')).pathname); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
   group = await chain.group(2, bob.address); assert.ok(!group.secret && group.opened === 2 && group.openedYes === 1 && group.me.pick);
 
   step('results, a dispute, and automatic payouts');
@@ -283,11 +302,11 @@ try {
   await go(laptop, '/bets'); await said(laptop, '#alerts', 'You picked the other side'); await laptop.screenshot({ path: 'shots/laptop-alert.png' });
   await go(office, '/'); assert.ok(!(await office.innerText('#alerts')).includes('Result posted'), 'people who did not bet see no alert');
   await go(laptop, `/m/${M}`); await laptop.click('#view [data-a=dispute]'); await laptop.click('[data-a=disputeyes]'); await done(laptop, 'Dispute sent');
-  // Betting has closed, so sealed picks open: Alice and Bob press a button, the practice account needs nothing.
+  // Betting has closed, so sealed picks open. The two people with Privict accounts didn't have to do anything. Alice and Bob use their own wallets, so they press a button.
+  group = await chain.group(1, friendly.address); assert.ok(group.opened === 2 && group.openedYes === 1 && group.me.opened && !group.me.pick, 'the updater opens picks for Privict accounts');
   await go(phone, '/'); await said(phone, '#alerts', 'Open your pick in Sunday crew'); await phone.click('#alerts [data-a=openpick]'); await done(phone, 'Your pick is open');
   await go(laptop, '/g/1'); await laptop.click('#view [data-a=openpick]'); await done(laptop, 'Your pick is open');
-  await go(guest, '/groups'); for (let i = 0; i < 40 && (await chain.group(1)).opened < 3; i++) await new Promise(r => setTimeout(r, 500));
-  group = await chain.group(1); assert.ok(group.opened === 3 && group.openedYes === 2);
+  group = await chain.group(1); assert.ok(group.opened === 4 && group.openedYes === 2);
   await lib.send(judge, tx.group(config, 'judge', [2, 0]));
   await adminPage(); await office.click(`[data-a=rule][data-id="${M}"][data-s=yes]`); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
   m = await market(M); const stakes = (await chain.positions(alice.address, 12))[M - 1], expected = winnings(m, stakes);
@@ -297,12 +316,13 @@ try {
   assert.equal(await chain.balance(alice.address) - before, expected, 'winnings arrive without pressing anything');
   m = await market(M); assert.ok(m.paid === m.bets && (await chain.positions(alice.address, 12))[M - 1].claimed);
   await go(phone, '/bets'); await said(phone, '#alerts', `You won 16.52 STRK`); await phone.click('[data-a=mine][data-id=over]'); await said(phone, '#bets', 'Won. You got 16.52 STRK'); await phone.screenshot({ path: 'shots/phone-win.png' });
-  before = await Promise.all([alice, bob].map(p => chain.balance(p.address)));
+  const three = [alice, bob, friendly]; before = await Promise.all(three.map(p => chain.balance(p.address)));
   await skip(DAY + 60); await keep();
   assert.equal((await market(G)).status, 'settled'); group = await chain.group(1); assert.ok(group.status === 'judged' && !group.outcome && group.paid, 'the group followed its market');
   assert.ok((await chain.group(2)).paid);
-  const after = await Promise.all([alice, bob].map(p => chain.balance(p.address)));
-  assert.deepEqual([after[0] - before[0], after[1] - before[1]], [4n * STRK, 15n * STRK], 'both pots were paid out');
+  const after = await Promise.all(three.map(p => chain.balance(p.address)));
+  assert.deepEqual(after.map((x, i) => x - before[i]), [4n * STRK, 10n * STRK, 10n * STRK], 'both pots were paid out, also to the friend who never came back');
+  await newbie.reload(); await connected(newbie); assert.match(await newbie.innerText('#wal'), /10 STRK|9\.\d+ STRK/); await newbie.screenshot({ path: 'shots/phone-paid.png' });
   await go(laptop, '/g/1'); await said(laptop, '#view', 'NO won. Winners have been paid.'); await laptop.screenshot({ path: 'shots/laptop-group.png' });
 
   step('anyone posts a pitched result, the admin rules on the dispute, and takes fees');
@@ -360,6 +380,7 @@ try {
   assert.ok(yes.status === 'approved' && why.byAI && no.status === 'rejected' && because.byAI); assert.match(because.note, /^The answer is already known\./);
   const made = await market(yes.marketId); assert.ok(made.openResults && BigInt(made.creator) === BigInt(alice.address) && made.status === 'open' && made.bets === 2, 'listed and its pool started in one go');
   await go(phone, '/pitch'); await said(phone, '#pitches', 'Not accepted'); await said(phone, '#pitches', 'The answer is already known'); await phone.screenshot({ path: 'shots/phone-rejected.png' });
+  for (const path of ['/pitch', '/p/1', '/help']) { await go(phone, path); assert.doesNotMatch(await phone.innerText('body'), /\bAI\b|artificial|gemini|claude/i, `${path} doesn't say how pitches are checked`); }
   await adminPage(); await office.click('[data-a=aioff]'); await done(office, 'The AI reviewer is off'); await office.fill('#a-votes', '2'); await office.click('[data-f=votes] button'); await done(office, 'Pitches now need 2 votes');
   await put('Will a bishop be promoted in the final by December 31, 2036?'); await keep();
   assert.equal((await chain.pitches()).at(-1).status, 'voting', 'nothing is decided while the AI is off');
