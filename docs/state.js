@@ -12,7 +12,7 @@ export const S = {
   // Private betting: the address that bets for this person, its positions and any STRK left in it.
   secret: null, hide: false, privacyFee: null,
   // What is on screen
-  page: 'markets', id: 0, code: '', group: null, named: false, called: null, cat: 'All', sort: 'popular', find: '', mine: 'open', slip: null, playing: true,
+  page: 'markets', id: 0, code: '', gavel: '', group: null, named: false, called: null, cat: 'All', sort: 'popular', find: '', mine: 'open', slip: null, playing: true,
 };
 
 export const $ = id => document.getElementById(id);
@@ -126,6 +126,12 @@ export const savedPick = sealed => (sealed ? store.read('privict-picks', {})[hex
 export const canOpen = g => g.secret && g.me.joined && !g.me.opened && g.status !== 'refunded' && now() >= groupEnds(g) + (builtIn() ? 900 : 0) && (g.status === 'open' || now() < g.judgedAt + 3 * DAY)
   && !(g.status === 'judged' && savedPick(g.me.sealed) && !!savedPick(g.me.sealed)[0] !== g.outcome);
 
+/** Some groups find their judge with a link. Until someone says yes, there is none. */
+export const hasJudge = g => BigInt(g.judge) !== 0n;
+export const needsJudge = g => !!g.byLink && !hasJudge(g) && g.status === 'open' && now() <= g.judgeBy;
+/** Betting has ended, and it's up to this person to say what happened. */
+export const canRule = g => !!S.me && !g.marketId && same(g.judge, S.me) && g.status === 'open' && now() >= g.close && now() <= g.judgeBy;
+
 /** What someone called themselves in the last group they joined, so they don't have to type it again. */
 export const usualName = () => store.get('privict-name') || '';
 
@@ -135,7 +141,7 @@ const canCheck = m => m.status === 'proposed' && now() < m.stageAt + DAY && hasS
 export function alerts() {
   if (!S.me) return [];
   const list = [], known = seen(), add = (key, item) => { if (!known.includes(`${S.me}:${key}`)) list.push({ key: `${S.me}:${key}`, ...item }); };
-  for (const g of S.groups) if (canOpen(g)) list.push({ kind: 'open', g });
+  for (const g of S.groups) if (canRule(g)) list.push({ kind: 'rule', g }); else if (canOpen(g)) list.push({ kind: 'open', g });
   for (const m of S.markets) {
     if (canCheck(m)) add(`${m.id}:${m.stageAt}`, { kind: 'result', m });
     else if (isOver(m) && hasStake(m) && isFinal(m) && now() - (m.stageAt || m.close) < 21 * DAY) add(`${m.id}:over`, { kind: 'over', m });

@@ -83,12 +83,13 @@ export async function isLive({ address }) {
 /**
  * Adds money to an account, and puts the account on Starknet the first time. On the test network the money is free
  * and comes from Privict. For real money, this is the one place where a card or bank payment would come in.
+ * Someone who won't bet can add 0, and then only gets enough for network fees.
  */
 export async function addMoney(account, amount) {
   const res = await fetch('/start', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: account.pub, amount }), signal: AbortSignal.timeout(90000) }).catch(() => null);
   const data = await res?.json().catch(() => null);
   if (!res?.ok || !same(data?.address, account.address)) throw new Error(data?.error || "Adding money isn't working right now. Try again in a minute.");
-  await S.chain.wait(data.hash);
+  if (data.hash) await S.chain.wait(data.hash);
   return keep({ ...account, ready: true });
 }
 

@@ -197,7 +197,7 @@ try {
   const moved = await bare(null, android); await moved.click('#wal'); await moved.click('#dlg [data-a=signin]'); await moved.fill('#c-code', code.replace(/.$/, c => (c === '1' ? '2' : '1'))); await moved.click('#dlg .main'); await said(moved, '#dlg .err', "doesn't open an account");
   await moved.fill('#c-code', code); await moved.click('#dlg .main'); await connected(moved); assert.equal((await inBrowser(moved))[0].address, own.address, 'the code opens it on another phone');
   await moved.click('#wal'); await moved.click('#dlg [data-a=sendout]'); await moved.fill('#s-to', people[7].address); await moved.fill('#s-n', '1.5'); const purse = await chain.balance(people[7].address); await moved.click('#dlg .main'); await said(moved, '#dlg', 'Send 1.5 STRK?'); await moved.click('#dlg [data-a=sendyes]'); await done(moved, 'Sent 1.5 STRK'); assert.equal(await chain.balance(people[7].address) - purse, 15n * STRK / 10n); await moved.close();
-  const codes = await Promise.all([['0x5', 5], ['hello', 5], [own.pub, 7], [own.pub, 25]].map(([key, amount]) => welcome.start(key, 'x', amount))); assert.deepEqual(codes.map(c => c[0]), [400, 400, 400, 429]); assert.match(codes[3][1].error, /so 15 more today/); assert.equal(welcome.status().today, 10);
+  const codes = await Promise.all([['0x5', 5], ['hello', 5], [own.pub, 7], [own.pub, 25]].map(([key, amount]) => welcome.start(key, 'x', amount))); assert.deepEqual(codes.map(c => c[0]), [400, 400, 400, 429]); assert.match(codes[3][1].error, /so 15 more today/); assert.equal((await welcome.start(own.pub, 'x', 0))[1].hash, '', 'nothing to send to someone who can pay their fees'); assert.equal(welcome.status().today, 10);
 
   step('a fingerprint opens the same account again');
   const LOCAL = 'http://localhost:8080', reader = { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, hasPrf: true, automaticPresenceSimulation: true, isUserVerified: true };
@@ -279,8 +279,8 @@ try {
   await go(laptop, new URL(invite).pathname.replace(/.$/, c => (c === 'Q' ? 'R' : 'Q'))); await laptop.click('.join [data-s=no]'); await laptop.click('.join .main'); await said(laptop, '.join .err', "This invite link isn't right");
   await go(laptop, new URL(invite).pathname); await said(laptop, '#view', 'started by Alice Adé'); await laptop.fill('#j-name', 'Privict'); await laptop.click('.join [data-s=no]'); await laptop.click('.join .main'); await said(laptop, '.join .err', 'Choose another name'); await laptop.fill('#j-name', 'Bob'); await laptop.screenshot({ path: 'shots/laptop-join.png' }); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
   await said(laptop, '#view', 'Bob (you)'); await laptop.click('[data-a=rename]'); await laptop.fill('#n-name', 'Alice Adé'); await laptop.click('#dlg .main'); await done(laptop, 'Your name is saved'); await said(laptop, '#view', 'Alice Adé (you)'); await said(laptop, '#view', 'Alice Adé (0x'); // two with one name can be told apart
-  process.chdir('..'); const card = async id => { let page; await preview({ query: { kind: 'g', id } }, { setHeader() {}, status() { return this; }, send(x) { page = x; } }); return page; };
-  assert.match(await card(new URL(invite).pathname.slice(3)), /You&#39;re invited to bet in Sunday crew, started by Alice Adé\./); assert.match(await card('1'), /invited to bet in Sunday crew\. Same stake/, 'without the link the preview names nobody'); process.chdir('chain');
+  const card = async id => { let page; process.chdir('..'); try { await preview({ query: { kind: 'g', id } }, { setHeader() {}, status() { return this; }, send(x) { page = x; } }); } finally { process.chdir('chain'); } return page; };
+  assert.match(await card(new URL(invite).pathname.slice(3)), /You&#39;re invited to bet in Sunday crew, started by Alice Adé\./); assert.match(await card('1'), /invited to bet in Sunday crew\. Same stake/, 'without the link the preview names nobody');
   await laptop.click('[data-a=rename]'); await laptop.fill('#n-name', ''); await laptop.click('#dlg .main'); await done(laptop, 'Your name is gone'); await said(laptop, '#view', 'Add your name'); assert.equal((await chain.names(door, [bob.address]))[0].name, 0n);
   // A friend who has never heard of Starknet: pick, add money, and they're in.
   const newbie = await withFingerprint(new URL(invite).pathname); await said(newbie, '#view', "You're invited to Sunday crew"); await newbie.screenshot({ path: 'shots/phone-invited.png', fullPage: true });
@@ -294,9 +294,20 @@ try {
 
   step('a group with its own question and a judge');
   await go(phone, '/groups'); await phone.click('[data-a=newgroup] >> nth=0'); await phone.click('[data-a=ownquestion]');
-  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.fill('#g-j', judge.address); await phone.selectOption('#g-st', '2'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created');
-  await phone.waitForSelector('#view .qr'); await go(laptop, new URL(await phone.getAttribute('.share [data-a=copy]', 'data-id')).pathname); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
+  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.selectOption('#g-st', '2'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created. Now choose your judge.');
+  await phone.waitForSelector('#view .qr'); const [forJudge, forFriends] = await phone.$$eval('#view .acts [data-a=copy]', list => list.map(b => new URL(b.dataset.id).pathname)); assert.ok(forJudge.startsWith(forFriends + '-') && /^\/g\/2-\w{12}-\w{12}$/.test(forJudge)); await phone.screenshot({ path: 'shots/phone-choose-judge.png', fullPage: true });
+  assert.match(await card(forJudge.slice(3)), /Alice Adé asked you to be the judge in Film night\. You don&#39;t bet, and it&#39;s free\./); assert.match(await card(forFriends.slice(3)), /You&#39;re invited to bet in Film night, started by Alice Adé\./);
+  await go(laptop, forFriends); await said(laptop, '#view', 'There is no judge yet.'); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
   group = await chain.group(2, bob.address); assert.ok(!group.secret && group.opened === 2 && group.openedYes === 1 && group.me.pick);
+  const lost = await withFingerprint(forJudge.slice(0, -2)); await said(lost, '#view', "This judge's link doesn't work. Ask Alice Adé for a new one."); assert.deepEqual(await inBrowser(lost), []); // nobody opens an account for nothing
+  // The judge has never used Privict either. One tap makes them an account, without money to bet, and the judge.
+  const referee = await withFingerprint(forJudge); await said(referee, '#view', 'Alice Adé asked you to judge a bet in Film night'); await referee.fill('#j-name', 'Tunde'); await referee.screenshot({ path: 'shots/phone-be-judge.png', fullPage: true }); await referee.click('.join .main'); await party(referee, /You're the judgeFilm night/); await referee.screenshot({ path: 'shots/phone-judge.png' }); await referee.click('#dlg .main'); await said(referee, '#view', "You're the judge. Come back when betting ends"); assert.match(await referee.innerText('#wal'), /^0 STRK/);
+  const [ref] = await inBrowser(referee), left = await chain.balance(ref.address); assert.equal(BigInt((await chain.judges([2]))[0]), BigInt(ref.address)); assert.ok(left > STRK / 5n && left < STRK / 2n, `a judge gets enough for network fees and no more, and has ${Number(left) / 1e18} left`);
+  await assert.rejects(lib.send(judge, tx.beJudge(config, 2, [1, 1])), /JUDGE_TAKEN|4a554447455f54414b454e/i, 'the link works once');
+  await go(laptop, '/g/2'); await said(laptop, '#view', 'Tunde'); await go(phone, '/g/2'); await said(phone, '#view', 'Tunde'); assert.doesNotMatch(await phone.innerText('#view'), /Choose your judge/);
+  // Groups from before judges had links still name one directly.
+  const soon = await chain.now() + 3600; await lib.send(people[6], tx.createGroup(config, { name: 'Older crew', q: 'Does a pasted address still work?', judge: judge.address, stake: STRK, close: soon, judgeBy: soon + 7 * DAY, yes: true }));
+  assert.deepEqual((await chain.groupsOf(judge.address)).map(g => [g.id, !!g.byLink]), [[3, false]]); assert.deepEqual((await chain.groupsOf(ref.address)).map(g => [g.id, g.byLink]), [[2, true]]);
 
   step('results, a dispute, and automatic payouts');
   Object.assign(source(M).m, { closed: true, outcomePrices: '["1","0"]' }); Object.assign(source(G).m, { closed: true, outcomePrices: '["0","1"]' });
@@ -313,7 +324,8 @@ try {
   await go(phone, '/'); await said(phone, '#alerts', 'Open your pick in Sunday crew'); await phone.click('#alerts [data-a=openpick]'); await done(phone, 'Your pick is open');
   await go(laptop, '/g/1'); await laptop.click('#view [data-a=openpick]'); await done(laptop, 'Your pick is open');
   group = await chain.group(1); assert.ok(group.opened === 4 && group.openedYes === 2);
-  await lib.send(judge, tx.group(config, 'judge', [2, 0]));
+  await referee.goto(LOCAL + '/'); await said(referee, '#alerts', 'Film night is waiting for you'); await referee.screenshot({ path: 'shots/phone-judge-alert.png' }); await referee.click('#alerts a.main'); await said(referee, '#view', 'What happened?'); await referee.click('#view [data-a=judge][data-s=no]'); await referee.click('[data-a=judgeyes]'); await done(referee, 'Result entered'); await said(referee, '#view', 'NO won.');
+  await lib.send(judge, [tx.rule(config, await chain.group(3), true)]);
   await adminPage(); await office.click(`[data-a=rule][data-id="${M}"][data-s=yes]`); await office.click('[data-a=ruleyes]'); await done(office, 'Final result');
   m = await market(M); const stakes = (await chain.positions(alice.address, 12))[M - 1], expected = winnings(m, stakes);
   // Pool 32, fee 0.64, plus Bob's lost 5 STRK deposit. Alice has 10 of the 22 on YES.
@@ -325,7 +337,7 @@ try {
   const three = [alice, bob, friendly]; before = await Promise.all(three.map(p => chain.balance(p.address)));
   await skip(DAY + 60); await keep();
   assert.equal((await market(G)).status, 'settled'); group = await chain.group(1); assert.ok(group.status === 'judged' && !group.outcome && group.paid, 'the group followed its market');
-  assert.ok((await chain.group(2)).paid);
+  assert.ok((await chain.group(2)).paid && (await chain.group(3)).paid);
   const after = await Promise.all(three.map(p => chain.balance(p.address)));
   assert.deepEqual(after.map((x, i) => x - before[i]), [4n * STRK, 10n * STRK, 10n * STRK], 'both pots were paid out, also to the friend who never came back');
   await newbie.reload(); await connected(newbie); assert.match(await newbie.innerText('#wal'), /10 STRK|9\.\d+ STRK/); await newbie.screenshot({ path: 'shots/phone-paid.png' });

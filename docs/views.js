@@ -1,7 +1,8 @@
 // Every screen, as HTML. These only read the state. Buttons say what to do with data-a, and app.js does it.
 import { DAY, STRK, creatorPart, payout, posterPart, same, share, winnings } from './starknet.js';
 import { CATS, HUES, LOGO, face, ic, tile } from './icons.js';
-import { BLOCKED, DEPOSIT, S, ago, alerts, builtIn, byPool, canOpen, cleanCat, day, due, esc, exact, find, groupEnds, groupPaidAt, groupQ, hasCreator, hasStake, hiddenBet, hiddenDue, isArbiter, isOpen, isOver, link, mine, myMarkets, needsResult, now, pct, people, plural, pot, publicBet, record, savedPick, short, side, spendable, store, strk, until, usualName, wide } from './state.js';
+import { BLOCKED, DEPOSIT, S, ago, alerts, builtIn, byPool, canOpen, canRule, cleanCat, day, due, esc, exact, find, groupEnds, groupPaidAt, groupQ, hasCreator, hasJudge, hasStake, hiddenBet, hiddenDue, isArbiter, isOpen, isOver, link, mine, myMarkets, needsJudge, needsResult, now, pct, people, plural, pot, publicBet, record, savedPick, short, side, spendable, store, strk, until, usualName, wide } from './state.js';
+import { canPasskey } from './account.js';
 import { button, closer, empty, iconButton } from './ui.js';
 import { hasPrivacy } from './wallets.js';
 
@@ -73,6 +74,7 @@ export function alertsHTML() {
   if (!list.length) return '';
   const row = a => {
     if (a.kind === 'save') return ['Save your account', "It's only in this browser. If the browser is cleared, your account is gone.", button('code', '', 'Get my recovery code', 'main'), ''];
+    if (a.kind === 'rule') return [`${esc(a.g.name)} is waiting for you`, `${esc(a.g.q)}<br>Betting has ended, and you're the judge. Say what happened by <b>${exact(a.g.judgeBy)}</b>.`, `<a class="btn main" href="/g/${a.g.id}">Enter the result</a>`, ''];
     if (a.kind === 'open') return [`Open your pick in ${esc(a.g.name)}`, a.g.status === 'open' ? 'Betting has ended. Open your pick now, so nothing holds up your winnings.' : `The result is in. Open your pick by <b>${exact(a.g.judgedAt + 3 * DAY)}</b>, or you can't win.`, button('openpick', a.g.id, 'Open my pick', 'main') + `<a class="btn" href="/g/${a.g.id}">See the group</a>`, ''];
     if (a.kind === 'result') { const b = mine(a.m), won = a.m.outcome ? b.yes > 0n : b.no > 0n; return [`Result posted: ${side(a.m.outcome)}`, `${esc(a.m.q)}<br>${won ? 'You picked this side.' : 'You picked the other side.'} If it's wrong, dispute it by <b>${exact(a.m.stageAt + DAY)}</b>.`, `<a class="btn main" href="/m/${a.m.id}">Check it</a>`, a.key]; }
     if (a.kind === 'over') { const b = mine(a.m), got = winnings(a.m, b), won = a.m.status === 'settled' && got > 0n; return [a.m.status === 'cancelled' ? 'Called off' : won ? `You won ${strk(got)} STRK` : `${side(a.m.outcome)} won`, `${esc(a.m.q)}<br>${a.m.status === 'cancelled' ? 'Your stake came back.' : won ? "It's already in your account." : 'Your side lost this time.'}`, '', a.key]; }
@@ -235,20 +237,25 @@ const openMark = yes => `<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span
 export const invites = () => store.read('privict-invites', {});
 /** The link holds the key to join, so only people it was sent to can get in. */
 export const inviteLink = id => link(`/g/${id}${invites()[id] ? `-${invites()[id]}` : ''}`);
+export const gavels = () => store.read('privict-judge-links', {});
+/** Whoever says yes from this one is the judge. It has the invite code in it too, so they can read everyone's name. */
+export const judgeLink = id => link(`/g/${id}-${invites()[id]}-${gavels()[id]}`);
 function groupState(g) {
   const ends = groupEnds(g), m = g.marketId && find(g.marketId);
   if (g.status === 'refunded') return '<b>Refunded.</b> Everyone gets their stake back.';
   if (g.status === 'judged') { const wins = g.outcome ? g.openedYes : g.opened - g.openedYes; return `<b>${side(g.outcome)} won.</b> ${g.paid ? (wins ? 'Winners have been paid.' : 'Nobody picked it, so everyone got their stake back.') : `${g.opened < g.members ? `${g.members - g.opened} of ${plural(g.members, 'pick')} still sealed. ` : ''}Payouts by ${exact(groupPaidAt(g))}, or sooner once every pick is open.`}`; }
-  if (now() < ends) return `Betting ends <b>${exact(ends)}</b>.`;
+  if (now() < ends) return `Betting ends <b>${exact(ends)}</b>.${needsJudge(g) ? ' There is no judge yet.' : ''}`;
   if (m) return `<b>Betting has ended.</b> The market decides${m.status === 'proposed' ? `. Its result was posted: ${side(m.outcome)}` : ''}.`;
-  return now() > g.judgeBy ? '<b>The judge never entered a result.</b> Everyone is being refunded.' : `<b>Betting has ended.</b> The judge has until ${exact(g.judgeBy)} to enter the result.`;
+  if (now() > g.judgeBy) return '<b>There was no result in time.</b> Everyone is being refunded.';
+  if (!hasJudge(g)) return `<b>Betting has ended, but there is no judge yet.</b> Without a result by ${exact(g.judgeBy)}, everyone gets their stake back.`;
+  return `<b>Betting has ended.</b> ${you(g.judge) ? 'What happened? You have' : `${g.names?.[g.judge] ? esc(g.names[g.judge]) : 'The judge'} has`} until ${exact(g.judgeBy)} to enter the result.`;
 }
-const myPick = g => { const m = g.me, saved = savedPick(m.sealed); return !m.joined ? (you(g.judge) ? "You're the judge." : '') : m.opened ? `You picked <b>${side(m.pick)}</b>.` : saved ? `You picked <b>${side(saved[0])}</b>. ${builtIn() ? 'Nobody in the group can see it yet.' : 'Only this device knows.'}` : builtIn() ? 'Your pick is sealed.' : 'Your pick is sealed on another device.'; };
+const myPick = g => { const m = g.me, saved = savedPick(m.sealed); return !m.joined ? (you(g.judge) ? `You're the judge.${g.status === 'open' && now() < g.close ? ' Come back when betting ends, and say what happened.' : ''}` : '') : m.opened ? `You picked <b>${side(m.pick)}</b>.` : saved ? `You picked <b>${side(saved[0])}</b>. ${builtIn() ? 'Nobody in the group can see it yet.' : 'Only this device knows.'}` : builtIn() ? 'Your pick is sealed.' : 'Your pick is sealed on another device.'; };
 function groupActs(g) {
   const acts = [], t = now();
   if (canOpen(g)) acts.push(button('openpick', g.id, 'Open my pick', 'main'));
   if (g.claimable && !g.paid) acts.push(button('gclaim', g.id, `Collect ${strk(g.claimable)} STRK now`));
-  if (you(g.judge) && g.status === 'open' && t >= g.close && t <= g.judgeBy) acts.push(button('judge', g.id, 'It was YES', 'y', 'data-s="yes"'), button('judge', g.id, 'It was NO', 'n', 'data-s="no"'));
+  if (canRule(g)) acts.push(button('judge', g.id, 'It was YES', 'y', 'data-s="yes"'), button('judge', g.id, 'It was NO', 'n', 'data-s="no"'));
   if (g.status === 'judged' && !g.marketId && g.me.joined && !g.me.disputed && t < g.judgedAt + DAY) acts.push(button('gdispute', g.id, 'Dispute the judge'));
   return acts.join('');
 }
@@ -256,7 +263,7 @@ export function groupCard(g) {
   const live = g.status === 'open' && now() < groupEnds(g);
   return `<article class="gc"><div class="gc-h"><b>${esc(g.name)}</b><span class="dim sm">${plural(g.members, 'person', 'people')}</span></div><h3 class="q"><a href="/g/${g.id}">${esc(groupQ(g))}</a></h3><div class="seats">${(g.secret ? SEAL : '').repeat(Math.min(g.members, 8))}${g.secret ? '' : `<span class="dim sm">Open picks: ${g.openedYes} YES, ${g.opened - g.openedYes} NO</span>`}</div><p class="sm"><b>${strk(g.stake * BigInt(g.members))} STRK pot</b>, ${strk(g.stake)} each. ${myPick(g)}</p><p class="sm dim">${groupState(g)}</p>${groupActs(g) || live ? `<div class="acts">${groupActs(g)}${live && g.me.joined ? button('share', inviteLink(g.id), `${ic('share')}Invite friends`, 'main') : ''}</div>` : ''}</article>`;
 }
-export const groupsHTML = () => (!S.me ? signIn('Your group bets will be here') : S.groups.map(groupCard).join('') || empty('No group bets yet', 'Pick a market and send your friends a link. Everyone stakes the same.', button('newgroup', '', 'New group bet', 'main')));
+export const groupsHTML = () => (!S.me ? signIn('Your group bets will be here') : S.groups.map(groupCard).join('') || empty('No group bets yet', 'Pick a market or ask your own question, then send your friends a link. Everyone stakes the same.', button('newgroup', '', 'New group bet', 'main')));
 export const nameField = (id, value) => `<label>Your name<input id="${id}" maxlength="20" autocomplete="nickname" value="${esc(value)}" placeholder="What your friends call you"></label><p class="sm dim">Only people with the invite link can see it.</p>`;
 export const nameSheet = value => `<form class="st" data-f="name">${closer}<h2>Your name in this group</h2>${nameField('n-name', value)}<p class="err" role="alert"></p><button class="main full">Save</button></form>`;
 /** Someone in a group, by the name they chose, or else by their address. Two people with the same name show theirs too. */
@@ -264,6 +271,10 @@ function member(g, account) {
   const name = g.names?.[account], same = name && Object.values(g.names).filter(n => n.toLowerCase() === name.toLowerCase()).length > 1;
   return !name ? (you(account) ? 'You' : short(account)) : `${esc(name)}${you(account) ? ' (you)' : same ? ` (${short(account)})` : ''}`;
 }
+/** For whoever started a group with its own question, until somebody has said yes. */
+const findJudge = g => { const own = invites()[g.id] && gavels()[g.id]; return `<div class="box ask"><h2>Choose your judge</h2><p class="sm dim">Send ${own ? 'this link' : 'a link'} to someone you all trust, who isn't betting. They tap once to say yes, and enter the result after betting ends.</p><div class="acts">${own ? button('share', judgeLink(g.id), `${ic('share')}Send to your judge`, 'main') + button('copy', judgeLink(g.id), `${ic('copy')}Copy`) : button('newgavel', g.id, 'Make a link for them', 'main')}</div></div>`; };
+/** For whoever opened the judge's link. */
+const beJudge = (g, live) => `<form class="box join" data-f="bejudge"><h2>Will you be the judge?</h2><p>You don't bet, and it's free. ${live ? `Betting ends <b>${exact(g.close)}</b>. Then you come back and say if the answer is YES or NO.` : 'Betting has ended, so you can say if the answer is YES or NO right away.'}</p>${S.named ? nameField('j-name', S.called ?? usualName()) : ''}<p class="err" role="alert"></p><button class="main full">Be the judge</button>${S.me ? '' : `<p class="sm dim">New here? This also makes your free account.${canPasskey() ? ' You open it with your fingerprint, face or screen lock.' : ''} For people aged 18 and over.</p>${button('signin', '', 'I already have an account', 'more', 'type="button"')}`}</form>`;
 /** One group. Opened from an invite link, it's also where you join. */
 export function groupHTML() {
   const g = S.group, back = `<div class="crumb"><a class="back" href="/groups">${ic('back', 18)}Groups</a>${g?.me?.joined && g.status === 'open' ? iconButton('share', inviteLink(g.id), 'share', 'Share the invite') : ''}</div>`;
@@ -271,22 +282,31 @@ export function groupHTML() {
   if (g.missing) return back + empty('Group not found', 'This link may be from an older version of Privict.', '<a class="btn main" href="/">See markets</a>');
   const ends = groupEnds(g), live = g.status === 'open' && now() < ends, m = g.marketId && find(g.marketId), code = invites()[g.id] || S.code, free = BigInt(g.inviteKey) === 0n, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, banned = BLOCKED.test(groupQ(g));
   const seats = `<ul class="seatlist">${(g.seats || []).map(s => { const won = g.status === 'judged' && s.opened && s.pick === g.outcome; return `<li class="${won ? 'won' : ''}">${face(s.account, 36)}<span><b>${member(g, s.account)}</b><small>${s.opened ? (won ? 'Right' : g.status === 'judged' ? 'Wrong' : 'Pick open') : 'Pick sealed'}</small>${you(s.account) && S.named && code ? button('rename', '', g.names?.[s.account] ? 'Change your name' : 'Add your name', 'more') : ''}</span>${s.opened ? openMark(s.pick) : SEAL}</li>`; }).join('')}</ul>`;
+  const named = g.names?.[g.creator] && !you(g.creator) ? `<b>${esc(g.names[g.creator])}</b>` : '', asked = S.gavel && needsJudge(g) && !g.wrongLink && !g.me.joined && !banned;
   let act = '';
-  if (live && !g.me.joined && !you(g.judge)) {
+  if (asked) act = beJudge(g, live);
+  else if (live && !g.me.joined && !you(g.judge)) {
     act = banned ? '<div class="box"><p class="err">This question breaks the rules on harm or private lives, so it can\'t be joined here.</p></div>'
       : !code && !free ? '<div class="box"><p><b>Got an invite?</b> Only people with the invite link can join. Ask someone in the group to send it to you.</p></div>'
         : g.members >= 50 ? '<div class="box"><p>This group is full.</p></div>'
-          : `<form class="box join" data-f="join"><h2>What's your pick?</h2><div class="two pick">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${S.pick === y ? ' on' : ''}" data-a="gpick" data-id="" data-s="${y ? 'yes' : 'no'}" aria-pressed="${S.pick === y}">${side(y)}${m ? ` <b>${y ? pct(m) : 100 - pct(m)}%</b>` : ''}</button>`).join('')}</div>${S.named && code ? nameField('j-name', S.called ?? usualName()) : ''}<p class="sm dim">Everyone puts in ${strk(g.stake)} STRK, and whoever is right shares the pot. ${!g.secret ? 'Everyone in the group can see picks.' : `Nobody in the group can see your pick until betting ends. ${S.me && !builtIn() ? "You'll open it then." : 'Then it opens by itself.'}`}</p><p class="err" role="alert"></p><button class="main full" ${S.pick === null ? 'disabled' : ''}>${S.pick === null ? 'Pick YES or NO' : `Join for ${strk(g.stake)} STRK`}</button>${S.me ? '' : '<p class="sm dim">New here? You choose how much to add, and your account is made with it. No app, email or wallet needed.</p>'}</form>`;
-  } else if (live && g.me.joined) act = `<div class="box share">${S.qr || ''}<div class="st"><h2>Invite your friends</h2><p class="sm dim">Send the link, or let them scan the code. Anyone who has it can join, and they don't need a wallet.</p><div class="acts">${button('share', inviteLink(g.id), `${ic('share')}Share link`, 'main')}${button('copy', inviteLink(g.id), `${ic('copy')}Copy`)}</div></div></div>`;
-  const invited = live && !g.me.joined && !you(g.judge) && (code || free);
-  return `${back}<div class="page"><div><p class="dim">${invited ? `You're invited to <b>${esc(g.name)}</b>${g.names?.[g.creator] ? `, started by <b>${esc(g.names[g.creator])}</b>` : ''}` : esc(g.name)}</p><h1 class="q">${esc(groupQ(g))}</h1></div><div class="box"><p>${groupState(g)}</p>${myPick(g) ? `<p>${myPick(g)}</p>` : ''}${groupActs(g) ? `<div class="acts">${groupActs(g)}</div>` : ''}${g.me.joined && !g.me.opened && savedPick(g.me.sealed) && g.status === 'open' && !builtIn() ? button('backup', g.id, 'Back up my pick', 'more') : ''}</div>${act}
-    <dl class="facts">${fact('Pot', `${strk(g.stake * BigInt(g.members))} STRK`)}${fact('Each person', `${strk(g.stake)} STRK`)}${fact('Decided by', m ? `<a href="/m/${m.id}">The public market</a>` : you(g.judge) ? 'You' : `Judge ${short(g.judge)}`)}</dl><section><h2>${plural(g.members, 'person', 'people')} in</h2>${seats}</section></div>`;
+          : `<form class="box join" data-f="join"><h2>What's your pick?</h2><div class="two pick">${[true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${S.pick === y ? ' on' : ''}" data-a="gpick" data-id="" data-s="${y ? 'yes' : 'no'}" aria-pressed="${S.pick === y}">${side(y)}${m ? ` <b>${y ? pct(m) : 100 - pct(m)}%</b>` : ''}</button>`).join('')}</div>${S.named && code ? nameField('j-name', S.called ?? usualName()) : ''}<p class="sm dim">${S.gavel && g.byLink && hasJudge(g) ? 'This group already has a judge, but you can still bet. ' : ''}Everyone puts in ${strk(g.stake)} STRK, and whoever is right shares the pot. ${m ? '' : hasJudge(g) ? `${g.names?.[g.judge] ? esc(g.names[g.judge]) : 'The judge'} decides the result. ` : "If nobody agrees to be the judge, everyone gets their stake back. "}${!g.secret ? 'Everyone in the group can see picks.' : `Nobody in the group can see your pick until betting ends. ${S.me && !builtIn() ? "You'll open it then." : 'Then it opens by itself.'}`}</p><p class="err" role="alert"></p><button class="main full" ${S.pick === null ? 'disabled' : ''}>${S.pick === null ? 'Pick YES or NO' : `Join for ${strk(g.stake)} STRK`}</button>${S.me ? '' : '<p class="sm dim">New here? You choose how much to add, and your account is made with it. No app, email or wallet needed.</p>'}</form>`;
+  } else if (live && g.me.joined && !code && !free) act = '<div class="box"><p><b>Want to invite more friends?</b> Open this group\'s invite link here once. You can then share it from this device too.</p></div>';
+  else if (live && g.me.joined) act = `<div class="box share">${S.qr || ''}<div class="st"><h2>Invite your friends</h2><p class="sm dim">Send the link, or let them scan the code. Anyone who has it can join, and they don't need a wallet.</p><div class="acts">${button('share', inviteLink(g.id), `${ic('share')}Share link`, 'main')}${button('copy', inviteLink(g.id), `${ic('copy')}Copy`)}</div></div></div>`;
+  if (needsJudge(g) && you(g.creator)) act = findJudge(g) + act;
+  if (g.wrongLink && !g.me.joined) act = `<div class="box"><p><b>This judge's link doesn't work.</b> Ask ${named || 'whoever sent it'} for a new one.${live ? ' You can also bet instead.' : ''}</p></div>${act}`;
+  const invited = live && !g.me.joined && !you(g.judge) && (code || free), quit = you(g.judge) && g.byLink && g.status === 'open' && now() <= g.judgeBy;
+  return `${back}<div class="page"><div><p class="dim">${asked ? `${named ? `${named} asked you` : "You've been asked"} to judge a bet in <b>${esc(g.name)}</b>` : invited ? `You're invited to <b>${esc(g.name)}</b>${named ? `, started by ${named}` : ''}` : esc(g.name)}</p><h1 class="q">${esc(groupQ(g))}</h1></div>${asked ? '' : `<div class="box"><p>${groupState(g)}</p>${myPick(g) ? `<p>${myPick(g)}</p>` : ''}${groupActs(g) ? `<div class="acts">${groupActs(g)}</div>` : ''}${g.me.joined && !g.me.opened && savedPick(g.me.sealed) && g.status === 'open' && !builtIn() ? button('backup', g.id, 'Back up my pick', 'more') : ''}${quit ? `<div class="acts links">${S.named && code ? button('rename', '', g.names?.[S.me] ? 'Change your name' : 'Add your name', 'more') : ''}${button('stepdown', g.id, "I can't be the judge", 'more')}</div>` : ''}</div>`}${act}
+    <dl class="facts">${fact('Pot', `${strk(g.stake * BigInt(g.members))} STRK`)}${fact('Each person', `${strk(g.stake)} STRK`)}${fact('Decided by', m ? `<a href="/m/${m.id}">The public market</a>` : !hasJudge(g) ? 'No judge yet' : member(g, g.judge))}</dl><section><h2>${plural(g.members, 'person', 'people')} in</h2>${seats}</section></div>`;
 }
 
+/** An account that only this browser knows is gone if the browser is cleared, so this says so at the right moment. */
+const saveIt = () => (builtIn() && !S.wallet.account.kept ? `<div class="note"><p><b>Save your account</b></p><p class="sm">It's only in this browser for now. A code lets you open it anywhere.</p>${button('code', '', 'Get my recovery code')}</div>` : '');
+/** Shown after somebody says yes to being the judge. */
+export const judgingHTML = g => `<div class="st">${closer}<h2>You're the judge</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag">Judge</span></div><h3 class="q">${esc(g.q)}</h3><dl><div><dt>Betting</dt><dd>${plural(g.members, 'person', 'people')}</dd></div><div><dt>In the pot now</dt><dd>${strk(g.stake * BigInt(g.members))} STRK</dd></div><div><dt>Answer by</dt><dd>${day(g.judgeBy)}</dd></div></dl></div><p>${now() < g.close ? `Betting ends <b>${exact(g.close)}</b>. Come back after that and say what happened.` : 'Betting has ended, so you can say what happened right away.'} You'll find this under Groups.</p>${saveIt()}<button class="main full" data-a="shut">Done</button></div>`;
 /** Shown after joining a group, like the ticket after a bet. */
 export const joinedHTML = (g, pick, hash) => `<div class="st">${closer}<h2>You're in</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag ${pick ? 'y' : 'n'}">${side(pick)}</span></div><h3 class="q">${esc(groupQ(g))}</h3><dl><div><dt>You put in</dt><dd>${strk(g.stake)} STRK</dd></div><div><dt>In the pot now</dt><dd>${strk(g.stake * BigInt(g.members))} STRK</dd></div><div><dt>Ends</dt><dd>${day(groupEnds(g))}</dd></div></dl></div>
   <p class="sm dim">${!g.secret ? '' : builtIn() ? 'Nobody in the group can see your pick until betting ends. Then it opens by itself. ' : 'Nobody can see your pick. Come back when betting ends to open it, or it can\'t win. '}If you're right, your winnings arrive by themselves.</p>
-  ${builtIn() && !S.wallet.account.kept ? `<div class="note"><p><b>Save your account</b></p><p class="sm">It's only in this browser for now. A code lets you open it anywhere.</p>${button('code', '', 'Get my recovery code')}</div>` : ''}
+  ${saveIt()}
   <div class="two">${button('share', inviteLink(g.id), `${ic('share')}Invite friends`)}<button class="main" data-a="shut">Done</button></div><p class="sm"><a href="${esc(S.chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">See it on Starknet</a></p></div>`;
 
 // ---- beside the page
@@ -295,7 +315,7 @@ export function besideHTML() {
   // Phones show the slip in a sheet instead, and there must only be one.
   if (['markets', 'market'].includes(S.page)) return wide.matches ? `<div class="panel">${slipHTML()}</div>` : '';
   if (['pitch', 'onepitch'].includes(S.page)) return howto('How pitching works', [['Ask a question', 'It needs a date and a website that will show the answer.'], [`Get ${plural(S.target, 'vote')}`, 'Your own vote counts. Share the link to get the rest.'], ['It gets reviewed', 'Clear questions go live. The rest are turned down, with a reason.'], ['You earn 1% of the pool', 'Paid by itself when the market settles.']]);
-  if (['groups', 'group'].includes(S.page)) return howto('How group bets work', [['Pick a market and a stake', 'Everyone in the group stakes the same.'], ['Send the link', "Anyone who has it can join, up to 50 people. They don't need a wallet."], ['Picks stay sealed', 'Nobody in the group sees who picked what until betting ends.'], ['Winners split the pot', 'The market decides, and payouts are automatic. There is no fee.']]);
+  if (['groups', 'group'].includes(S.page)) return howto('How group bets work', [['Pick a market, or ask your own question', 'Everyone in the group stakes the same.'], ['Send the link', "Anyone who has it can join, up to 50 people. They don't need a wallet."], ['Picks stay sealed', 'Nobody in the group sees who picked what until betting ends.'], ['Winners split the pot', 'The market decides, or a judge you choose. Payouts are automatic, and there is no fee.']]);
   if (S.page === 'bets') return howto('Getting paid', [['The result is posted', 'Most post by themselves soon after the answer is known.'], ['24 hours to dispute it', 'If a result is wrong, you can challenge it.'], ['Winnings arrive', "They're sent to your account. There's nothing to collect."]]);
   return '';
 }

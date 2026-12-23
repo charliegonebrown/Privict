@@ -1,7 +1,7 @@
 // Copies the compiled contracts into chain/release, so Render can deploy them without Cairo.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync(new URL('release/', import.meta.url), { recursive: true });
-for (const name of ['PrivictMarket', 'PrivictPitches', 'PrivictGroups', 'PrivictNames']) for (const kind of ['contract_class', 'compiled_contract_class']) {
+for (const name of ['PrivictMarket', 'PrivictPitches', 'PrivictGroups', 'PrivictNames', 'PrivictJudges']) for (const kind of ['contract_class', 'compiled_contract_class']) {
   const data = JSON.parse(readFileSync(new URL(`../contracts/target/dev/privict_${name}.${kind}.json`, import.meta.url), 'utf8'));
   delete data.sierra_program_debug_info;
   // Sepolia only accepts new contracts built with this Sierra version.

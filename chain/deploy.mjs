@@ -7,7 +7,7 @@ import { hash, json } from 'starknet';
 import { Chain, STRK, hex, same, tx, u256 } from '../docs/starknet.js';
 import { RPC, TOKEN, balance, box, declare, exists, reason, send, strk } from './lib.mjs';
 
-const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups', 'names'];
+const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups', 'names', 'judges'];
 const NEEDED = 60n * STRK;
 const saved = () => (existsSync(PINNED) ? JSON.parse(readFileSync(PINNED, 'utf8')) : null);
 
@@ -17,16 +17,17 @@ function part(name, args, salt) {
   const calldata = args.map(hex), contract = file('contract_class'), classHash = hash.computeContractClassHash(contract), address = hash.calculateContractAddressFromHash(salt, classHash, calldata, 0);
   return { name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address };
 }
-const namesPart = () => part('PrivictNames', [], '0x1');
+/** For group bets. Everything else works without these, so a problem with one of them never holds up payouts. */
+const EXTRAS = { names: () => part('PrivictNames', [], '0x1'), judges: c => part('PrivictJudges', [c.groups], '0x1') };
 /** Works out where this version's contracts belong. */
 export function plan(house, admin) {
   const list = [], add = (...what) => { list.push(part(...what)); return list.at(-1).address; };
   const market = add('PrivictMarket', [house, house, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200], '0x3');
   const pitches = add('PrivictPitches', [house, house, 3], '0x2'); // owner, AI reviewer, votes needed
   const groups = add('PrivictGroups', [TOKEN, market], '0x2');
-  list.push(namesPart());
-  const names = list.at(-1).address;
-  return { list, config: { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups, names } };
+  const config = { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups };
+  for (const [k, make] of Object.entries(EXTRAS)) { list.push(make(config)); config[k] = list.at(-1).address; }
+  return { list, config };
 }
 
 /** Returns the contract addresses, or null if the updater needs test STRK first. */
@@ -48,17 +49,13 @@ export async function contracts(provider, me) {
   const invite = async c => { const calls = tx.inviteAdmin(c, admin, await new Chain(c).roles(), me.address); if (calls.length) await send(me, calls); };
   // Once the saved contracts are on Starknet, nothing is ever deployed again.
   const gone = pinned && await missingFrom(PARTS.map(k => ({ k, address: pinned[k] })));
-  // Names in groups are an extra. Everything else works without them, so a problem with them never holds up payouts.
-  if (gone?.length === 1 && gone[0].k === 'names') {
-    gone.pop();
-    try {
-      const names = namesPart();
-      if (!same(names.address, pinned.names)) throw new Error("The address saved in docs/chain.json isn't the one in this version.");
-      if (await balance(me.address) < NEEDED) throw new Error(`The updater needs at least ${strk(NEEDED)} test STRK first.`);
-      await put([names]);
-      console.log('Names in groups are live.');
-    } catch (error) { console.error('Names in groups have to wait.', reason(error)); }
-  }
+  if (gone?.every(p => EXTRAS[p.k])) for (const { k } of gone.splice(0)) try {
+    const extra = EXTRAS[k](pinned);
+    if (!same(extra.address, pinned[k])) throw new Error("The address saved in docs/chain.json isn't the one in this version.");
+    if (await balance(me.address) < NEEDED) throw new Error(`The updater needs at least ${strk(NEEDED)} test STRK first.`);
+    await put([extra]);
+    console.log(`${extra.name} is live.`);
+  } catch (error) { console.error(`The contract for ${k} in groups has to wait.`, reason(error)); }
   if (gone && !gone.length) { if (admin) await invite(pinned); return pinned; }
 
   if (!/^0x[0-9a-f]{50,64}$/i.test(admin)) throw new Error("ADMIN_ADDRESS must be your wallet's public Starknet address. It starts with 0x.");
@@ -79,7 +76,7 @@ export async function contracts(provider, me) {
 
   await invite(config);
   if (pinned) return pinned;
-  box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', `market ${config.market} pitches ${config.pitches} groups ${config.groups} names ${config.names}`]);
+  box(['PRIVICT IS ON STARKNET. To connect the website, save these addresses:', '', PARTS.map(k => `${k} ${config[k]}`).join(' ')]);
   return config;
 }
 

@@ -28,6 +28,9 @@ export const SELECTORS = {
   get_fee_amount: '0x3d323cd692ad43935b81ce230c47bfc57f69656249c5a33fe5223c17dd32ed2',
   get_public_key: '0x1a35984e05126dbecb7c3bb9929e7dd9106d460c59b1633739a5c733a5fb13b',
   get_names: '0x3d336624e31f83884ff60c0308844cee3e7221fa5499994138fd8aea3e8b',
+  key_of: '0x7e5fe828f315fc3382a80d302daf43931b1b24c6701eb6f6b45a6cb482f3b7',
+  get_judges: '0x2fb31249d540860e423b93700a11e672e76b8d0155a46d1b359d20556262ea2',
+  judged_by: '0x17c279e623b83c219b769224ed0cf58242d1b390d0c20eec74631fbc5cd6fec',
 };
 export const STRK = 10n ** 18n;
 export const DAY = 86400;
@@ -208,9 +211,24 @@ export class Chain {
     const g = this.config.groups;
     const [group, member, claimable] = await Promise.all([
       this.call(g, 'get_group', [id]), this.call(g, 'get_member', [id, account]), this.call(g, 'claimable', [id, account])]);
-    return { id, ...decode.group(group), me: decode.member(member), claimable: claimable.u256() };
+    return (await this.withJudges([{ id, ...decode.group(group), me: decode.member(member), claimable: claimable.u256() }]))[0];
   }
-  async groupsOf(account) { return (await this.call(this.config.groups, 'get_groups_of', [account, 0, 40])).list(decode.ownGroup); }
+  /** Groups that an account created, joined or judges, newest first. */
+  async groupsOf(account) {
+    const [own, judged] = await Promise.all([this.call(this.config.groups, 'get_groups_of', [account, 0, 40]).then(r => r.list(decode.ownGroup)), this.judgedBy(account).catch(() => [])]);
+    return [...await this.withJudges(own), ...await Promise.all(judged.filter(id => !own.some(g => g.id === id)).map(id => this.group(id, account)))].sort((a, b) => b.id - a.id);
+  }
+  /** The public half of the key inside the link that a group's judge gets. */
+  async judgeKey(g) { return (await this.call(this.config.judges, 'key_of', [g.creator, g.inviteKey])).addr(); }
+  /** Who said yes to judging these groups, from the judge's link. Zero while nobody has. */
+  async judges(ids) { return (await this.call(this.config.judges, 'get_judges', [ids.length, ...ids])).list(r => r.addr()); }
+  async judgedBy(account) { return this.config.judges ? (await this.call(this.config.judges, 'judged_by', [account])).list(r => r.num()).slice(-40) : []; }
+  /** Groups that find their judge with a link have the judges contract in that place. This puts in the person instead. */
+  async withJudges(groups) {
+    const asking = groups.filter(g => this.config.judges && same(g.judge, this.config.judges)), found = asking.length ? await this.judges(asking.map(g => g.id)) : [];
+    asking.forEach((g, i) => Object.assign(g, { judge: found[i], byLink: true }));
+    return groups;
+  }
   async seats(id) { return (await this.call(this.config.groups, 'get_seats', [id])).list(decode.seat); }
   /** Scrambled names, one for each account. `room` is the group's invite key. See names.js. */
   async names(room, accounts) { return (await this.call(this.config.names, 'get_names', [room, accounts.length, ...accounts])).list(r => ({ name: r.u256(), memo: r.u256() })); }
@@ -278,6 +296,11 @@ export const tx = {
   openPick: (c, id, account, pick, salt) => [call(c.groups, 'open_pick', [id, account, bool(pick), ...u256(salt)])],
   group: (c, name, args) => [call(c.groups, name, args)],
   setName: (c, room, name, memo = 0n) => call(c.names, 'set_name', [room, ...u256(name), ...u256(memo)]),
+  // A group with its own question has the judges contract as its judge, until someone says yes from the judge's link.
+  askJudge: (c, room, key) => call(c.judges, 'ask', [room, key]),
+  beJudge: (c, id, proof) => call(c.judges, 'accept', [id, ...proof]),
+  stepDown: (c, id) => call(c.judges, 'step_down', [id]),
+  rule: (c, g, yes) => (g.byLink ? call(c.judges, 'rule', [g.id, bool(yes)]) : call(c.groups, 'judge', [g.id, bool(yes)])),
   // A contract can be replaced while the other stays, so each is only asked to do what it still needs.
   inviteAdmin: (c, to, r, me) => [
     ...(same(r.owner, me) && !same(r.invited, to) ? [call(c.market, 'propose_owner', [to])] : []),

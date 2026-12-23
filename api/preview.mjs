@@ -48,9 +48,10 @@ const LOOK = {
     if (!f[0]) throw new Error('No such pitch');
     return { question: text(f, 2)[0], line: 'Vote for this question to become a market on Privict.' };
   },
-  async g(config, id, code) {
+  async g(config, id, code, judge) {
     const f = await call(config, config.groups, 'get_group', [id]), [name, next] = text(f, 0), [own, after] = text(f, next), marketId = Number(f[after + 2]);
     const [question, by] = await Promise.all([marketId ? market(config, marketId).then(m => m.question) : own, code ? starter(config, f[after + 15], f[after], code).catch(() => '') : '']);
+    if (judge) return { question, line: `${by ? `${by} asked you` : "You've been asked"} to be the judge in ${name}. You don't bet, and it's free.` };
     return { question, line: `You're invited to bet in ${name}${by ? `, started by ${by}` : ''}. Same stake each, sealed picks, and no wallet needed.` };
   },
 };
@@ -58,9 +59,9 @@ const LOOK = {
 export default async function handler(req, res) {
   let page = file('index.html');
   try {
-    const { kind, id } = req.query, [, digits, code] = String(id).match(/^(\d{1,9})(?:-([A-Za-z0-9]{6,40}))?/) || [], number = Number(digits);
+    const { kind, id } = req.query, [, digits, code, judge] = String(id).match(/^(\d{1,9})(?:-([A-Za-z0-9]{6,40})(?:-([A-Za-z0-9]{6,40}))?)?/) || [], number = Number(digits);
     if (!LOOK[kind] || !number) throw new Error('Not a page with a preview');
-    const { question, line } = await LOOK[kind](JSON.parse(file('chain.json')), number, code);
+    const { question, line } = await LOOK[kind](JSON.parse(file('chain.json')), number, code, judge);
     const title = esc(question), about = esc(line);
     page = page.replace(/<title>.*?<\/title>/, `<title>${title} | Privict</title>`).replace(/(<meta name="description" content=")[^"]*/, `$1${about}`).replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${about}`);
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=3600');
