@@ -7,7 +7,7 @@ import { AMOUNTS, LATER, accountSheet, canAdd, codeForm, codeSheet, connect, dis
 import { BLOCKED, DEPOSIT, FEE_ROOM, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, until, waiting, wide } from './state.js';
 import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, leftListHTML, marketHTML, marketsHTML, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
 import { button, celebrate, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
-import { accountWallet, accounts, addMoney, canPasskey, codeOf, createAccount, keep as keepAccount, openCode, ownSalt, signer } from './account.js';
+import { accountWallet, accounts, addMoney, canPasskey, codeOf, createAccount, isLive, keep as keepAccount, openCode, ownSalt, signer } from './account.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
 let admin = null, helpText = '', limit = 24, playing = !calm.matches, restUntil = 0, matches = [], picked = null;
@@ -452,17 +452,22 @@ const FORMS = {
   async money() {
     if (S.busy) return '';
     S.busy = true;
-    const { amount, go, plain } = pay, fresh = !S.me;
+    const { amount, plain } = pay, fresh = !S.me;
+    let { go } = pay, ready;
     try {
       const account = S.wallet?.account || accounts().find(a => !a.ready) || await createAccount(canPasskey() && !plain);
       working(fresh ? 'Making your account' : `Adding ${amount} STRK`, fresh ? 'This takes about 15 seconds. Keep this page open.' : 'This takes a few seconds.');
-      const ready = await addMoney(account, amount);
+      try { ready = await addMoney(account, amount); } catch (error) {
+        // The answer can get lost after the money arrived. Then this carries on, but checks the balance first.
+        if (account.ready || !(await isLive(account).catch(() => false))) throw error;
+        ready = keepAccount({ ...account, ready: true }); go = S.then;
+      }
       S.busy = false; S.then = null; pay.plain = false;
       if (fresh) await useWallet(accountWallet(ready), true); else { S.wallet.account = ready; await load(); }
       if (go) await told(go()); else { shut(); toast(`${fresh ? "You're in. " : ''}You have ${strk(spendable())} STRK to bet with.`); }
     } catch (error) {
       if (error.declined) sheet('Carry on without it?', '<p>Your fingerprint, face or screen lock is how you open your account on any phone. Without it, the account is kept in this browser, and you get a code to save.</p>', button('again', '', 'Try again', 'main') + button('plainly', '', 'Carry on without it'));
-      else sheet("That didn't work", `<p>${esc(reason(error))}</p>`);
+      else sheet("That didn't work", `<p>${esc(reason(error))}</p>`, button('again', '', 'Try again', 'main'));
     } finally { S.busy = false; }
     return '';
   },

@@ -44,7 +44,7 @@ const LOOK = {
   },
   async g(config, id) {
     const f = await call(config, config.groups, 'get_group', [id]), [name, next] = text(f, 0), [own, after] = text(f, next), marketId = Number(f[after + 2]);
-    return { question: marketId ? (await market(config, marketId)).question : own, line: `You're invited to bet in ${name}. Same stake each, and picks stay sealed.` };
+    return { question: marketId ? (await market(config, marketId)).question : own, line: `You're invited to bet in ${name}. Same stake each, sealed picks, and no wallet needed.` };
   },
 };
 
