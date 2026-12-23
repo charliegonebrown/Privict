@@ -114,14 +114,15 @@ const show = (c, unit) => Math.round(unit === 'F' ? toF(c) : c);
 export function reported(raw, temp) { const t = String(raw || '').match(/\bT([01])(\d{3})[01]\d{3}\b/); return t ? (t[1] === '1' ? -1 : 1) * Number(t[2]) / 10 : temp; }
 /** The highest temperature in a day of airport reports, in whole degrees of the local unit. Special reports between the regular ones don't count. */
 export function hottest(rows, zone, day, unit) { const own = rows.filter(r => ymd(r[0], zone) === day && !/^SPECI/.test(r[2] || '')).map(r => reported(r[2], r[1])).filter(Number.isFinite); return own.length ? show(Math.max(...own), unit) : null; }
+/** By how many °C airports beat the forecast, set by hand from 39 forecasts on one evening. Check it again after a few weeks. */
+const ABOVE = 0.8;
 export function weatherQuestions(cities, now) {
   const out = [];
   for (const c of cities) for (const n of [1, 2]) {
     const day = ymd(now + n * DAY, c.zone), start = midnight(day, c.zone), rows = c.forecast.filter(r => ymd(r[0], c.zone) === day);
     if (rows.length < 4 || start < now + HOUR) continue;
-    // The forecast is for the whole area. The airport can be a little warmer or colder, and right now shows by how much.
-    const last = c.seen.filter(r => Number.isFinite(r[1])).reduce((a, r) => (r[0] > (a?.[0] || 0) ? r : a), null), then = last && c.forecast.reduce((a, r) => (Math.abs(r[0] - last[0]) < Math.abs(a[0] - last[0]) ? r : a)), shift = then && Math.abs(then[0] - last[0]) < 2 * HOUR ? clamp((reported(last[2], last[1]) - then[1]) * 0.5, -2, 2) : 0;
-    const inside = rows.filter(r => Number.isFinite(r[2]) && r[0] + 6 * HOUR <= start + 25 * HOUR).map(r => r[2]), peak = Math.max(...rows.map(r => r[1]), ...inside) + shift, level = show(peak, c.unit), off = (c.unit === 'F' ? 1.8 : 1) * (n === 1 ? 1.3 : 1.7), exact = c.unit === 'F' ? toF(peak) : peak;
+    // The forecast is for each full hour and a whole area, so the airport's highest reading is usually a little above it.
+    const inside = rows.filter(r => Number.isFinite(r[2]) && r[0] + 6 * HOUR <= start + 25 * HOUR).map(r => r[2]), peak = Math.max(...rows.map(r => r[1]), ...inside) + ABOVE, level = show(peak, c.unit), off = (c.unit === 'F' ? 1.8 : 1) * (n === 1 ? 1.1 : 1.4), exact = c.unit === 'F' ? toF(peak) : peak;
     out.push({ id: id('temp', c.icao, day), kind: 'temp', c: 'World', q: `Will it reach ${level}°${c.unit} at ${c.place}${c.place.includes(c.city) ? '' : `, ${c.city}`} on ${date(start + 12 * HOUR, c.zone)}?`, close: start, by: start + 30 * HOUR, s: `aviationweather.gov: ${c.icao} airport reports, highest temperature`, p: pc(1 - normal((level - 0.5 - exact) / off)), key: { icao: c.icao, city: c.city, day, level, unit: c.unit, zone: c.zone } });
   }
   return out;

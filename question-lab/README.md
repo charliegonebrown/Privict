@@ -12,6 +12,16 @@ Nothing here is used by the site or the updater.
 4. **Compares** them with Polymarket's busiest events: how much of the betting we cover, what we miss, and how close our starting odds are.
 5. **Answers last week's finished questions** from our own sources, to see if we get the same results.
 
+## What the runs so far showed
+
+- Questions that come straight from the facts are safe to use. Results from our own sources matched Polymarket every time.
+- The news questions need a second pair of eyes. In every run fewer than half of what the free AI wrote was good enough, even after the rules below. It asks about things that already happened, or uses words that nobody can settle.
+- The starting odds for games and coins are close to the market. The odds for weather, elections, awards and films are rough guesses.
+
+## The rules for news questions
+
+A question is left out when it is too vague to settle, asks if something planned goes ahead, names a website that isn't well known or isn't where the story came from, names people or teams that weren't in the news the AI read, is decided more than 120 days from now, repeats one of the other types, or is about a topic Privict never lists.
+
 ## Running it
 
 ```

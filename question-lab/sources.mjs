@@ -34,6 +34,15 @@ export async function games() {
   }
   return all.sort((a, b) => a.at - b.at);
 }
+/** The best teams of this season so far, as facts for the sport desk. An AI's own memory of who is good is years old. */
+export function standings(all, ids = ['nfl', 'nba', 'nhl', 'epl', 'laliga', 'seriea', 'bundesliga', 'ucl'], best = 6) {
+  return ids.map(id => {
+    const table = new Map(), league = LEAGUES.find(l => l.id === id), row = t => table.get(t) || table.set(t, { t, w: 0, d: 0, l: 0 }).get(t);
+    for (const g of all) if (g.league === league && g.now && g.score) { const [a, b] = g.score, h = row(g.home), w = row(g.away); if (a === b) { h.d++; w.d++; } else { (a > b ? h : w).w++; (a > b ? w : h).l++; } }
+    const top = [...table.values()].sort((x, y) => (3 * y.w + y.d) - (3 * x.w + x.d) || x.l - y.l).slice(0, best); return top.length ? `Best ${league.name} teams this season so far: ${top.map(r => `${r.t} (${r.w} wins, ${r.d ? `${r.d} draws, ` : ''}${r.l} losses)`).join(', ')}` : '';
+  }).filter(Boolean);
+}
+
 
 // ---- coins. The price is Binance's, because that is the busiest market for all of these.
 export const COINS = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', XRP: 'XRP', BNB: 'BNB', DOGE: 'Dogecoin', HYPE: 'Hyperliquid', ZEC: 'Zcash', STRK: 'Starknet' };

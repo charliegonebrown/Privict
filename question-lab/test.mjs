@@ -9,7 +9,7 @@ import { awardQuestions, electionQuestions, filmQuestions } from './lists.mjs';
 import { words } from './news.mjs';
 import * as Q from './questions.mjs';
 import { LEAGUES } from './sources.mjs';
-import { biggest, tidy } from './write.mjs';
+import { biggest, strangers, tidy } from './write.mjs';
 
 const now = Date.parse('2026-12-23T18:00:00Z'), league = id => LEAGUES.find(l => l.id === id);
 const game = (l, at, home, away, score) => ({ league: league(l), now: true, at: Date.parse(at), day: ymd(Date.parse(at), league(l).zone), home, away, ...(score && { score }) });
@@ -52,10 +52,26 @@ test('the rules catch what an AI gets wrong', () => {
   fine(x('Will Saudi Arabia and the Houthis sign a peace deal by March 23, 2027?'));
   for (const q of ['Will Bitcoin be worth more than $150,000 on March 23, 2027?', 'Will the 2027 African Games take place in Cairo by February 7, 2027?', 'Will the Vancouver Whitecaps win another trophy by March 23, 2027?', 'Will the UK economy get better soon?']) assert.ok(problems(x(q), now).length, q);
 });
+test('an AI may only name a website that is known, or the one its story came from', () => {
+  const x = (q, s, fact = '') => ({ id: 'n', kind: 'news', c: 'Sport', q, close: now + 5 * DAY, by: now + 60 * DAY, s, p: 40, key: { fact } }), said = y => problems(y, now).join(' ');
+  assert.match(said(x('Will Egypt win the most gold medals at the 2027 African Games by February 7, 2027?', 'cafonline.com: Final medal table')), /may not be the right one/);
+  fine(x('Will the city council of Newcastle approve the new stadium by March 1, 2027?', 'chroniclelive.co.uk: Council vote on the stadium', 'Headline: Stadium vote set for spring (chroniclelive.co.uk)')); fine(x('Will the US Senate pass the chip export bill by March 1, 2027?', 'congress.gov: Status of the chip export bill'));
+  assert.match(said(x('Will the US Federal Reserve raise interest rates in January 2027?', 'bloomberg.com: Rate decision')), /own questions/);
+  assert.match(said(x('Will the winner of the 2027 World Darts Championship be announced by January 3, 2027?', 'pdc.tv: Winner')), /something planned/);
+  for (const q of ['Will the government of Malaysia survive until February 1, 2027?', 'Will more Bangladeshi banks suspend digital services by February 20, 2027?', 'Will Pakistan and Afghanistan reach a border agreement by March 1, 2027?', 'Will the cabinet of Malaysia collapse by January 31, 2027?']) assert.match(said(x(q, 'reuters.com: Reports about it')), /vague/i, q);
+  fine(x('Will Norway win more gold medals than Germany by February 21, 2027?', 'olympics.com: Final medal table'));
+});
+test('an AI may not add names from memory, repeat our leaders or ask about next summer', () => {
+  const facts = ['People are reading about 2027 PDC World Darts Championship: an ongoing darts tournament in London', 'Coming up on 2027-02-21: February 21 – The 2027 NBA All-Star Game will be played at Mortgage Matchup Center in Phoenix, Arizona', '2026-12-22: Serbian authorities detain Belgrade mayor Aleksandar Šapić (apnews.com)'];
+  assert.deepEqual(strangers('Will Luke Pacquette win the 2027 PDC World Darts Championship by January 3, 2027?', facts), ['Luke', 'Pacquette']); assert.deepEqual(strangers('Will the Phoenix Suns win the 2027 NBA All-Star Game on February 21, 2027?', facts), ['Suns']);
+  assert.deepEqual(strangers('Will Aleksandar Sapic be charged in Belgrade by February 15, 2027?', facts), []); assert.deepEqual(strangers('Will the US Senate vote on the PDC by March 1, 2027?', facts), []); assert.deepEqual(strangers('Will Serbia and Russia sign a gas deal by March 1, 2027?', facts), []);
+  const x = (q, more = {}) => ({ id: 'n', kind: 'news', c: 'World', q, close: now + 5 * DAY, by: now + 60 * DAY, s: 'reuters.com: Reports about it', p: 40, key: {}, ...more }), said = y => problems(y, now).join(' ');
+  assert.match(said(x('Will Gadi Eisenkot remain the Prime Minister of Israel on January 20, 2027?')), /own questions/); assert.match(said(x('Will Anthropic open an office in Lagos by June 30, 2027?', { by: Date.parse('2027-07-02') })), /Too far away/); assert.match(said(x('Will Luke Pacquette win the darts by January 13, 2027?', { key: { strange: ['Pacquette'] } })), /never read about: Pacquette/);
+});
 test('repeats are left out', () => { const x = q => ({ id: q, kind: 'news', q }); const [keep, rest] = unique([x('Will the United Nations appoint a caretaker secretary general by March 1, 2027?'), x('Will the UN name a new caretaker secretary general by March 15, 2027?'), x('Will Egypt win the most gold medals at the 2027 African Games?')], alikeText); assert.equal(keep.length, 2); assert.equal(rest.length, 1); });
 test('what the AI writes is tidied up', () => {
   assert.deepEqual(objects('Sure!\n{"q":"Will {x} win?","n":1}\n{"n":2,"known":false} {broken').map(o => o.n), [1, 2]);
-  const t = tidy({ q: 'Will Anwar Ibrahim remain the Prime Minister of Malaysia by February 15, 2027?', type: 'until', date: '2027-02-15', site: 'https://www.reuters.com/world', look: 'Who is prime minister', chance: 60, fact: 1 }, { name: 'Politics', facts: ['x'] }, now); assert.match(t.q, / on February 15, 2027\?$/); assert.equal(t.s, 'reuters.com: Who is prime minister'); fine(t);
+  const t = tidy({ q: 'Will the Rafah crossing remain closed by February 15, 2027?', type: 'until', date: '2027-02-15', site: 'https://www.reuters.com/world', look: 'Whether the Rafah crossing is closed', chance: 60, fact: 1 }, { name: 'Politics', facts: ['2026-12-20: Egypt says the Rafah crossing stays shut (reuters.com)'] }, now); assert.match(t.q, / on February 15, 2027\?$/); assert.equal(t.s, 'reuters.com: Whether the Rafah crossing is closed'); fine(t);
   assert.deepEqual(biggest([{ topic: '2026 Iran war / Strait' }, { topic: '2026 Iran war' }, { topic: 'Other thing' }]), [['2026 Iran war', 2]]);
 });
 test('page source becomes plain words', () => assert.equal(words("''[[The Odyssey (2026 film)|The Odyssey]]''<ref>x</ref> {{small|a}} wins").trim(), 'The Odyssey a wins'));

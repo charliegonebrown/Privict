@@ -85,7 +85,6 @@ export async function headlines(want = [0, 1, 2, 3, 4, 5, 6]) {
     if (!want.includes(i)) continue;
     const got = await load(`gdelt-${i}.json`, `http://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q + ' sourcelang:english')}&mode=artlist&maxrecords=60&format=json&timespan=36h&sort=hybridrel`, { cut: r => (r.articles || []).map(a => ({ title: a.title.replace(/\s+([.,:;?!'’%])/g, '$1').replace(/\s+/g, ' '), site: a.domain })), tries: 4 });
     all.push(...(got || []).map(x => ({ ...x, desk: i })));
-    if (!process.env.OFFLINE) await new Promise(r => setTimeout(r, 11000));
   }
   const seen = new Set(); return all.filter(x => { const k = x.title.toLowerCase().slice(0, 50); if (seen.has(k)) return false; seen.add(k); return true; });
 }

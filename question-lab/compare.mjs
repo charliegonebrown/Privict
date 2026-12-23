@@ -51,7 +51,7 @@ export function ours(x) {
 // ---- questions from the news, matched by their words
 const EMPTY = new Set('will the a an be by on in of to at and or for with from before after until than any still is are was as its it this that their his her have has had more least most between during into over under who what which when where how many much does do did new next year month week day first last end january february march april may june july august september october november december 2025 2026 2027 2028 win winner wins happen place'.split(' '));
 const stem = w => (w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, ''));
-const bag = t => new Set(plain(t).replace(/united nations/g, 'un').replace(/united states|u s /g, 'us ').replace(/united kingdom|u k /g, 'uk ').split(' ').filter(w => w.length > 1 && !EMPTY.has(w) && !/^\d+$/.test(w)).map(stem));
+const bag = t => new Set(plain(t).replace(/pro football \d{4} champion/, 'super bowl').replace(/united nations/g, 'un').replace(/united states|u s /g, 'us ').replace(/united kingdom|u k /g, 'uk ').split(' ').filter(w => w.length > 1 && !EMPTY.has(w) && !/^\d+$/.test(w)).map(stem));
 /** How alike two questions are, from 0 to 1, by the words that matter. */
 export const alikeText = (a, b) => { const x = bag(a), y = bag(b), both = [...x].filter(w => y.has(w)).length; return both / (Math.min(x.size, y.size) || 1); };
 /** Finds the open events most like each of our news questions. Rare words count more. Returns [{ x, best: [{ e, score, shared }] }]. */

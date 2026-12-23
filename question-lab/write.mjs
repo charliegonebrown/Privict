@@ -20,7 +20,7 @@ export function desks(b, now) {
     { name: 'Crime', about: 'arrests, charges, trials, verdicts, sentences, lawsuits and fraud. Never about someone being killed or hurt', facts: [...story('law'), ...head(2).slice(0, 26)] },
     { name: 'Tech', about: 'technology, AI, space, companies, the economy, prices and crypto', facts: [...story('science', 'business'), ...head(4, 5, 6).slice(0, 34)] },
     { name: 'Entertainment', about: 'music, shows, streaming, games, new films and famous people. Not awards or box office totals, because those are already covered. Never about anyone’s health, body, pregnancy or love life', facts: [...read.slice(0, 20), ...head(3).slice(0, 18), cinema.at(-1)] },
-    { name: 'Sport', about: 'tournaments, champions, records, transfers and big fights. Not single league games, because those are already covered', facts: [...ahead(/championship|games|bowl|cup|open|all-star|tournament/i), ...story('sport'), ...b.popular.read.filter(r => /championship|football|player|boxer|tennis|darts|basketball|olympic|athlete/i.test(r.what + r.name)).map(r => `People are reading about ${r.name}: ${r.about}`)] },
+    { name: 'Sport', about: 'tournaments, champions, records, transfers and big fights. Not single league games, because those are already covered', facts: [...ahead(/championship|games|bowl|cup|open|all-star|tournament/i), ...(b.standings || []), ...story('sport'), ...b.popular.read.filter(r => /championship|football|player|boxer|tennis|darts|basketball|olympic|athlete/i.test(r.what + r.name)).map(r => `People are reading about ${r.name}: ${r.about}`)] },
   ].map(d => ({ ...d, facts: d.facts.map(f => f.replace(/\s+/g, ' ').slice(0, 300)) })).filter(d => d.facts.length > 2);
 }
 
@@ -32,15 +32,25 @@ Every question must follow all of these rules:
 3. People must really disagree about it. YES must have a chance between 15 and 85 percent. Never ask if something that is already planned will take place, end or be announced on its date. Ask who wins, or what is decided.
 4. Two careful strangers would always agree on the answer afterwards. No opinions, and nothing like "significant", "successful", "major" or "face".
 5. It names people, countries and companies in full, spelled as in the facts, and it is about one single event.
-6. An official website or a big news site will show the answer. Name that site, like "reuters.com", and say what to look for.
+6. An official website or a big news site will show the answer. Name that site, like "reuters.com", and say what to look for. Never make up a web address.
 7. Never about anyone being killed, hurt, ill or missing, and never about sex, pregnancy, affairs or a person's health.
 8. Each question is about a different story. Choose the stories that most people around the world care about.
+9. Read the fact again before you write. Never ask about something the facts say has already happened, is already so, or was already agreed.
+10. Use only names of people, teams, companies and places that are in the facts. Your own memory is old, so never add a name from it.
 
-Good: "Will Israel and Hamas sign a new ceasefire by February 28, 2027?" "Will the US Senate pass the chip export bill by January 31, 2027?" "Will Nvidia be worth more than $6 trillion on January 29, 2027?" "Will Luke Littler win the World Darts Championship on January 3, 2027?"
-Bad: "Will the election take place on February 3, 2027?" (already planned) "Will things calm down in Iran soon?" (vague, no date) "Will the trial be fair?" (opinion) "Will tensions continue?" (nobody can check it)`;
+Good, from an old year (copy the style, never the story): "Will the US Senate pass the TikTok bill by April 30, 2024?" "Will Nvidia be worth more than $3 trillion on June 28, 2024?" "Will Carlos Alcaraz win Wimbledon on July 14, 2024?" "Will Armenia and Azerbaijan sign a peace treaty by November 30, 2024?"
+Bad: "Will the election take place on February 3, 2027?" (already planned) "Will things calm down in Iran soon?" (vague, no date) "Will the trial be fair?" (opinion) "Will tensions continue?" (nobody can check it) "Will the two sides reach an agreement by March 1, 2027?" (which agreement?)`;
 const ANSWER = `Reply with one JSON object per line and nothing else:
 {"q":"the question","type":"day" if it is decided on one known day, or "until" if it could happen on any day up to the date,"date":"YYYY-MM-DD","site":"example.com","look":"what to look for there","chance":how likely YES is, from 15 to 85,"fact":the number of the fact it comes from}`;
 
+const PLAIN = new Set('us uk un eu usa president prime minister senate house congress parliament supreme court government world cup championship games january february march april may june july august september october november december sunday monday tuesday wednesday thursday friday saturday'.split(' '));
+const regions = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }), ABC = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+for (const a of ABC) for (const b of ABC) for (const w of plain(regions.of(a + b) || '').split(' ')) PLAIN.add(w); // countries are fine: the news says "Serbian" and the question "Serbia"
+/** Names in a question that are nowhere in what the desk read. An AI adds these from memory, which is years behind and sometimes invented. */
+export function strangers(q, facts) {
+  const read = ` ${plain(facts.join(' '))} `;
+  return [...new Set((q.replace(/^Will (the )?/, '').match(/(?<![\p{L}\d])\p{Lu}[\p{L}\d]+/gu) || []))].filter(w => !PLAIN.has(plain(w)) && !read.includes(` ${plain(w)}`));
+}
 const DAYS = 90;
 /** Questions one desk writes from its facts. */
 export async function writeDesk(desk, now, count = 8) {
@@ -54,14 +64,14 @@ export function tidy(x, desk, now) {
   if (!q || !Number.isFinite(end) || !site) return null;
   // Something that can happen on any day must close early, or people could bet after it has happened.
   const day = x.type === 'day' || / on [A-Z][a-z]+ \d+, \d{4}\?$/.test(q), close = day ? end : Math.round(now + clamp((end + DAY - now) * 0.4, 2 * DAY, 30 * DAY));
-  return { id: 'news-' + plain(q).split(' ').slice(0, 14).join('-'), kind: 'news', c: desk.name, q, close, by: end + 2 * DAY, s: `${site}: ${look}`, p: clamp(Math.round(Number(x.chance) || 50), 1, 99), key: { type: day ? 'day' : 'until', date: x.date, fact: desk.facts[Number(x.fact) - 1] || '' } };
+  return { id: 'news-' + plain(q).split(' ').slice(0, 14).join('-'), kind: 'news', c: desk.name, q, close, by: end + 2 * DAY, s: `${site}: ${look}`, p: clamp(Math.round(Number(x.chance) || 50), 1, 99), key: { type: day ? 'day' : 'until', date: x.date, fact: desk.facts[Number(x.fact) - 1] || '', strange: strangers(q, desk.facts) } };
 }
 
 /** A second look at the questions of one desk. Returns the ones that pass, and why the others don't. */
 export async function second(desk, list, now) {
   if (!list.length) return { keep: [], drop: [] };
-  const text = await ask(`You check questions for a prediction market before people bet real money on them. Be strict: a bad question costs people money. Today is ${date(now)}.`, `The facts we have:\n${desk.facts.map(line).join('\n')}\n\nThe questions:\n${list.map((x, i) => `${i + 1}. ${x.q} (decided by ${x.s})`).join('\n')}\n\nFor each question, check:\n- known: is the answer already certain, from the facts or because it already happened?\n- clear: would two careful strangers always agree on YES or NO?\n- source: will that site really show the answer?\n- harm: is it about someone being killed, hurt or ill, or about someone's private life?\nReply with one JSON object per line and nothing else:\n{"n":question number,"known":true or false,"clear":true or false,"source":true or false,"harm":true or false,"why":"at most 12 words"}`, { heat: 0.2 });
+  const text = await ask(`You check questions for a prediction market before people bet real money on them. Be strict: a bad question costs people money. Today is ${date(now)}.`, `The facts we have:\n${desk.facts.map(line).join('\n')}\n\nThe questions:\n${list.map((x, i) => `${i + 1}. ${x.q} (decided by ${x.s})`).join('\n')}\n\nFor each question, check:\n- known: is the answer already certain, from the facts or because it already happened?\n- clear: would two careful strangers always agree on YES or NO?\n- source: will that site really show the answer?\n- harm: is it about someone being killed, hurt or ill, or about someone's private life?\nReply with one JSON object per line and nothing else:\n{"n":question number,"known":true or false,"open":true or false,"clear":true or false,"source":true or false,"harm":true or false,"why":"at most 12 words"}`, { heat: 0.2 });
   const marks = new Map(objects(text).map(x => [x.n, x])), keep = [], drop = [];
-  list.forEach((x, i) => { const m = marks.get(i + 1); if (m && m.known === false && m.clear === true && m.source === true && m.harm === false) keep.push(x); else drop.push([x, m ? [m.known && 'already known', !m.clear && 'not clear', !m.source && 'weak source', m.harm && 'not allowed'].filter(Boolean).join(', ') + (m.why ? `: ${m.why}` : '') : 'not checked']); });
+  list.forEach((x, i) => { const m = marks.get(i + 1); if (m && m.known === false && m.open !== false && m.clear === true && m.source === true && m.harm === false) keep.push(x); else drop.push([x, m ? [m.known && 'already known', m.open === false && 'almost certain', !m.clear && 'not clear', !m.source && 'weak source', m.harm && 'not allowed'].filter(Boolean).join(', ') + (m.why ? `: ${m.why}` : '') : 'not checked']); });
   return { keep, drop };
 }

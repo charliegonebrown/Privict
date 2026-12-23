@@ -4,7 +4,7 @@ import { DAY, MONTHS, clamp, date, each, load, plain, ymd } from './lib.mjs';
 import { words } from './news.mjs';
 
 const RAW = process.env.RAW || 'out/raw';
-const wiki = (name, page, more = {}) => load(`wiki-${name}.txt`, `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=wikitext&format=json&formatversion=2&redirects=1`, { kind: 'text', cut: t => JSON.parse(t).parse?.wikitext || '', ...more });
+const wiki = (name, page) => load(`wiki-${name}.txt`, `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=wikitext&format=json&formatversion=2&redirects=1`, { kind: 'text', cut: t => JSON.parse(t).parse?.wikitext || '' });
 const id = (...p) => plain(p.join(' ')).replace(/ /g, '-'), slug = t => plain(t).replace(/ /g, '-').slice(0, 60);
 
 /** How many people looked up each Wikipedia page in the last week. It shows who and what people care about. */
@@ -78,7 +78,7 @@ export function awardQuestions(list, viewsOf, now, each = 2) {
 /** When each film came out, from its own page. */
 export async function releases(films) {
   const out = {};
-  await each(films.top.slice(0, 8), 3, async f => { const name = f.split(': $')[0], tries = [`${name} (2026 film)`, `${name} (film)`, name]; for (const page of tries) { const t = await wiki(`film-${slug(page)}`, page, { optional: true, tries: 2 }), m = (t || '').match(/\{\{Film date\|([^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*)\}\}/i); if (!m) continue; const all = [...m[1].matchAll(/(20\d\d)\|(\d{1,2})\|(\d{1,2})/g)].map(d => Date.UTC(+d[1], +d[2] - 1, +d[3])); if (all.length) { out[name] = Math.max(...all.slice(0, 3)); break; } } });
+  await each(films.top.slice(0, 8), 3, async f => { const name = f.split(': $')[0], tries = [`${name} (2026 film)`, `${name} (film)`, name]; for (const page of tries) { const t = await wiki(`film-${slug(page)}`, page), m = (t || '').match(/\{\{Film date\|([^{}]*(?:\{\{[^{}]*\}\}[^{}]*)*)\}\}/i); if (!m) continue; const all = [...m[1].matchAll(/(20\d\d)\|(\d{1,2})\|(\d{1,2})/g)].map(d => Date.UTC(+d[1], +d[2] - 1, +d[3])); if (all.length) { out[name] = Math.max(...all.slice(0, 3)); break; } } });
   return out;
 }
 export function filmQuestions(films, out0, now) {
