@@ -8,6 +8,7 @@
   "functions": {
     "api/preview.mjs": { "includeFiles": "docs/{index.html,chain.json,names.js}", "maxDuration": 10 }
   },
+  "redirects": [{ "source": "/og.png", "destination": "/og.jpg", "permanent": false }],
   "rewrites": [
     { "source": "/find", "destination": "https://gamma-api.polymarket.com/public-search" },
     { "source": "/rules/:id(\\d{1,12})", "destination": "https://gamma-api.polymarket.com/markets/:id" },
