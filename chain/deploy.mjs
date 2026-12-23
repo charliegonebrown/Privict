@@ -5,35 +5,61 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { hash, json } from 'starknet';
 import { Chain, STRK, hex, same, tx, u256 } from '../docs/starknet.js';
-import { RPC, TOKEN, balance, box, declare, exists, send, strk } from './lib.mjs';
+import { RPC, TOKEN, balance, box, declare, exists, reason, send, strk } from './lib.mjs';
 
 const PINNED = new URL('../docs/chain.json', import.meta.url), PARTS = ['market', 'pitches', 'groups', 'names'];
 const NEEDED = 60n * STRK;
 const saved = () => (existsSync(PINNED) ? JSON.parse(readFileSync(PINNED, 'utf8')) : null);
 
-/** Works out where this version's contracts belong. An address depends only on the code and settings, so running twice can't make two copies. */
+/** Where a contract belongs. The address depends only on its code and settings, so running twice can't make two copies. */
+function part(name, args, salt) {
+  const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));
+  const calldata = args.map(hex), contract = file('contract_class'), classHash = hash.computeContractClassHash(contract), address = hash.calculateContractAddressFromHash(salt, classHash, calldata, 0);
+  return { name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address };
+}
+const namesPart = () => part('PrivictNames', [], '0x1');
+/** Works out where this version's contracts belong. */
 export function plan(house, admin) {
-  const list = [];
-  const add = (name, args, salt) => {
-    const file = kind => json.parse(readFileSync(new URL(`release/${name}.${kind}.json`, import.meta.url), 'utf8'));
-    const calldata = args.map(hex), contract = file('contract_class'), classHash = hash.computeContractClassHash(contract), address = hash.calculateContractAddressFromHash(salt, classHash, calldata, 0);
-    list.push({ name, calldata, salt, contract, casm: () => file('compiled_contract_class'), classHash, address });
-    return address;
-  };
+  const list = [], add = (...what) => { list.push(part(...what)); return list.at(-1).address; };
   const market = add('PrivictMarket', [house, house, admin, TOKEN, ...u256(STRK), ...u256(5n * STRK), 200], '0x3');
   const pitches = add('PrivictPitches', [house, house, 3], '0x2'); // owner, AI reviewer, votes needed
-  const groups = add('PrivictGroups', [TOKEN, market], '0x2'), names = add('PrivictNames', [], '0x1');
+  const groups = add('PrivictGroups', [TOKEN, market], '0x2');
+  list.push(namesPart());
+  const names = list.at(-1).address;
   return { list, config: { network: 'Starknet Sepolia', chainId: '0x534e5f5345504f4c4941', rpc: RPC, explorer: 'https://sepolia.voyager.online', token: TOKEN, house, market, pitches, groups, names } };
 }
 
 /** Returns the contract addresses, or null if the updater needs test STRK first. */
 export async function contracts(provider, me) {
   const pinned = saved(), missingFrom = async list => { const gone = []; for (const p of list) if (!(await exists(provider, p.address))) gone.push(p); return gone; };
+  const put = async list => {
+    await me.ensureDeployed();
+    for (const p of list) {
+      try { await declare(p.contract, p.casm()); } catch (error) { throw new Error(`Could not prepare ${p.name}.\n\n${error.message}`); }
+      console.log('Prepared', p.name);
+    }
+    const { transaction_hash } = await me.deploy(list.map(p => ({ classHash: p.classHash, constructorCalldata: p.calldata, salt: p.salt, unique: false })));
+    const receipt = await provider.waitForTransaction(transaction_hash);
+    if (receipt.execution_status === 'REVERTED') throw new Error(receipt.revert_reason);
+    if ((await missingFrom(list)).length) throw new Error('The contracts are not at the expected addresses.');
+  };
   const admin = (process.env.ADMIN_ADDRESS || '').trim();
   /** Until the admin wallet accepts, make sure it has been invited. */
   const invite = async c => { const calls = tx.inviteAdmin(c, admin, await new Chain(c).roles(), me.address); if (calls.length) await send(me, calls); };
   // Once the saved contracts are on Starknet, nothing is ever deployed again.
-  if (pinned && !(await missingFrom(PARTS.map(k => ({ address: pinned[k] })))).length) { if (admin) await invite(pinned); return pinned; }
+  const gone = pinned && await missingFrom(PARTS.map(k => ({ k, address: pinned[k] })));
+  // Names in groups are an extra. Everything else works without them, so a problem with them never holds up payouts.
+  if (gone?.length === 1 && gone[0].k === 'names') {
+    gone.pop();
+    try {
+      const names = namesPart();
+      if (!same(names.address, pinned.names)) throw new Error("The address saved in docs/chain.json isn't the one in this version.");
+      if (await balance(me.address) < NEEDED) throw new Error(`The updater needs at least ${strk(NEEDED)} test STRK first.`);
+      await put([names]);
+      console.log('Names in groups are live.');
+    } catch (error) { console.error('Names in groups have to wait.', reason(error)); }
+  }
+  if (gone && !gone.length) { if (admin) await invite(pinned); return pinned; }
 
   if (!/^0x[0-9a-f]{50,64}$/i.test(admin)) throw new Error("ADMIN_ADDRESS must be your wallet's public Starknet address. It starts with 0x.");
   if (same(admin, me.address)) throw new Error("ADMIN_ADDRESS must be your own wallet, not the updater's account.");
@@ -47,15 +73,7 @@ export async function contracts(provider, me) {
       box(['SEND TEST STRK TO THIS ADDRESS', '', me.address, '', `It has ${strk(funds)} and needs at least ${strk(NEEDED)}.`, 'Get it at https://faucet.starknet.io (choose Sepolia). Never send real STRK.', 'The next update will carry on by itself, within about 5 minutes.']);
       return null;
     }
-    await me.ensureDeployed();
-    for (const p of missing) {
-      try { await declare(p.contract, p.casm()); } catch (error) { throw new Error(`Could not prepare ${p.name}.\n\n${error.message}`); }
-      console.log('Prepared', p.name);
-    }
-    const { transaction_hash } = await me.deploy(missing.map(p => ({ classHash: p.classHash, constructorCalldata: p.calldata, salt: p.salt, unique: false })));
-    const receipt = await provider.waitForTransaction(transaction_hash);
-    if (receipt.execution_status === 'REVERTED') throw new Error(receipt.revert_reason);
-    if (!(await exists(provider, config.market))) throw new Error('The contracts are not at the expected addresses.');
+    await put(missing);
     console.log('Contracts are live.');
   }
 
