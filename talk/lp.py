@@ -33,7 +33,7 @@ if __name__=='__main__':
     for x in JOB:
         im=cv2.cvtColor(cv2.imread(x['image']),cv2.COLOR_BGR2RGB); c,_=crop(im,x['box'],512); F=Face(c); print(x['name'],'pitch %.1f yaw %.1f roll %.1f'%tuple(float(F.i[k]) for k in('pitch','yaw','roll')),'scale %.2f'%float(F.i['scale']))
         T=[c]; tab=[dict(),dict(a=50),dict(a=100),dict(a=-40),dict(e=15),dict(o=15),dict(a=60,o=15),dict(a=-30,smile=1.0),dict(blink=-18),dict(brow=12),dict(brow=-9),dict(yaw=12),dict(yaw=-12),dict(pitch=10),dict(a=80,brow=10,pitch=-8,yaw=6)]
-        import time; t=time.time()
+        tab=x.get('tab') or tab; import time; t=time.time()
         for k in tab: T.append(F(**k))
         say(x['name'],'one picture takes',round((time.time()-t)/len(tab),2),'s')
-        T=[cv2.resize(v,(400,400),interpolation=cv2.INTER_AREA) for v in T]; f=f"{OUT}{x['name']}.jpg"; cv2.imwrite(f,cv2.cvtColor(np.vstack([np.hstack(T[i:i+8]) for i in(0,8)]),cv2.COLOR_RGB2BGR),[1,92]); back(WHO,[f])
+        T=[cv2.resize(v,(400,400),interpolation=cv2.INTER_AREA) for v in T]; f=f"{OUT}{x['name']}.jpg"; cv2.imwrite(f,cv2.cvtColor(np.vstack([np.hstack((T+[T[0]*0]*(-len(T)%8))[i:i+8]) for i in range(0,len(T),8)]),cv2.COLOR_RGB2BGR),[1,92]); back(WHO,[f])

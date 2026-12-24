@@ -29,18 +29,20 @@ def at24(M,n):                                                                  
 LIP=[6,12,14,17,19,20]; EYE=[11,13,15,16,18]
 def keyed(k,n):                                                                        # hand-set acting: [[frame, value], ...], smooth between
     if not isinstance(k,(list,tuple)): return np.full(n,float(k))
+    if not isinstance(k[0],(list,tuple)): y=np.array(k,float); return np.concatenate([y,np.full(max(0,n-len(y)),y[-1])])[:n]
     from scipy.interpolate import PchipInterpolator as Pi; x=np.array([p[0] for p in k],float); y=np.array([p[1] for p in k],float); return np.full(n,y[0]) if len(x)<2 else Pi(x,y)(np.clip(np.arange(n),x[0],x[-1]))
-def render(F,M,n,x):                                                                    # F: one face, or one for every frame of a moving picture
+LD=14                                                                                  # pictures of silence before every shot, so that a face starts from rest
+def render(F,M,n,x,a0=0):                                                                    # F: one face, or one for every frame of a moving picture
     g=dict(lip=1.0,eye=.6,pose=.6,rest=.25); g.update(x.get('gain',{})); K={p:keyed(v,n) for p,v in x.get('keys',{}).items()}; o=[]; m=np.full((21,1),g['rest']); m[LIP]=g['lip']; m[EYE]=g['eye']; many=isinstance(F,list); dl=None
     if M is not None:
-        ref=x.get('ref'); q=max(2,int(x.get('t0',.3)*25)-2); E=at24(M,n); E0=M['exp'][:q].mean(0) if ref is None else M['exp'][ref]; P0={p:M[p].mean() for p in('pitch','yaw','roll')}; T0_=M['t'].mean(0)
+        ref=x.get('ref'); q=max(2,int((x.get('t0',.3)+LD/24)*25)-3); E={k:v[LD:] for k,v in at24(M,n+LD).items()}; E0=M['exp'][:q].mean(0) if ref is None else M['exp'][ref]; P0={p:M[p].mean() for p in('pitch','yaw','roll')}; T0_=M['t'].mean(0)
     if 'ratio' in x and not many: dl=W.retarget_lip(F.xs,torch.tensor([[x['ratio'],0.]]).float())     # how far the drawn mouth is open: shut it first
     if many:                                                                           # steady the measured numbers of the moving face, and give it the lips of the chosen quiet moment
         from scipy.ndimage import gaussian_filter1d as gs; sm=x.get('smooth',1.2); Q={k:torch.from_numpy(gs(np.concatenate([f.i[k].reshape(1,-1).numpy() for f in F]),sm,axis=0)).float() for k in F[0].i}
         L0=F[x['quiet']].i['exp'][0,LIP].clone() if 'quiet' in x else None
         for j,f in enumerate(F):
             f.i={k:Q[k][j].reshape(f.i[k].shape) for k in f.i}; f.xs=W.transform_keypoint(f.i); f.R=get_rotation_matrix(f.i['pitch'],f.i['yaw'],f.i['roll'])
-    for t in range(n):
+    for t in range(a0,n):
         f=F[t] if many else F; k={p:float(v[t]) for p,v in K.items()}; d=torch.zeros(1,21,3); pose=dict(pitch=0.,yaw=0.,roll=0.); mv=[0.,0.]
         if M is not None:
             d=torch.from_numpy((E['exp'][t]-E0)*m).float()[None]; pose={p:(E[p][t]-P0[p])*g['pose'] for p in pose}; mv=[(E['t'][t][c]-T0_[c])*g['pose'] for c in(0,1)]
@@ -62,10 +64,12 @@ if __name__=='__main__':
             if many: Y=clip(x['clip'],x.get('from',0),n,x.get('w',1920)); C5=[crop(Y[j],B[j] if B is not None else bx,512)[0] for j in range(n)]; F=[Face(c) for c in C5]; c=C5[0]; say('faces found',n)
             else: im=cv2.cvtColor(cv2.imread(x['image']),cv2.COLOR_BGR2RGB); c,_=crop(im,bx,512); F=Face(c)
             if not x.get('audio'):
-                t=time.time(); y=render(F,None,n,x); say(x['name'],'silent acting',round((time.time()-t)/n,2),'s each'); f=f"{OUT}{x['name']}.mp4"; video(big(y) if x.get('big',1) else y,f,24,11); back(WHO,[f]); continue
-            a=np.concatenate([np.zeros(int(x.get('t0',.3)*16000),np.float32),sound(x['audio'])])
+                t=time.time(); y=render(F,None,n,x,x.get('a',0)); say(x['name'],'silent acting',round((time.time()-t)/len(y),2),'s each'); f=f"{OUT}{x['name']}.mp4"; video(big(y) if x.get('big',1) else y,f,24,11); back(WHO,[f]); continue
+            a=np.concatenate([np.zeros(int((x.get('t0',.3)+LD/24)*16000),np.float32),sound(x['audio'])])
             src=CH['x_s_info_lst'][0]
-            for s in x.get('seeds',[1]):
-                M=motion(a,n/24+.3,x.get('emo',4),s,src); np.savez(f"{OUT}{x['name']}_{s}.npz",**M); v=M['exp'][:,19,1]; print(x['name'],s,'jaw',np.round((v-v[:5].mean())*1000).astype(int).tolist()); t=time.time(); y=render(F,M,n,x); say(x['name'],s,'faces',y.shape,round((time.time()-t)/n,2),'s each'); f=f"{OUT}{x['name']}_{s}.mp4"; t=time.time(); video(big(y) if x.get('big',1) else y,f,24,11); say('sharpened',round(time.time()-t)); back(WHO,[f,f"{OUT}{x['name']}_{s}.npz"])
+            v=np.sqrt(np.convolve(a**2,np.ones(640)/640,'same')); best=[]
+            for s in x.get('tries',range(1,9)):
+                M=motion(a,(n+LD)/24+.3,x.get('emo',4),s,src); m=len(M['yaw']); ev=np.array([v[int(i*640):int(i*640)+640].mean() if int(i*640)<len(v) else 0 for i in range(m)]); ev=np.minimum(ev/np.percentile(ev[ev>.1*ev.max()],80),1); j=M['exp'][:,19,1]; j=j-j[:max(2,int((x.get('t0',.3)+LD/24)*25)-3)].mean(); c0=max(np.corrcoef(j[k:],ev[:m-k])[0,1] for k in(0,1,2)); q=ev<.05; best.append((c0-1.5*max(0,float(np.abs(j[q]).mean())/(np.percentile(j,95)+1e-6)-.15),s,M)); print(x['name'],'take',s,'follows the voice',round(c0,2),'widest',round(float(np.percentile(j,97)*1000)))
+            best.sort(key=lambda q:-q[0]); _,s,M=best[x.get('rank',0)]; np.savez(f"{OUT}{x['name']}.npz",**M); a0=x.get('a',0); t=time.time(); y=render(F,M,n,x,a0); say(x['name'],s,'faces',y.shape,round((time.time()-t)/len(y),2),'s each'); f=f"{OUT}{x['name']}.mp4"; t=time.time(); video(big(y) if x.get('big',1) else y,f,24,11); say('sharpened',round(time.time()-t)); back(WHO,[f,f"{OUT}{x['name']}.npz"])
         except Exception:
             import traceback; traceback.print_exc()

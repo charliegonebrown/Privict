@@ -1,78 +1,579 @@
 {
- "a1": [
+ "l2": [
   {
-   "prog": "act",
-   "name": "fr1",
-   "image": "stills/fr1.jpg",
+   "prog": "lp",
+   "name": "c1",
+   "image": "stills/crowd.jpg",
    "box": [
-    775,
-    255,
-    330
+    408,
+    535,
+    420
    ],
-   "audio": "talk/voice/fr1.flac",
-   "t0": 0.3,
-   "n": 50,
-   "emo": 4,
-   "seeds": [
-    1
-   ],
-   "try": 3
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
+   ]
   },
   {
-   "prog": "act",
-   "name": "jp2",
-   "image": "stills/jp2.jpg",
+   "prog": "lp",
+   "name": "c3",
+   "image": "stills/crowd.jpg",
    "box": [
-    860,
-    300,
-    720
+    950,
+    555,
+    300
    ],
-   "audio": "talk/voice/jp2.flac",
-   "t0": 0.3,
-   "n": 55,
-   "emo": 6,
-   "seeds": [
-    1
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "c11",
+   "image": "stills/crowd.jpg",
+   "box": [
+    1090,
+    335,
+    240,
+    14
+   ],
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
    ]
   }
  ],
- "a2": [
+ "l3": [
   {
-   "prog": "act",
-   "name": "afro",
-   "image": "stills/afro.jpg",
+   "prog": "lp",
+   "name": "c10",
+   "image": "stills/crowd.jpg",
    "box": [
-    625,
-    385,
-    620
+    930,
+    240,
+    240,
+    20
    ],
-   "audio": "talk/voice/afro.flac",
-   "t0": 0.3,
-   "n": 84,
-   "emo": 3,
-   "seeds": [
-    1
-   ],
-   "os": "ubuntu-latest",
-   "ratio": 0.35
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
+   ]
   },
   {
-   "prog": "act",
-   "name": "buzz",
-   "image": "stills/buzz.jpg",
+   "prog": "lp",
+   "name": "c2",
+   "image": "stills/crowd.jpg",
    "box": [
-    945,
-    240,
-    620
+    690,
+    490,
+    300
    ],
-   "audio": "talk/voice/buzz.flac",
-   "t0": 0.3,
-   "n": 76,
-   "emo": 0,
-   "seeds": [
-    1
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "soft",
+   "image": "stills/soft.jpg",
+   "box": [
+    690,
+    300,
+    640,
+    20
    ],
-   "ratio": 0.45
+   "tab": [
+    {},
+    {
+     "gx": 12
+    },
+    {
+     "gx": -12
+    },
+    {
+     "gy": 10
+    },
+    {
+     "gy": -10
+    },
+    {
+     "dx": 0.03
+    },
+    {
+     "dy": 0.03
+    },
+    {
+     "roll": 8
+    },
+    {
+     "pitch": 8
+    },
+    {
+     "pitch": -8
+    },
+    {
+     "yaw": 9
+    },
+    {
+     "yaw": -9
+    },
+    {
+     "blink": 6
+    },
+    {
+     "blink": -18
+    },
+    {
+     "brow": 13
+    },
+    {
+     "brow": -9
+    },
+    {
+     "a": 78,
+     "brow": 13,
+     "blink": 5,
+     "pitch": -5
+    },
+    {
+     "smile": 1.05,
+     "a": 40,
+     "blink": -9,
+     "pitch": -5,
+     "brow": 5
+    },
+    {
+     "blink": -18,
+     "e": 14,
+     "brow": -9,
+     "roll": 5,
+     "yaw": 7,
+     "pitch": 5
+    },
+    {
+     "a": 95,
+     "brow": -8,
+     "e": 10,
+     "pitch": -4
+    },
+    {
+     "a": 30,
+     "o": 5
+    },
+    {
+     "o": 15
+    },
+    {
+     "size": 1.04
+    }
+   ]
   }
  ]
 }
