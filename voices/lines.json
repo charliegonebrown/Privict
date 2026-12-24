@@ -1,0 +1,30 @@
+{
+ "krb": {
+  "lang": "ko",
+  "takes": 10,
+  "main": "들어간다, 들어간다!",
+  "desc": [
+   "A Korean woman, about forty, thrilled, urging the ball into the goal, bright clear voice, natural Korean",
+   "A Korean office woman of forty, excited and happy, clear studio recording",
+   "A Korean woman, forty-five, breathless with excitement, clear studio recording"
+  ]
+ },
+ "usc": {
+  "lang": "en",
+  "takes": 10,
+  "main": "Overtime! I'm telling you, overtime!",
+  "desc": [
+   "An American man from New York, about sixty, a barber, low warm gravelly voice, amused, certain, clear studio recording",
+   "An American man, about sixty, rich deep voice, laughing, completely sure of himself, clear studio recording"
+  ]
+ },
+ "eg1d": {
+  "lang": "ar",
+  "takes": 8,
+  "main": "مين هيكسب؟",
+  "desc": [
+   "An Egyptian man from Cairo, about thirty, friendly, curious, clear studio recording",
+   "An Egyptian man in his thirties, warm, asking a friend a question, clear studio recording"
+  ]
+ }
+}

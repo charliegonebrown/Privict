@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [jp2b-usb, eg1b-eg1c, eg2b-brb, mx1b-mx2b]
+        who: [krb, usc, eg1d]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
