@@ -1,0 +1,52 @@
+[
+{
+"id": "run",
+"lang": "en",
+"heard": "No, no, no!"
+},
+{
+"id": "buzz",
+"lang": "en",
+"heard": "Number nine scores, I swear."
+},
+{
+"id": "eg1",
+"lang": "ar",
+"heard": "مين هي فواص"
+},
+{
+"id": "br",
+"lang": "pt",
+"heard": "Vai, vai, vai."
+},
+{
+"id": "kr",
+"lang": "ko",
+"heard": "도루가 다운 도루가 다운"
+},
+{
+"id": "us",
+"lang": "en",
+"heard": "Over time. I'm telling you, over time."
+},
+{
+"id": "shoot",
+"lang": "en",
+"heard": "Shoot! Shoot it!"
+},
+{
+"id": "name",
+"lang": "en",
+"heard": "Privict."
+},
+{
+"id": "line",
+"lang": "en",
+"heard": "Bet on what happens next."
+},
+{
+"id": "name and line",
+"lang": "en",
+"heard": "Privict. Bet on what happens next."
+}
+]
