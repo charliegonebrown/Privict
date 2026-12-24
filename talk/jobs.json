@@ -1,0 +1,177 @@
+{
+ "l1": [
+  {
+   "prog": "lp",
+   "name": "jp2",
+   "image": "stills/jp2.jpg",
+   "box": [
+    860,
+    300,
+    720
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "fr1",
+   "image": "stills/fr1.jpg",
+   "box": [
+    775,
+    255,
+    330
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "afro",
+   "image": "stills/afro.jpg",
+   "box": [
+    625,
+    385,
+    620
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "buzz",
+   "image": "stills/buzz.jpg",
+   "box": [
+    945,
+    240,
+    620
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "eg2",
+   "image": "stills/eg2.jpg",
+   "box": [
+    830,
+    360,
+    760
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "fr2",
+   "image": "stills/fr2.jpg",
+   "box": [
+    1040,
+    320,
+    720
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "in2",
+   "image": "stills/in2.jpg",
+   "box": [
+    735,
+    500,
+    820
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "mx2",
+   "image": "stills/mx2.jpg",
+   "box": [
+    705,
+    215,
+    420
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "soft",
+   "image": "stills/soft.jpg",
+   "box": [
+    705,
+    290,
+    700,
+    -14
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "jp1",
+   "image": "stills/jp1.jpg",
+   "box": [
+    775,
+    190,
+    380
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "mx1",
+   "image": "stills/mx1.jpg",
+   "box": [
+    735,
+    250,
+    450
+   ]
+  },
+  {
+   "prog": "lp",
+   "name": "kid",
+   "image": "stills/kid.jpg",
+   "box": [
+    675,
+    195,
+    360
+   ]
+  }
+ ],
+ "f1": [
+  {
+   "prog": "fh",
+   "name": "afro_pro",
+   "image": "stills/afro.jpg",
+   "box": [
+    640,
+    400,
+    700
+   ],
+   "audio": "talk/voice/afro.flac",
+   "model": "pro"
+  },
+  {
+   "prog": "fh",
+   "name": "fr1_lite",
+   "image": "stills/fr1.jpg",
+   "box": [
+    775,
+    290,
+    400
+   ],
+   "audio": "talk/voice/fr1.flac",
+   "model": "lite"
+  }
+ ],
+ "e1": [
+  {
+   "prog": "em",
+   "name": "afro",
+   "image": "stills/afro.jpg",
+   "size": [
+    768,
+    432
+   ],
+   "audio": "talk/voice/afro.flac",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art. A Black man with a big round black afro and a short beard leans forward and asks a question loudly in English with an excited smile. He talks with clear mouth movements, blinks, raises his eyebrows and tilts his head. People behind him listen quietly."
+  }
+ ],
+ "e2": [
+  {
+   "prog": "em",
+   "name": "buzz",
+   "image": "stills/buzz.jpg",
+   "size": [
+    768,
+    432
+   ],
+   "audio": "talk/voice/buzz.flac",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art. A man with very short black hair and stubble, seen from the side, hits the table with his fist and shouts angrily. He talks with clear mouth movements, his jaw opens and shuts, his eyebrows frown. The people behind him watch."
+  }
+ ]
+}

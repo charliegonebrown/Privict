@@ -1,0 +1,31 @@
+# A temporary job that speaks the lines of the ad. Nothing here touches the site.
+name: Ad voices (temporary)
+on:
+  push:
+    branches: [voice-tmp]
+    paths: ["voices/lines.json"]
+permissions:
+  contents: write
+jobs:
+  speak:
+    name: ${{ matrix.who }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [jp2b-usb, eg1b-eg1c, eg2b-brb, mx1b-mx2b]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
+      - run: pip install -q "torch==2.7.1" "torchaudio==2.7.1" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q "torch==2.7.1" "torchaudio==2.7.1" voxcpm soundfile faster-whisper librosa && pip install -q speechbrain || true
+      - run: python voices/voice.py ${{ matrix.who }}
+      - name: Hand the takes back as each voice finishes
+        if: always()
+        run: |
+          git config user.name "voice job"; git config user.email "voice@users.noreply.github.com"
+          [ -d voices/out ] || exit 0; rm -rf /tmp/o; cp -r voices/out /tmp/o; for i in $(seq 14); do git fetch -q origin voice-tmp && git reset -q --hard origin/voice-tmp && mkdir -p voices/out && cp -r /tmp/o/* voices/out/ && git add -f voices/out && git commit -qm "Voice: ${{ matrix.who }}" && git push -q origin HEAD:voice-tmp && break; sleep $((RANDOM % 9 + 3)); done
