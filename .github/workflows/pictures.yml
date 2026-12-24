@@ -1,0 +1,51 @@
+# A temporary job that draws the pictures for the Privict ad. Nothing here touches the site.
+name: Ad pictures (temporary)
+on:
+  push:
+    branches: [voice-tmp]
+    paths: ["pictures/jobs.json"]
+permissions:
+  contents: write
+env:
+  SD: d38b39e93e556918208dbebd7c749d957ade1ed8
+jobs:
+  tools:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ids
+        run: echo "ids=$(python3 -c "import json;print(json.dumps(list(json.load(open('pictures/jobs.json')).keys())))")" >> "$GITHUB_OUTPUT"
+      - id: c
+        uses: actions/cache@v4
+        with: { path: bin, key: "sd-${{ env.SD }}-n2" }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)|Flags" | cut -c1-400
+          git clone -q https://github.com/leejet/stable-diffusion.cpp sd && cd sd && git checkout -q $SD && git submodule update --init --recursive --depth 1 -q ggml thirdparty/libwebp thirdparty/libwebm 2>&1 | tail -2
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DSD_OPENSSL=OFF 2>&1 | grep -iE "arm|error|warn|native|march|mcpu" | head -20
+          cmake --build build --config Release -j4 --target sd-cli 2>&1 | tail -3
+          mkdir -p ../bin && cp build/bin/sd-cli ../bin/
+      - uses: actions/upload-artifact@v4
+        with: { name: sd, path: bin, retention-days: 3 }
+  draw:
+    needs: tools
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        id: ${{ fromJson(needs.tools.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sd, path: bin }
+      - run: |
+          chmod +x bin/sd-cli; df -h / | tail -1; free -g | sed -n 2p
+          sudo apt-get -qq install -y ffmpeg > /dev/null 2>&1; python3 -m pip install -q --break-system-packages pillow > /dev/null 2>&1; true
+      - env:
+          WHO: ${{ matrix.id }}
+        run: python3 -u pictures/run.py "$WHO"
