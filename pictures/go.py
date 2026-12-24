@@ -32,3 +32,13 @@ if clips:
     for x in clips:
         try: r=subprocess.run(['ffmpeg','-v','error','-i',x['clip'],'-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True); y=np.frombuffer(r.stdout,np.uint8).reshape(-1,x.get('h',544),x.get('w',960),3); f=f"{OUT}{x['name']}.mp4"; move.film(n(y),f); back([f])
         except Exception: traceback.print_exc()
+
+hear=[x for x in JOB if x['kind']=='listen']
+if hear:                                                 # a machine listens to the finished sound and writes down what it understands
+    import torch, numpy as np; torch.set_num_threads(4); torch.set_grad_enabled(False)
+    from transformers import WhisperProcessor, WhisperForConditionalGeneration as W; n='openai/whisper-large-v3-turbo'; P=WhisperProcessor.from_pretrained(n); m=W.from_pretrained(n,torch_dtype=torch.float32).eval()
+    for x in hear:
+        r=subprocess.run(['ffmpeg','-v','error','-i',x['file'],'-ac','1','-ar','16000','-f','f32le','-'],capture_output=True); a=np.frombuffer(r.stdout,np.float32); o=[]
+        for s in x['parts']:
+            f=P(a[int(s['a']*16000):int(s['b']*16000)],sampling_rate=16000,return_tensors='pt').input_features; t=m.generate(f,language=s['lang'],task='transcribe',max_new_tokens=80); w=P.batch_decode(t,skip_special_tokens=True)[0].strip(); o.append(dict(id=s['id'],lang=s['lang'],heard=w)); print(o[-1],flush=True)
+        f=f"{OUT}{x['name']}.json"; json.dump(o,open(f,'w'),ensure_ascii=False,indent=0); back([f])
