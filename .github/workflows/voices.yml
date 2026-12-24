@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [com-us, afro, buzz, fr1-fr2, jp1-jp2, mx1-mx2, eg1-eg2, in1-in2, br-kr]
+        who: [jp2b-usb, eg1b-eg1c, eg2b-brb, mx1b-mx2b]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
