@@ -21,7 +21,7 @@ def quick():
     U='https://raw.githubusercontent.com/madebyollin/taehv/main/'; os.makedirs('/tmp/t',exist_ok=True)
     for f in('taehv.py','taew2_2_super.pth'): subprocess.run(['curl','-sSfL','--retry','5','-o','/tmp/t/'+f,U+f],check=True)
     sys.path.insert(0,'/tmp/t'); from taehv import TAEHV; return TAEHV('/tmp/t/taew2_2_super.pth').eval()
-def sharp():   # a small network made for cartoons: doubles the size and keeps the lines clean
+def sharp(k=2):   # a small network made for cartoons: doubles the size and keeps the lines clean
     import torch.nn as nn, torch.nn.functional as F
     class Net(nn.Module):
         def __init__(s,f=64,n=16,up=4):
@@ -34,8 +34,8 @@ def sharp():   # a small network made for cartoons: doubles the size and keeps t
             return F.pixel_shuffle(o,s.up)+F.interpolate(x,scale_factor=s.up,mode='nearest')
     p='/tmp/t/e.pth'; subprocess.run(['curl','-sSfL','--retry','5','-o',p,'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-animevideov3.pth'],check=True); n=Net(); n.load_state_dict(torch.load(p,map_location='cpu',weights_only=True)['params']); n.eval()
     def go(y):
-        o=np.empty((len(y),y.shape[1]*2,y.shape[2]*2,3),np.uint8)
-        for i,f in enumerate(y): z=n(torch.from_numpy(f).permute(2,0,1)[None].float()/255); o[i]=(F.avg_pool2d(z,2)[0].clamp(0,1)*255).round().byte().permute(1,2,0).numpy()
+        o=np.empty((len(y),y.shape[1]*k,y.shape[2]*k,3),np.uint8)
+        for i,f in enumerate(y): z=n(torch.from_numpy(f).permute(2,0,1)[None].float()/255); o[i]=((F.avg_pool2d(z,4//k) if k<4 else z)[0].clamp(0,1)*255).round().byte().permute(1,2,0).numpy()
         return o
     return go
 def film(y,f):

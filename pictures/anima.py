@@ -18,5 +18,8 @@ def load(name='anima-turbo-v1.2b.safetensors'):
     with contextlib.redirect_stdout(io.StringIO()): tr=C.convert_transformer('Cosmos-2.0-Diffusion-2B-Text2Image',state_dict=tsd,weights_only=True).to(torch.bfloat16); tc=K.convert_text_conditioner(csd).to(torch.bfloat16)
     pipe=ModularPipeline.from_pretrained('circlestone-labs/Anima-Base-v1.0-Diffusers'); names=list(pipe.component_names); say('parts',names)
     pipe.load_components(names=[n for n in names if n not in('transformer','text_conditioner')],dtype=torch.bfloat16); pipe.update_components(transformer=tr,text_conditioner=tc,guider=ClassifierFreeGuidance(guidance_scale=1.0)); say('ready'); return pipe
-def draw(pipe,prompt,w=1344,h=768,steps=10,seed=1,**k):
-    t=time.time(); o=pipe(prompt=prompt,height=h,width=w,num_inference_steps=steps,generator=torch.Generator().manual_seed(seed),**k); im=o.images[0] if hasattr(o,'images') else o.get('images')[0]; say('drawn in',round(time.time()-t),'s'); return im.convert('RGB')
+def draw(pipe,prompt,w=1344,h=768,steps=10,seed=1,src=None,crop=None,strength=.45,**k):
+    t=time.time()
+    if src:      # closer: part of a finished drawing, drawn again at full size
+        from PIL import Image; im=Image.open(src).convert('RGB'); im=im.crop(crop) if crop else im; k.update(image=im.resize((w,h),Image.LANCZOS),strength=strength)
+    o=pipe(prompt=prompt,height=h,width=w,num_inference_steps=steps,generator=torch.Generator().manual_seed(seed),**k); im=o.images[0] if hasattr(o,'images') else o.get('images')[0]; say('drawn in',round(time.time()-t),'s'); return im.convert('RGB')
