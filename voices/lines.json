@@ -1,12 +1,12 @@
 {
- "krc": {
-  "lang": "ko",
+ "usd": {
+  "lang": "en",
   "takes": 14,
-  "main": "들어간다, 들어간다!",
+  "main": "Overtime. I'm telling you, overtime.",
   "desc": [
-   "A Korean woman, about forty, delighted, talking to her friends, warm clear voice, clear studio recording",
-   "A Korean woman of forty, lively, smiling, certain, clear studio recording",
-   "A Korean woman, about forty-five, low clear voice, thrilled but not screaming, clear studio recording"
+   "A sixty-year-old man from Brooklyn with a very deep bass voice, relaxed and completely sure, talking to a customer, normal speaking volume, clear studio recording",
+   "An older American man, deep low chesty voice, slow, amused, certain, speaking quietly, clear studio recording",
+   "A big American man of about sixty, low rumbling baritone, friendly and confident, normal conversation, clear studio recording"
   ]
  }
 }
