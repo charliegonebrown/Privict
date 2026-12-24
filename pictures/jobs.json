@@ -1,26 +1,189 @@
 {
- "e1": [
+ "f1": [
   {
-   "kind": "draw",
+   "kind": "move",
    "name": "up2",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, black hair, afro, beard, t-shirt, necklace, open mouth, grin, outstretched arms, standing, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot at night in a small packed football viewing centre in Lagos. In the middle, seen from the waist up, a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain cream T-shirt and a thin gold chain has jumped up among the seated crowd with both arms spread wide, shouting a question to everybody with a big grin. Close around him six grown men and women between forty and seventy years old with brown skin turn to him, shout back and point: a broad woman with a patterned orange head wrap, a bald man with a white beard, a heavy man with a moustache and a green shirt, an old man with a flat cap and glasses, a woman with long grey braids and a red dress, a man with short grey dreadlocks. Every face is large, carefully drawn and in full colour. Wooden walls painted violet, a ceiling fan, bare bulbs, violet haze.",
+   "image": "pics/e2/up2_3.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The man with the big black afro and the cream T-shirt stands among the people with his arms spread wide, turns from one to the other and shouts a question, his mouth opens and closes, he throws his hands up. The older men and women around him shout back, point at him, shake their heads and laugh, all moving at once. The camera does not move.",
+   "frames": 49,
    "seeds": [
-    1,
-    2
+    1
    ],
-   "steps": 8
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
   }
  ],
- "e2": [
+ "f2": [
+  {
+   "kind": "move",
+   "name": "afro3",
+   "image": "pics/d2/afro3_3.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The man with the big black afro talks fast and excitedly to the people around him, his mouth opens and closes, his eyebrows jump, he turns his head from one side to the other and lifts his open hand. The older men and women behind him shout, shake their heads and point. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f3": [
+  {
+   "kind": "move",
+   "name": "door2",
+   "image": "pics/d3/door2_1.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. A quiet room. The small man in the big blue T-shirt sits on the wooden crate in the open door, hands between his knees, breathes calmly, lifts his head a little and looks at us. The dark heads of the people in front slowly turn towards him. Dust floats in the violet light. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f4": [
+  {
+   "kind": "move",
+   "name": "kid",
+   "image": "pics/c3/kid2_3.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The small man in the big blue T-shirt sits on the crate and looks up at us with big calm eyes. He blinks once. Then he takes a breath, his shoulders rise, and he slowly opens his mouth as if he is about to speak. Behind him people stand still in violet light. Dust floats. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f5": [
+  {
+   "kind": "move",
+   "name": "kid",
+   "image": "pics/c3/kid2_3.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The small man in the big blue T-shirt sits on the crate and looks up at us with big calm eyes. He blinks once. Then he takes a breath, his shoulders rise, and he slowly opens his mouth as if he is about to speak. Behind him people stand still in violet light. Dust floats. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    2
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f6": [
   {
    "kind": "draw",
-   "name": "up2",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, black hair, afro, beard, t-shirt, necklace, open mouth, grin, outstretched arms, standing, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot at night in a small packed football viewing centre in Lagos. In the middle, seen from the waist up, a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain cream T-shirt and a thin gold chain has jumped up among the seated crowd with both arms spread wide, shouting a question to everybody with a big grin. Close around him six grown men and women between forty and seventy years old with brown skin turn to him, shout back and point: a broad woman with a patterned orange head wrap, a bald man with a white beard, a heavy man with a moustache and a green shirt, an old man with a flat cap and glasses, a woman with long grey braids and a red dress, a man with short grey dreadlocks. Every face is large, carefully drawn and in full colour. Wooden walls painted violet, a ceiling fan, bare bulbs, violet haze.",
+   "name": "soft2",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, t-shirt, necklace, gentle smile, parted lips, head tilt, leaning forward, hands on own knees, looking at viewer, upper body, crowd, old man, old woman, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up from slightly below at night in a small viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain cream T-shirt and a thin gold chain bends down towards us with his hands on his knees. The grin has become a gentle, curious smile, his head is tilted, his eyes are soft, he is asking us something quietly. Behind him, softly out of focus and in full colour, men and women between fifty and seventy years old with brown skin have gone silent and look at us too: a broad woman with a patterned orange head wrap, a bald man with a white beard, a heavy man with a moustache and a green shirt, an old man with a flat cap and glasses, a woman with long grey braids and a red dress. Wooden walls painted violet, soft violet light on his face.",
    "seeds": [
-    3,
-    4
+    1
    ],
-   "steps": 8
+   "steps": 9
+  },
+  {
+   "kind": "move",
+   "name": "soft2",
+   "image": "soft2_1.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The man with the afro bends down to us and asks something quietly, his lips move gently as he speaks, he tilts his head, then he waits with a soft, curious smile and blinks. The older men and women behind him stand still and watch in silence. Dust floats in the violet light. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f7": [
+  {
+   "kind": "draw",
+   "name": "soft2",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, t-shirt, necklace, gentle smile, parted lips, head tilt, leaning forward, hands on own knees, looking at viewer, upper body, crowd, old man, old woman, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up from slightly below at night in a small viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain cream T-shirt and a thin gold chain bends down towards us with his hands on his knees. The grin has become a gentle, curious smile, his head is tilted, his eyes are soft, he is asking us something quietly. Behind him, softly out of focus and in full colour, men and women between fifty and seventy years old with brown skin have gone silent and look at us too: a broad woman with a patterned orange head wrap, a bald man with a white beard, a heavy man with a moustache and a green shirt, an old man with a flat cap and glasses, a woman with long grey braids and a red dress. Wooden walls painted violet, soft violet light on his face.",
+   "seeds": [
+    2
+   ],
+   "steps": 9
+  },
+  {
+   "kind": "move",
+   "name": "soft2",
+   "image": "soft2_2.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The man with the afro bends down to us and asks something quietly, his lips move gently as he speaks, he tilts his head, then he waits with a soft, curious smile and blinks. The older men and women behind him stand still and watch in silence. Dust floats in the violet light. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    2
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
+  }
+ ],
+ "f8": [
+  {
+   "kind": "draw",
+   "name": "in2c",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, dark-skinned female, black hair, long hair, single braid, eyewear on head, nose piercing, denim jacket, open mouth, laughing, index finger raised, window, train, night, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up through the window of a train in Mumbai at night. An Indian woman of about thirty-eight with brown skin, a long black braid, sunglasses pushed up on her head, a nose stud, faint laugh lines and a denim jacket laughs and talks excitedly, one finger raised, sure that something wonderful is about to happen. Two other grown passengers lean in beside her. Violet light, city lights behind them.",
+   "seeds": [
+    1
+   ],
+   "steps": 10,
+   "src": "pics/b8/mumbai_say_2.jpg",
+   "crop": [
+    336,
+    12,
+    1022,
+    404
+   ],
+   "strength": 0.55
+  },
+  {
+   "kind": "move",
+   "name": "in2c",
+   "image": "in2c_1.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural adult faces, gentle colours. The woman laughs and talks excitedly to the people beside her, her mouth opens and closes, she raises one finger and nods. The two passengers beside her smile. The train shakes gently and the lights of the city pass behind them. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ]
   }
  ]
 }
