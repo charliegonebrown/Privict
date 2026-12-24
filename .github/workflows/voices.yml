@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [krb, usc, eg1d]
+        who: [krc]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
