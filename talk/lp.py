@@ -5,7 +5,7 @@ WHO=sys.argv[1]; JOB=json.load(open('talk/jobs.json'))[WHO]; OUT=f'/tmp/out/{WHO
 if not os.path.exists(L): subprocess.run(['git','clone','-q','--depth','1','https://github.com/KwaiVGI/LivePortrait.git',L],check=True)
 from huggingface_hub import snapshot_download
 snapshot_download('KwaiVGI/LivePortrait',local_dir=L+'/pretrained_weights',allow_patterns=['liveportrait/base_models/*','liveportrait/retargeting_models/*'],ignore_patterns=['*.onnx']); say('models here')
-sys.path.insert(0,L); torch.set_num_threads(os.cpu_count()); torch.set_grad_enabled(False)
+sys.path.insert(0,L); torch.set_num_threads(os.cpu_count()); torch.set_grad_enabled(False); flat3d()
 from src.config.inference_config import InferenceConfig
 from src.live_portrait_wrapper import LivePortraitWrapper
 from src.utils.camera import get_rotation_matrix
@@ -13,8 +13,8 @@ W=LivePortraitWrapper(InferenceConfig(flag_force_cpu=True,flag_use_half_precisio
 class Face:
     def __init__(s,rgb512):
         s.src=rgb512; x=W.prepare_source(cv2.resize(rgb512,(256,256),interpolation=cv2.INTER_AREA)); s.i=W.get_kp_info(x); s.f=W.extract_feature_3d(x); s.xs=W.transform_keypoint(s.i); s.R=get_rotation_matrix(s.i['pitch'],s.i['yaw'],s.i['roll'])
-    def __call__(s,a=0,e=0,o=0,side=0,smile=0,blink=0,brow=0,gx=0,gy=0,pitch=0,yaw=0,roll=0,wink=0,stitch=True,dx=0,dy=0,size=1.0):
-        d=s.i['exp'].clone()
+    def __call__(s,a=0,e=0,o=0,side=0,smile=0,blink=0,brow=0,gx=0,gy=0,pitch=0,yaw=0,roll=0,wink=0,stitch=True,dx=0,dy=0,size=1.0,delta=None,add=None):
+        d=s.i['exp'].clone(); d=d if delta is None else d+delta
         d[0,19,1]+=a*.001; d[0,19,2]+=a*.0001; d[0,17,1]-=a*.0001                          # jaw
         d[0,20,2]-=e*.001; d[0,20,1]-=e*.001; d[0,14,1]-=e*.001                              # spread
         d[0,14,1]+=o*.001; d[0,3,1]-=o*.0005; d[0,7,1]-=o*.0005; d[0,17,2]-=o*.0005          # round
@@ -26,7 +26,7 @@ class Face:
         if brow>0: d[0,1,1]+=brow*.001; d[0,2,1]-=brow*.001
         else: d[0,1,0]-=brow*.001; d[0,2,0]+=brow*.001; d[0,1,1]+=brow*.0003; d[0,2,1]-=brow*.0003
         R=get_rotation_matrix(s.i['pitch']+pitch,s.i['yaw']+yaw,s.i['roll']+roll); t=s.i['t'].clone(); t[...,0]+=dx; t[...,1]+=dy; t[...,2]=0
-        x=size*s.i['scale']*(s.i['kp']@R+d)+t
+        x=size*s.i['scale']*(s.i['kp']@R+d)+t; x=x if add is None else x+add
         if stitch: x=W.stitching(s.xs,x)
         return W.parse_output(W.warp_decode(s.f,s.xs,x)['out'])[0]
 if __name__=='__main__':
