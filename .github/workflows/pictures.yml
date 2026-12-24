@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 12
       matrix: { id: "${{ fromJson(needs.list.outputs.ids) }}" }
     env: { DNNL_DEFAULT_FPMATH_MODE: BF16, ONEDNN_DEFAULT_FPMATH_MODE: BF16, LRU_CACHE_CAPACITY: "1024", OMP_NUM_THREADS: "4", HF_HUB_DISABLE_PROGRESS_BARS: "1" }
     steps:
