@@ -9,7 +9,7 @@ try:
     if 'dtype' in c: c['dtype']='float32'; c['device']='cpu'; os.path.islink(cf) and os.unlink(cf); json.dump(c,open(cf,'w'))
 except Exception: traceback.print_exc()
 from voxcpm import VoxCPM
-sig=inspect.signature(VoxCPM.from_pretrained).parameters; print('load options',list(sig)); gs=inspect.signature(VoxCPM.generate).parameters; print('speak options',list(gs))
+sig=inspect.signature(VoxCPM.from_pretrained).parameters; print('load options',list(sig)); gs=inspect.signature(getattr(VoxCPM,'_generate',VoxCPM.generate)).parameters; print('speak options',list(gs))
 kw={k:v for k,v in dict(load_denoiser=False,optimize=False,device='cpu').items() if k in sig}
 m=VoxCPM.from_pretrained(d,**kw); sr=getattr(m.tts_model,'sample_rate',48000); print('loaded',round(time.time()-T0),'rate',sr,'type',next(m.tts_model.parameters()).dtype)
 def speak(text,seed,**k):
