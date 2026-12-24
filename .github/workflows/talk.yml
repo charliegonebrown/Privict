@@ -31,5 +31,5 @@ jobs:
       - run: |
           (sudo apt-get -qq update; sudo apt-get -qq install -y ffmpeg) > /tmp/apt.log 2>&1 || tail -2 /tmp/apt.log
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu 2>&1 | tail -1
-          pip install -q "transformers==4.57.3" "diffusers==0.36.0" accelerate sentencepiece protobuf ftfy safetensors pillow huggingface_hub einops loguru easydict pyyaml rich scipy opencv-python-headless imageio imageio-ffmpeg scikit-image pyloudnorm librosa tqdm tyro omegaconf regex 2>&1 | tail -1
+          pip install -q "transformers==4.57.3" "diffusers==0.36.0" accelerate sentencepiece protobuf ftfy safetensors pillow huggingface_hub einops loguru easydict pyyaml rich scipy opencv-python-headless imageio imageio-ffmpeg scikit-image pyloudnorm librosa tqdm tyro omegaconf regex onnxruntime 2>&1 | tail -1
       - run: python -u talk/${{ matrix.j.prog }}.py "${{ matrix.j.id }}"
