@@ -45,7 +45,8 @@ jobs:
         with: { name: sd, path: bin }
       - run: |
           chmod +x bin/sd-cli; df -h / | tail -1; free -g | sed -n 2p
-          sudo apt-get -qq install -y ffmpeg > /dev/null 2>&1; python3 -m pip install -q --break-system-packages pillow > /dev/null 2>&1; true
+          (sudo apt-get -qq update; sudo apt-get -qq install -y ffmpeg) > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log; which ffmpeg || true
+          python3 -m pip install -q --break-system-packages pillow numpy 2>&1 | tail -1 || true
       - env:
           WHO: ${{ matrix.id }}
         run: python3 -u pictures/run.py "$WHO"
