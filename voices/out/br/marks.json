@@ -1,0 +1,72 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Vai, vai, vai!",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 2.87,
+  "heard": "Bruna, vai, vai, vai, vai.",
+  "err": 0.889,
+  "sure": 0.558,
+  "lang": "pt",
+  "langp": 0.858,
+  "mos": 1.285,
+  "pitch": 278.7
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Vai, vai, vai!",
+  "seed": 7007,
+  "desc": 0,
+  "sec": 1.28,
+  "heard": "Vai vai vai!",
+  "err": 0.0,
+  "sure": 0.675,
+  "lang": "en",
+  "langp": 0.615,
+  "mos": 1.362,
+  "pitch": 322.0
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Vai, vai, vai!",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 1.6,
+  "heard": "Why? Why? Why?",
+  "err": 1.0,
+  "sure": 0.663,
+  "lang": "en",
+  "langp": 0.594,
+  "mos": 1.353,
+  "pitch": 337.2
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Vai, vai, vai!",
+  "seed": 7021,
+  "desc": 0,
+  "sec": 1.6,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.709,
+  "lang": "pt",
+  "langp": 0.449,
+  "mos": 1.344,
+  "pitch": 414.6
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Vai, vai, vai!",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 1.12,
+  "heard": "Vai vai vai!",
+  "err": 0.0,
+  "sure": 0.755,
+  "lang": "zh",
+  "langp": 0.767,
+  "mos": 1.493,
+  "pitch": 261.7
+ }
+]
