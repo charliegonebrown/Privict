@@ -1,0 +1,142 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 2.88,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.812,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 3.165,
+  "pitch": 238.8,
+  "accent": [
+   [
+    "us",
+    0.428
+   ],
+   [
+    "ireland",
+    0.31
+   ],
+   [
+    "singapore",
+    0.245
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7007,
+  "desc": 0,
+  "sec": 4.54,
+  "heard": "Over time! I'm telling you, over time!",
+  "err": 0.0,
+  "sure": 0.825,
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 2.715,
+  "pitch": 340.6,
+  "accent": [
+   [
+    "us",
+    0.508
+   ],
+   [
+    "ireland",
+    0.396
+   ],
+   [
+    "wales",
+    0.362
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 3.0,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.851,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 2.883,
+  "pitch": 244.9,
+  "accent": [
+   [
+    "us",
+    0.647
+   ],
+   [
+    "southatlandtic",
+    0.289
+   ],
+   [
+    "wales",
+    0.263
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7021,
+  "desc": 0,
+  "sec": 2.56,
+  "heard": "Over time! I'm telling you, over time!",
+  "err": 0.0,
+  "sure": 0.866,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 1.366,
+  "pitch": 315.7,
+  "accent": [
+   [
+    "us",
+    0.596
+   ],
+   [
+    "bermuda",
+    0.343
+   ],
+   [
+    "singapore",
+    0.26
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 2.71,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.835,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 1.994,
+  "pitch": 314.5,
+  "accent": [
+   [
+    "us",
+    0.728
+   ],
+   [
+    "bermuda",
+    0.226
+   ],
+   [
+    "canada",
+    0.226
+   ]
+  ]
+ }
+]
