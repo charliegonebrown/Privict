@@ -6,7 +6,7 @@ from huggingface_hub import snapshot_download
 d=snapshot_download('openbmb/VoxCPM2'); print('model ready',round(time.time()-T0)); cf=os.path.join(d,'config.json')
 try:
     c=json.load(open(cf)); print('config keys',{k:(v if not isinstance(v,(dict,list)) else '...') for k,v in c.items()})
-    if 'dtype' in c: c['dtype']='float32'; os.path.islink(cf) and os.unlink(cf); json.dump(c,open(cf,'w'))
+    if 'dtype' in c: c['dtype']='float32'; c['device']='cpu'; os.path.islink(cf) and os.unlink(cf); json.dump(c,open(cf,'w'))
 except Exception: traceback.print_exc()
 from voxcpm import VoxCPM
 sig=inspect.signature(VoxCPM.from_pretrained).parameters; print('load options',list(sig)); gs=inspect.signature(VoxCPM.generate).parameters; print('speak options',list(gs))
