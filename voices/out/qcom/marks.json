@@ -1,0 +1,578 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 0,
+  "sec": 6.0,
+  "heard": "Ten minutes left and nobody knows what happens next. Here they come again. Look at this!",
+  "err": 0.0,
+  "sure": 0.736,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.26
+   ],
+   [
+    " minutes",
+    0.26,
+    0.6
+   ],
+   [
+    " left",
+    0.6,
+    1.0
+   ],
+   [
+    " and",
+    1.0,
+    1.22
+   ],
+   [
+    " nobody",
+    1.22,
+    1.56
+   ],
+   [
+    " knows",
+    1.56,
+    1.86
+   ],
+   [
+    " what",
+    1.86,
+    2.1
+   ],
+   [
+    " happens",
+    2.1,
+    2.46
+   ],
+   [
+    " next.",
+    2.46,
+    2.88
+   ],
+   [
+    " Here",
+    3.14,
+    3.62
+   ],
+   [
+    " they",
+    3.62,
+    3.74
+   ],
+   [
+    " come",
+    3.74,
+    3.98
+   ],
+   [
+    " again.",
+    3.98,
+    4.32
+   ],
+   [
+    " Look",
+    4.68,
+    5.22
+   ],
+   [
+    " at",
+    5.22,
+    5.34
+   ],
+   [
+    " this!",
+    5.34,
+    5.7
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.148,
+  "pitch": 234.7,
+  "swing": 2.62
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 1,
+  "sec": 5.12,
+  "heard": "Ten minutes left and nobody knows what happens next. Here they come again. Look at this.",
+  "err": 0.0,
+  "sure": 0.835,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.22
+   ],
+   [
+    " minutes",
+    0.22,
+    0.54
+   ],
+   [
+    " left",
+    0.54,
+    0.9
+   ],
+   [
+    " and",
+    0.9,
+    1.08
+   ],
+   [
+    " nobody",
+    1.08,
+    1.38
+   ],
+   [
+    " knows",
+    1.38,
+    1.72
+   ],
+   [
+    " what",
+    1.72,
+    1.94
+   ],
+   [
+    " happens",
+    1.94,
+    2.28
+   ],
+   [
+    " next.",
+    2.28,
+    2.74
+   ],
+   [
+    " Here",
+    2.76,
+    3.06
+   ],
+   [
+    " they",
+    3.06,
+    3.18
+   ],
+   [
+    " come",
+    3.18,
+    3.42
+   ],
+   [
+    " again.",
+    3.42,
+    3.8
+   ],
+   [
+    " Look",
+    4.06,
+    4.4
+   ],
+   [
+    " at",
+    4.4,
+    4.52
+   ],
+   [
+    " this.",
+    4.52,
+    4.86
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 4.36,
+  "pitch": 138.4,
+  "swing": 1.58
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 0,
+  "sec": 5.6,
+  "heard": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this.",
+  "err": 0.0,
+  "sure": 0.775,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.2
+   ],
+   [
+    " minutes",
+    0.2,
+    0.54
+   ],
+   [
+    " left,",
+    0.54,
+    0.9
+   ],
+   [
+    " and",
+    1.06,
+    1.14
+   ],
+   [
+    " nobody",
+    1.14,
+    1.48
+   ],
+   [
+    " knows",
+    1.48,
+    1.76
+   ],
+   [
+    " what",
+    1.76,
+    1.92
+   ],
+   [
+    " happens",
+    1.92,
+    2.22
+   ],
+   [
+    " next.",
+    2.22,
+    2.54
+   ],
+   [
+    " Here",
+    2.88,
+    3.38
+   ],
+   [
+    " they",
+    3.38,
+    3.48
+   ],
+   [
+    " come",
+    3.48,
+    3.7
+   ],
+   [
+    " again.",
+    3.7,
+    3.96
+   ],
+   [
+    " Look",
+    4.34,
+    4.86
+   ],
+   [
+    " at",
+    4.86,
+    5.0
+   ],
+   [
+    " this.",
+    5.0,
+    5.32
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 4.333,
+  "pitch": 216.5,
+  "swing": 1.64
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 1,
+  "sec": 5.76,
+  "heard": "Ten minutes left and nobody knows what happens next. Here they come again. Look at this.",
+  "err": 0.0,
+  "sure": 0.814,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.2
+   ],
+   [
+    " minutes",
+    0.2,
+    0.52
+   ],
+   [
+    " left",
+    0.52,
+    0.82
+   ],
+   [
+    " and",
+    0.82,
+    0.98
+   ],
+   [
+    " nobody",
+    0.98,
+    1.22
+   ],
+   [
+    " knows",
+    1.22,
+    1.64
+   ],
+   [
+    " what",
+    1.64,
+    1.88
+   ],
+   [
+    " happens",
+    1.88,
+    2.2
+   ],
+   [
+    " next.",
+    2.2,
+    2.58
+   ],
+   [
+    " Here",
+    2.84,
+    3.28
+   ],
+   [
+    " they",
+    3.28,
+    3.4
+   ],
+   [
+    " come",
+    3.4,
+    3.58
+   ],
+   [
+    " again.",
+    3.58,
+    3.92
+   ],
+   [
+    " Look",
+    4.36,
+    4.9
+   ],
+   [
+    " at",
+    4.9,
+    5.04
+   ],
+   [
+    " this.",
+    5.04,
+    5.42
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.322,
+  "pitch": 150.6,
+  "swing": 1.35
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 0,
+  "sec": 5.68,
+  "heard": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this.",
+  "err": 0.0,
+  "sure": 0.775,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.16
+   ],
+   [
+    " minutes",
+    0.16,
+    0.44
+   ],
+   [
+    " left,",
+    0.44,
+    0.76
+   ],
+   [
+    " and",
+    0.78,
+    1.14
+   ],
+   [
+    " nobody",
+    1.14,
+    1.64
+   ],
+   [
+    " knows",
+    1.64,
+    2.04
+   ],
+   [
+    " what",
+    2.04,
+    2.26
+   ],
+   [
+    " happens",
+    2.26,
+    2.62
+   ],
+   [
+    " next.",
+    2.62,
+    2.98
+   ],
+   [
+    " Here",
+    3.2,
+    3.64
+   ],
+   [
+    " they",
+    3.64,
+    3.78
+   ],
+   [
+    " come",
+    3.78,
+    4.04
+   ],
+   [
+    " again.",
+    4.04,
+    4.34
+   ],
+   [
+    " Look",
+    4.66,
+    4.96
+   ],
+   [
+    " at",
+    4.96,
+    5.08
+   ],
+   [
+    " this.",
+    5.08,
+    5.42
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 4.411,
+  "pitch": 177.9,
+  "swing": 2.35
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+  "desc": 1,
+  "sec": 5.92,
+  "heard": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this.",
+  "err": 0.0,
+  "sure": 0.769,
+  "words": [
+   [
+    " Ten",
+    0.0,
+    0.42
+   ],
+   [
+    " minutes",
+    0.42,
+    0.78
+   ],
+   [
+    " left,",
+    0.78,
+    1.1
+   ],
+   [
+    " and",
+    1.12,
+    1.32
+   ],
+   [
+    " nobody",
+    1.32,
+    1.64
+   ],
+   [
+    " knows",
+    1.64,
+    1.98
+   ],
+   [
+    " what",
+    1.98,
+    2.22
+   ],
+   [
+    " happens",
+    2.22,
+    2.54
+   ],
+   [
+    " next.",
+    2.54,
+    2.9
+   ],
+   [
+    " Here",
+    3.18,
+    3.74
+   ],
+   [
+    " they",
+    3.74,
+    3.86
+   ],
+   [
+    " come",
+    3.86,
+    4.06
+   ],
+   [
+    " again.",
+    4.06,
+    4.3
+   ],
+   [
+    " Look",
+    4.6,
+    5.2
+   ],
+   [
+    " at",
+    5.2,
+    5.34
+   ],
+   [
+    " this.",
+    5.34,
+    5.68
+   ]
+  ],
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.329,
+  "pitch": 182.7,
+  "swing": 1.57
+ }
+]
