@@ -1,0 +1,394 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 2.24,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.764,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 1.448,
+  "pitch": 316.9,
+  "accent": [
+   [
+    "us",
+    0.522
+   ],
+   [
+    "england",
+    0.441
+   ],
+   [
+    "southatlandtic",
+    0.349
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7007,
+  "desc": 1,
+  "sec": 2.88,
+  "heard": "over time i'm telling you over time",
+  "err": 0.0,
+  "sure": 0.842,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.275,
+  "pitch": 141.2,
+  "accent": [
+   [
+    "canada",
+    0.605
+   ],
+   [
+    "us",
+    0.562
+   ],
+   [
+    "england",
+    0.383
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7014,
+  "desc": 2,
+  "sec": 2.98,
+  "heard": "over time i'm telling you over time",
+  "err": 0.0,
+  "sure": 0.851,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.805,
+  "pitch": 134.4,
+  "accent": [
+   [
+    "us",
+    0.69
+   ],
+   [
+    "england",
+    0.341
+   ],
+   [
+    "canada",
+    0.325
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7021,
+  "desc": 0,
+  "sec": 3.86,
+  "heard": "over time. I'm telling you over time.",
+  "err": 0.0,
+  "sure": 0.738,
+  "lang": "en",
+  "langp": 0.987,
+  "mos": 3.31,
+  "pitch": 115.5,
+  "accent": [
+   [
+    "us",
+    0.73
+   ],
+   [
+    "canada",
+    0.448
+   ],
+   [
+    "australia",
+    0.395
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7028,
+  "desc": 1,
+  "sec": 2.78,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.844,
+  "lang": "en",
+  "langp": 0.993,
+  "mos": 2.901,
+  "pitch": 176.2,
+  "accent": [
+   [
+    "us",
+    0.532
+   ],
+   [
+    "england",
+    0.427
+   ],
+   [
+    "african",
+    0.358
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7035,
+  "desc": 2,
+  "sec": 1.79,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.856,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.324,
+  "pitch": 124.9,
+  "accent": [
+   [
+    "us",
+    0.698
+   ],
+   [
+    "newzealand",
+    0.278
+   ],
+   [
+    "southatlandtic",
+    0.271
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7042,
+  "desc": 0,
+  "sec": 2.4,
+  "heard": "over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.856,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 3.533,
+  "pitch": 121.1,
+  "accent": [
+   [
+    "us",
+    0.566
+   ],
+   [
+    "england",
+    0.434
+   ],
+   [
+    "australia",
+    0.362
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7049,
+  "desc": 1,
+  "sec": 2.06,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.865,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 2.541,
+  "pitch": 64.1,
+  "accent": [
+   [
+    "us",
+    0.631
+   ],
+   [
+    "canada",
+    0.489
+   ],
+   [
+    "australia",
+    0.282
+   ]
+  ]
+ },
+ {
+  "file": "main_08.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7056,
+  "desc": 2,
+  "sec": 2.33,
+  "heard": "over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.837,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.917,
+  "pitch": 161.0,
+  "accent": [
+   [
+    "us",
+    0.633
+   ],
+   [
+    "canada",
+    0.396
+   ],
+   [
+    "hongkong",
+    0.25
+   ]
+  ]
+ },
+ {
+  "file": "main_09.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7063,
+  "desc": 0,
+  "sec": 2.33,
+  "heard": "Over time, I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.832,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.711,
+  "pitch": 172.3,
+  "accent": [
+   [
+    "england",
+    0.38
+   ],
+   [
+    "us",
+    0.235
+   ],
+   [
+    "canada",
+    0.232
+   ]
+  ]
+ },
+ {
+  "file": "main_10.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7070,
+  "desc": 1,
+  "sec": 2.88,
+  "heard": "Over time. I'm telling you over time.",
+  "err": 0.0,
+  "sure": 0.791,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.656,
+  "pitch": 150.0,
+  "accent": [
+   [
+    "us",
+    0.522
+   ],
+   [
+    "newzealand",
+    0.399
+   ],
+   [
+    "canada",
+    0.348
+   ]
+  ]
+ },
+ {
+  "file": "main_11.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7077,
+  "desc": 2,
+  "sec": 2.56,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.911,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.199,
+  "pitch": 100.1,
+  "accent": [
+   [
+    "us",
+    0.642
+   ],
+   [
+    "canada",
+    0.548
+   ],
+   [
+    "scotland",
+    0.424
+   ]
+  ]
+ },
+ {
+  "file": "main_12.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7084,
+  "desc": 0,
+  "sec": 1.76,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.873,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.12,
+  "pitch": 157.2,
+  "accent": [
+   [
+    "us",
+    0.405
+   ],
+   [
+    "ireland",
+    0.388
+   ],
+   [
+    "scotland",
+    0.294
+   ]
+  ]
+ },
+ {
+  "file": "main_13.flac",
+  "text": "Overtime. I'm telling you, overtime.",
+  "seed": 7091,
+  "desc": 1,
+  "sec": 1.8,
+  "heard": "Over time, I'm telling you over time.",
+  "err": 0.0,
+  "sure": 0.758,
+  "lang": "en",
+  "langp": 0.978,
+  "mos": 3.477,
+  "pitch": 162.4,
+  "accent": [
+   [
+    "us",
+    0.674
+   ],
+   [
+    "canada",
+    0.511
+   ],
+   [
+    "african",
+    0.21
+   ]
+  ]
+ }
+]
