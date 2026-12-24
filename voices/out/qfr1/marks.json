@@ -1,0 +1,233 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 3.44,
+  "heard": "Alors, qui va marquer?",
+  "err": 0.0,
+  "sure": 0.837,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.56
+   ],
+   [
+    " qui",
+    0.74,
+    1.14
+   ],
+   [
+    " va",
+    1.14,
+    1.54
+   ],
+   [
+    " marquer?",
+    1.54,
+    2.2
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.994,
+  "mos": 3.903,
+  "pitch": 219.5,
+  "swing": 1.82
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 1.6,
+  "heard": "Alors, qui va marquer ?",
+  "err": 0.0,
+  "sure": 0.772,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.48
+   ],
+   [
+    " qui",
+    0.68,
+    0.8
+   ],
+   [
+    " va",
+    0.8,
+    0.94
+   ],
+   [
+    " marquer",
+    0.94,
+    1.26
+   ],
+   [
+    " ?",
+    1.26,
+    1.44
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.999,
+  "mos": 3.713,
+  "pitch": 182.1,
+  "swing": 1.49
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 2.4,
+  "heard": "Alors, qui va marquer?",
+  "err": 0.0,
+  "sure": 0.794,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.56
+   ],
+   [
+    " qui",
+    0.94,
+    1.16
+   ],
+   [
+    " va",
+    1.16,
+    1.36
+   ],
+   [
+    " marquer?",
+    1.36,
+    1.96
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.978,
+  "mos": 3.979,
+  "pitch": 269.6,
+  "swing": 2.04
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 1.36,
+  "heard": "Alors, qui va marquer?",
+  "err": 0.0,
+  "sure": 0.763,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.34
+   ],
+   [
+    " qui",
+    0.5,
+    0.66
+   ],
+   [
+    " va",
+    0.66,
+    0.8
+   ],
+   [
+    " marquer?",
+    0.8,
+    1.18
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.999,
+  "mos": 3.866,
+  "pitch": 333.0,
+  "swing": 1.61
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 2.08,
+  "heard": "Alors, qui va marquer ?",
+  "err": 0.0,
+  "sure": 0.77,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.52
+   ],
+   [
+    " qui",
+    0.54,
+    0.98
+   ],
+   [
+    " va",
+    0.98,
+    1.2
+   ],
+   [
+    " marquer",
+    1.2,
+    1.72
+   ],
+   [
+    " ?",
+    1.72,
+    1.9
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.999,
+  "mos": 2.997,
+  "pitch": 192.8,
+  "swing": 1.29
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Alors, qui va marquer ?",
+  "desc": 0,
+  "sec": 2.16,
+  "heard": "Alors, qui va marquer ?",
+  "err": 0.0,
+  "sure": 0.697,
+  "words": [
+   [
+    " Alors,",
+    0.0,
+    0.48
+   ],
+   [
+    " qui",
+    0.94,
+    1.36
+   ],
+   [
+    " va",
+    1.36,
+    1.52
+   ],
+   [
+    " marquer",
+    1.52,
+    1.92
+   ],
+   [
+    " ?",
+    1.92,
+    2.1
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.997,
+  "mos": 2.328,
+  "pitch": 193.6,
+  "swing": 1.17
+ }
+]
