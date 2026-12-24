@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [ng, cn, ar, in, br, jp, ke, kr, it, mx, nar]
+        who: [cn, kr]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

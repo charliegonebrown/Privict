@@ -1,7 +1,7 @@
 # Speaks each line several times in an invented voice, checks every take, and keeps them all with their marks.
 import os, sys, json, time, inspect, re, unicodedata, traceback
 import numpy as np, torch, soundfile as sf
-T0=time.time(); torch.set_num_threads(os.cpu_count()); who=sys.argv[1]; L=json.load(open('lines.json',encoding='utf8'))[who]; OUT='out/'+who; os.makedirs(OUT,exist_ok=True)
+T0=time.time(); torch.set_num_threads(os.cpu_count()); who=sys.argv[1]; L=json.load(open('lines.json',encoding='utf8'))[who]; OUT='out2/'+who; os.makedirs(OUT,exist_ok=True)
 from huggingface_hub import snapshot_download
 d=snapshot_download('openbmb/VoxCPM2'); print('model ready',round(time.time()-T0)); cf=os.path.join(d,'config.json')
 try:
