@@ -1,0 +1,814 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "And you? What do you see?",
+  "seed": 1000,
+  "desc": 0,
+  "sec": 2.61,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.942,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.335,
+  "pitch": 130.1,
+  "accent": [
+   [
+    "us",
+    0.39
+   ],
+   [
+    "indian",
+    0.275
+   ],
+   [
+    "ireland",
+    0.273
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "And you? What do you see?",
+  "seed": 1007,
+  "desc": 1,
+  "sec": 3.26,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.845,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 3.073,
+  "pitch": 127.4,
+  "accent": [
+   [
+    "newzealand",
+    0.486
+   ],
+   [
+    "england",
+    0.451
+   ],
+   [
+    "us",
+    0.385
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "And you? What do you see?",
+  "seed": 1014,
+  "desc": 0,
+  "sec": 2.23,
+  "heard": "And you, what do you see?",
+  "err": 0.0,
+  "sure": 0.916,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.382,
+  "pitch": 106.4,
+  "accent": [
+   [
+    "us",
+    0.636
+   ],
+   [
+    "scotland",
+    0.3
+   ],
+   [
+    "bermuda",
+    0.297
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "And you? What do you see?",
+  "seed": 1021,
+  "desc": 1,
+  "sec": 2.55,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.878,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.807,
+  "pitch": 126.3,
+  "accent": [
+   [
+    "ireland",
+    0.315
+   ],
+   [
+    "us",
+    0.285
+   ],
+   [
+    "scotland",
+    0.274
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "And you? What do you see?",
+  "seed": 1028,
+  "desc": 0,
+  "sec": 2.37,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.919,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.08,
+  "pitch": 110.1,
+  "accent": [
+   [
+    "us",
+    0.524
+   ],
+   [
+    "scotland",
+    0.358
+   ],
+   [
+    "england",
+    0.293
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "And you? What do you see?",
+  "seed": 1035,
+  "desc": 1,
+  "sec": 2.52,
+  "heard": "And you, what do you see?",
+  "err": 0.0,
+  "sure": 0.894,
+  "lang": "en",
+  "langp": 0.995,
+  "mos": 1.502,
+  "pitch": 220.7,
+  "accent": [
+   [
+    "us",
+    0.736
+   ],
+   [
+    "singapore",
+    0.355
+   ],
+   [
+    "england",
+    0.353
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "And you? What do you see?",
+  "seed": 1042,
+  "desc": 0,
+  "sec": 2.15,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.902,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 4.3,
+  "pitch": 84.4,
+  "accent": [
+   [
+    "us",
+    0.593
+   ],
+   [
+    "hongkong",
+    0.369
+   ],
+   [
+    "england",
+    0.353
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "And you? What do you see?",
+  "seed": 1049,
+  "desc": 1,
+  "sec": 4.03,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.881,
+  "lang": "en",
+  "langp": 0.992,
+  "mos": 3.317,
+  "pitch": 176.2,
+  "accent": [
+   [
+    "us",
+    0.697
+   ],
+   [
+    "scotland",
+    0.381
+   ],
+   [
+    "newzealand",
+    0.315
+   ]
+  ]
+ },
+ {
+  "file": "main_08.flac",
+  "text": "And you? What do you see?",
+  "seed": 1056,
+  "desc": 0,
+  "sec": 2.87,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.88,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.372,
+  "pitch": 94.1,
+  "accent": [
+   [
+    "us",
+    0.597
+   ],
+   [
+    "scotland",
+    0.426
+   ],
+   [
+    "ireland",
+    0.317
+   ]
+  ]
+ },
+ {
+  "file": "main_09.flac",
+  "text": "And you? What do you see?",
+  "seed": 1063,
+  "desc": 1,
+  "sec": 2.08,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.925,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 2.615,
+  "pitch": 157.3,
+  "accent": [
+   [
+    "us",
+    0.47
+   ],
+   [
+    "england",
+    0.464
+   ],
+   [
+    "canada",
+    0.331
+   ]
+  ]
+ },
+ {
+  "file": "main_10.flac",
+  "text": "And you? What do you see?",
+  "seed": 1070,
+  "desc": 0,
+  "sec": 2.73,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.934,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 4.439,
+  "pitch": 98.9,
+  "accent": [
+   [
+    "us",
+    0.653
+   ],
+   [
+    "newzealand",
+    0.351
+   ],
+   [
+    "scotland",
+    0.265
+   ]
+  ]
+ },
+ {
+  "file": "main_11.flac",
+  "text": "And you? What do you see?",
+  "seed": 1077,
+  "desc": 1,
+  "sec": 2.14,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.921,
+  "lang": "en",
+  "langp": 0.98,
+  "mos": 3.502,
+  "pitch": 132.1,
+  "accent": [
+   [
+    "scotland",
+    0.281
+   ],
+   [
+    "ireland",
+    0.211
+   ],
+   [
+    "newzealand",
+    0.162
+   ]
+  ]
+ },
+ {
+  "file": "main_12.flac",
+  "text": "And you? What do you see?",
+  "seed": 1084,
+  "desc": 0,
+  "sec": 2.99,
+  "heard": "And you? What do you see?",
+  "err": 0.0,
+  "sure": 0.912,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 3.949,
+  "pitch": 92.9,
+  "accent": [
+   [
+    "us",
+    0.578
+   ],
+   [
+    "scotland",
+    0.413
+   ],
+   [
+    "ireland",
+    0.237
+   ]
+  ]
+ },
+ {
+  "file": "main_13.flac",
+  "text": "And you? What do you see?",
+  "seed": 1091,
+  "desc": 1,
+  "sec": 2.88,
+  "heard": "You? What do you see?",
+  "err": 0.167,
+  "sure": 0.914,
+  "lang": "en",
+  "langp": 0.991,
+  "mos": 3.516,
+  "pitch": 161.7,
+  "accent": [
+   [
+    "us",
+    0.497
+   ],
+   [
+    "england",
+    0.439
+   ],
+   [
+    "ireland",
+    0.402
+   ]
+  ]
+ },
+ {
+  "file": "line_0.flac",
+  "text": "Bet on what happens next.",
+  "seed": 5000,
+  "from": "main_10.flac",
+  "sec": 1.74,
+  "heard": "Bet on what happens next.",
+  "err": 0.0,
+  "sure": 0.932,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.582,
+  "pitch": 76.7,
+  "accent": [
+   [
+    "canada",
+    0.534
+   ],
+   [
+    "england",
+    0.322
+   ],
+   [
+    "newzealand",
+    0.316
+   ]
+  ]
+ },
+ {
+  "file": "line_1.flac",
+  "text": "Bet on what happens next.",
+  "seed": 5011,
+  "from": "main_10.flac",
+  "sec": 1.72,
+  "heard": "Bet on what happens next.",
+  "err": 0.0,
+  "sure": 0.934,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 3.539,
+  "pitch": 63.8,
+  "accent": [
+   [
+    "us",
+    0.555
+   ],
+   [
+    "canada",
+    0.529
+   ],
+   [
+    "newzealand",
+    0.308
+   ]
+  ]
+ },
+ {
+  "file": "line_2.flac",
+  "text": "Bet on what happens next.",
+  "seed": 5022,
+  "from": "main_10.flac",
+  "sec": 1.79,
+  "heard": "Bet on what happens next.",
+  "err": 0.0,
+  "sure": 0.914,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.079,
+  "pitch": 96.6,
+  "accent": [
+   [
+    "us",
+    0.526
+   ],
+   [
+    "england",
+    0.474
+   ],
+   [
+    "hongkong",
+    0.332
+   ]
+  ]
+ },
+ {
+  "file": "line_3.flac",
+  "text": "Bet on what happens next.",
+  "seed": 5033,
+  "from": "main_10.flac",
+  "sec": 2.22,
+  "heard": "bet on what happens next.",
+  "err": 0.0,
+  "sure": 0.898,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 3.638,
+  "pitch": 65.0,
+  "accent": [
+   [
+    "canada",
+    0.576
+   ],
+   [
+    "us",
+    0.573
+   ],
+   [
+    "scotland",
+    0.414
+   ]
+  ]
+ },
+ {
+  "file": "line_4.flac",
+  "text": "Bet on what happens next.",
+  "seed": 5044,
+  "from": "main_10.flac",
+  "sec": 1.82,
+  "heard": "Bet on what happens next.",
+  "err": 0.0,
+  "sure": 0.923,
+  "lang": "en",
+  "langp": 0.993,
+  "mos": 4.036,
+  "pitch": 99.0,
+  "accent": [
+   [
+    "canada",
+    0.678
+   ],
+   [
+    "us",
+    0.302
+   ],
+   [
+    "australia",
+    0.277
+   ]
+  ]
+ },
+ {
+  "file": "name_0.flac",
+  "text": "Privict.",
+  "seed": 5000,
+  "from": "main_10.flac",
+  "sec": 0.88,
+  "heard": "Privict.",
+  "err": 0.0,
+  "sure": 0.545,
+  "lang": "en",
+  "langp": 0.884,
+  "mos": 2.712,
+  "pitch": 88.9,
+  "accent": [
+   [
+    "england",
+    0.692
+   ],
+   [
+    "us",
+    0.454
+   ],
+   [
+    "wales",
+    0.359
+   ]
+  ]
+ },
+ {
+  "file": "name_1.flac",
+  "text": "Privict.",
+  "seed": 5011,
+  "from": "main_10.flac",
+  "sec": 1.03,
+  "heard": "Perfect.",
+  "err": 0.571,
+  "sure": 0.666,
+  "lang": "en",
+  "langp": 0.617,
+  "mos": 3.766,
+  "pitch": 108.0,
+  "accent": [
+   [
+    "england",
+    0.6
+   ],
+   [
+    "ireland",
+    0.336
+   ],
+   [
+    "us",
+    0.323
+   ]
+  ]
+ },
+ {
+  "file": "name_2.flac",
+  "text": "Privict.",
+  "seed": 5022,
+  "from": "main_10.flac",
+  "sec": 0.84,
+  "heard": "Privict.",
+  "err": 0.0,
+  "sure": 0.605,
+  "lang": "en",
+  "langp": 0.854,
+  "mos": 3.811,
+  "pitch": 146.2,
+  "accent": [
+   [
+    "england",
+    0.638
+   ],
+   [
+    "us",
+    0.54
+   ],
+   [
+    "wales",
+    0.32
+   ]
+  ]
+ },
+ {
+  "file": "name_3.flac",
+  "text": "Privict.",
+  "seed": 5033,
+  "from": "main_10.flac",
+  "sec": 0.85,
+  "heard": "Privict.",
+  "err": 0.0,
+  "sure": 0.686,
+  "lang": "en",
+  "langp": 0.907,
+  "mos": 3.912,
+  "pitch": 103.6,
+  "accent": [
+   [
+    "england",
+    0.438
+   ],
+   [
+    "us",
+    0.414
+   ],
+   [
+    "scotland",
+    0.263
+   ]
+  ]
+ },
+ {
+  "file": "name_4.flac",
+  "text": "Privict.",
+  "seed": 5044,
+  "from": "main_10.flac",
+  "sec": 0.8,
+  "heard": "privict.",
+  "err": 0.0,
+  "sure": 0.568,
+  "lang": "en",
+  "langp": 0.947,
+  "mos": 3.464,
+  "pitch": 83.0,
+  "accent": [
+   [
+    "england",
+    0.628
+   ],
+   [
+    "us",
+    0.448
+   ],
+   [
+    "canada",
+    0.358
+   ]
+  ]
+ },
+ {
+  "file": "tomorrow_0.flac",
+  "text": "Tomorrow.",
+  "seed": 5000,
+  "from": "main_10.flac",
+  "sec": 1.22,
+  "heard": "Tomorrow.",
+  "err": 0.0,
+  "sure": 0.544,
+  "lang": "en",
+  "langp": 0.971,
+  "mos": 3.671,
+  "pitch": 91.7,
+  "accent": [
+   [
+    "england",
+    0.56
+   ],
+   [
+    "us",
+    0.492
+   ],
+   [
+    "scotland",
+    0.334
+   ]
+  ]
+ },
+ {
+  "file": "tomorrow_1.flac",
+  "text": "Tomorrow.",
+  "seed": 5011,
+  "from": "main_10.flac",
+  "sec": 0.86,
+  "heard": "tomorrow.",
+  "err": 0.0,
+  "sure": 0.704,
+  "lang": "en",
+  "langp": 0.987,
+  "mos": 3.291,
+  "pitch": 83.4,
+  "accent": [
+   [
+    "england",
+    0.449
+   ],
+   [
+    "us",
+    0.447
+   ],
+   [
+    "ireland",
+    0.336
+   ]
+  ]
+ },
+ {
+  "file": "tomorrow_2.flac",
+  "text": "Tomorrow.",
+  "seed": 5022,
+  "from": "main_10.flac",
+  "sec": 0.99,
+  "heard": "Tomorrow.",
+  "err": 0.0,
+  "sure": 0.669,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.633,
+  "pitch": 86.4,
+  "accent": [
+   [
+    "england",
+    0.442
+   ],
+   [
+    "us",
+    0.441
+   ],
+   [
+    "scotland",
+    0.326
+   ]
+  ]
+ },
+ {
+  "file": "tomorrow_3.flac",
+  "text": "Tomorrow.",
+  "seed": 5033,
+  "from": "main_10.flac",
+  "sec": 0.99,
+  "heard": "Tomorrow.",
+  "err": 0.0,
+  "sure": 0.556,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 3.869,
+  "pitch": 74.6,
+  "accent": [
+   [
+    "scotland",
+    0.52
+   ],
+   [
+    "england",
+    0.418
+   ],
+   [
+    "us",
+    0.414
+   ]
+  ]
+ },
+ {
+  "file": "tomorrow_4.flac",
+  "text": "Tomorrow.",
+  "seed": 5044,
+  "from": "main_10.flac",
+  "sec": 0.96,
+  "heard": "Tomorrow.",
+  "err": 0.0,
+  "sure": 0.671,
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 3.691,
+  "pitch": 81.8,
+  "accent": [
+   [
+    "england",
+    0.477
+   ],
+   [
+    "scotland",
+    0.424
+   ],
+   [
+    "us",
+    0.359
+   ]
+  ]
+ }
+]
