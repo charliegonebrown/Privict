@@ -1,9 +1,93 @@
 {
- "p1": [
+ "m1": [
+  {
+   "kind": "move",
+   "name": "kick",
+   "image": "stills/kick3.png",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. Side view of a professional soccer player in a dark red shirt at a night match, running to the left. He plants his front foot and shoots with full power: his back leg whips down and forward in one fast smooth arc, the knee snaps straight, the boot sweeps low over the grass in front of him to the left and then rises high in the follow-through, while his arms swing for balance and his body leans back. The camera does not move.",
+   "frames": 33,
+   "seeds": [
+    1,
+    2
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ],
+   "big": 0
+  }
+ ],
+ "m2": [
+  {
+   "kind": "move",
+   "name": "kick",
+   "image": "stills/kick3.png",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. A soccer striker takes a powerful shot, seen from the side. Standing on his front leg, he swings his bent back leg quickly forward past the standing leg and kicks out to the left with a straight leg, foot low above the grass, then the leg goes up high; hips turn, one arm forward, one arm back. Fast athletic natural motion. The camera does not move.",
+   "frames": 33,
+   "seeds": [
+    3,
+    4
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ],
+   "big": 0
+  }
+ ],
+ "m3": [
+  {
+   "kind": "move",
+   "name": "after",
+   "image": "stills/after3.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. A soccer striker, seen from the side, has just shot the ball to the left. His stretched leg swings down again, he hops and lands on both feet, straightens up and looks up to the left after the ball; torn grass falls to the ground. The crowd behind him is blurred. The camera does not move.",
+   "frames": 33,
+   "seeds": [
+    1,
+    2
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ],
+   "big": 0
+  }
+ ],
+ "m4": [
+  {
+   "kind": "move",
+   "name": "behind",
+   "image": "stills/behind.jpg",
+   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. Seen from behind a soccer striker in a red shirt at night in a stadium. The goalkeeper in orange in front of the goal takes two quick steps to the left and dives high to his left with both arms stretched; the three defenders in white shirts jump up together and turn their heads; the striker lowers his arms and leans to follow the shot with his eyes. The crowd in the stands moves. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1,
+    2
+   ],
+   "sigmas": [
+    1.0,
+    0.94,
+    0.86,
+    0.757,
+    0.522
+   ],
+   "big": 0
+  }
+ ],
+ "c1": [
   {
    "kind": "draw",
-   "name": "kick_a",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, mature male, soccer, soccer uniform, plain red shirt, white shorts, red socks, stadium, night, grass, stadium lights, dynamic pose, soccer ball, running, kicking, leg back, from side, full body, outstretched arm, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Low side view from the edge of a floodlit soccer pitch at night, like a television camera beside the touchline. A soccer striker of about twenty-eight in a plain red shirt with no badge and no number is about to shoot. His left foot is planted firmly on the grass beside a white soccer ball with black patches, his left arm is stretched out for balance, and his right leg is swung far back behind him with the knee bent, ready to strike. His whole body from hair to boots is in the picture, seen exactly from the side, moving to the right. Far behind him, blurred, one defender in white is running and a full stadium glows in violet light. Correct human anatomy, natural proportions.",
+   "name": "crowd",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, afro, very short hair, bald, glasses, head wrap, hands on own head, covering own mouth, own hands together, clenched teeth, laughing, pointing at viewer, different expressions, indoors, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a crowd of football fans of many ages and countries, seen from where the television stands, in a dark packed viewing room at night. Everybody reacts in a different way at the same moment. In the front row from left to right: a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain white t-shirt and a thin gold chain bites his own fist with worried eyes; a Black man of fifty-five with a grey moustache holds his blue cap with both hands over his forehead and peeks out from under it; a broad man of forty with very short black hair and stubble grips his own head with both hands, teeth clenched; a Korean woman of fifty with grey streaks in her black hair covers her mouth with both hands; a Black woman of fifty-five with a patterned head wrap presses her palms together and prays with shut eyes. Behind them a bald old man of seventy with thick glasses points at us and shouts, a big bearded man in an orange shirt laughs and holds a paper cup, an old Indian woman with a silver braid turns her face away with one hand up, and a tall grey-haired man rises from his seat. All of them are between thirty-five and seventy-five years old. Every face is large, carefully drawn and in full colour; pale violet screen light falls on their faces from the front, the room behind them is dark purple.",
    "seeds": [
     1,
     2,
@@ -12,163 +96,15 @@
    "steps": 8
   }
  ],
- "p2": [
+ "c2": [
   {
    "kind": "draw",
-   "name": "kick_b",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, mature male, soccer, soccer uniform, plain red shirt, white shorts, red socks, stadium, night, grass, stadium lights, dynamic pose, kicking, leg up, high kick, from side, full body, outstretched arm, flying grass, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Low side view from the edge of a floodlit soccer pitch at night, like a television camera beside the touchline. A soccer striker of about twenty-eight in a plain red shirt with no badge and no number has just struck the ball with all his strength. His right leg has swung through and is stretched far forward and high with the toes pointed, his left arm is thrown forward for balance, his body leans back, his left heel is lifting off the grass, and torn blades of grass and drops of water fly from his boot. His whole body from hair to boots is in the picture, seen exactly from the side, facing right. No ball in the picture. Far behind him, blurred, a full stadium glows in violet light. Correct human anatomy, natural proportions.",
+   "name": "crowd",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, afro, very short hair, bald, glasses, head wrap, hands on own head, covering own mouth, own hands together, clenched teeth, laughing, pointing at viewer, different expressions, indoors, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a crowd of football fans of many ages and countries, seen from where the television stands, in a dark packed viewing room at night. Everybody reacts in a different way at the same moment. In the front row from left to right: a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain white t-shirt and a thin gold chain bites his own fist with worried eyes; a Black man of fifty-five with a grey moustache holds his blue cap with both hands over his forehead and peeks out from under it; a broad man of forty with very short black hair and stubble grips his own head with both hands, teeth clenched; a Korean woman of fifty with grey streaks in her black hair covers her mouth with both hands; a Black woman of fifty-five with a patterned head wrap presses her palms together and prays with shut eyes. Behind them a bald old man of seventy with thick glasses points at us and shouts, a big bearded man in an orange shirt laughs and holds a paper cup, an old Indian woman with a silver braid turns her face away with one hand up, and a tall grey-haired man rises from his seat. All of them are between thirty-five and seventy-five years old. Every face is large, carefully drawn and in full colour; pale violet screen light falls on their faces from the front, the room behind them is dark purple.",
    "seeds": [
-    1,
-    2,
-    3
-   ],
-   "steps": 8
-  }
- ],
- "p3": [
-  {
-   "kind": "draw",
-   "name": "wide_d",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, soccer, soccer field, soccer goal, stadium, night, crowd, wide shot, from above, scenery, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. A real television broadcast picture of a night soccer match, seen from high in the main stand. A wide bright green pitch with mown stripes and straight white lines, the penalty area and a white goal with a net on the right side. Twelve small players, some in plain red shirts and some in plain white shirts, are spread naturally over the grass, running towards the goal, with long soft shadows. The goalkeeper stands on his line. Behind them the far stand is packed with thousands of tiny people under floodlights and violet haze. No ball in the picture, no writing.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "kick_c",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, mature male, soccer, soccer uniform, goalkeeper, soccer goal, net, stadium, night, grass, stadium lights, from behind, wide shot, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Seen from low on the grass behind a soccer striker in a plain red shirt who has just shot, at night in a huge floodlit stadium. Ahead of him, across the wet green grass of the penalty area, three defenders in plain white shirts turn their heads and look up, and the goalkeeper in a plain orange shirt jumps with both arms stretched up in front of the big white goal. High empty night air above them, bright floodlights, violet haze, stands full of people. No ball in the picture. Correct human anatomy, natural proportions.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8
-  }
- ],
- "p4": [
-  {
-   "kind": "draw",
-   "name": "c_afro",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature male, dark-skinned male, black hair, afro, beard, gold necklace, white shirt, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a Black man of about thirty-five with a big round fuzzy black afro, a short neat beard, a plain white t-shirt and a thin gold chain. He watches something high in front of him, eyebrows up, lips a little apart, one hand gripping his own knee.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  },
-  {
-   "kind": "draw",
-   "name": "c_cap",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature male, dark-skinned male, baseball cap, blue headwear, grey moustache, suspenders, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a Black man of about fifty-five with a grey moustache, wrinkles, a plain blue baseball cap without a logo, a grey shirt and red suspenders. He watches something high in front of him with a worried frown, lips pressed together, both hands holding the brim of his cap.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  }
- ],
- "p5": [
-  {
-   "kind": "draw",
-   "name": "c_buzz",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature male, very short hair, black hair, thick eyebrows, stubble, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a broad man of about forty with very short black hair, thick eyebrows, stubble and a plain grey-blue t-shirt. He watches something high in front of him with his jaw tight and his two fists held up in front of his chest.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  },
-  {
-   "kind": "draw",
-   "name": "c_bob",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature female, old, black hair, medium hair, grey streaks, white cardigan, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a Korean woman of about fifty with chin-length black hair with grey streaks, fine lines around her eyes and a white cardigan. She watches something high in front of her, eyebrows raised, the fingers of one hand touching her lips.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  }
- ],
- "p6": [
-  {
-   "kind": "draw",
-   "name": "c_wrap",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature female, dark-skinned female, head wrap, patterned headwear, gold earrings, pink blouse, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a Black woman of about fifty-five with a round kind face, a colourful patterned head wrap, gold earrings and a pink blouse. She presses both palms together in front of her chin as if she is praying and looks up with hopeful eyes.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  },
-  {
-   "kind": "draw",
-   "name": "c_bald",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, old man, bald, black-framed glasses, white shirt, tie, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a bald white man of about seventy with thick black glasses, deep wrinkles, a white shirt and a loose dark tie. He leans forward, squints at something high in front of him and holds the frame of his glasses with two fingers, mouth slightly open.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  }
- ],
- "p7": [
-  {
-   "kind": "draw",
-   "name": "c_grey",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature female, old woman, dark-skinned female, long grey hair, blue shawl, bindi, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: an Indian woman of about sixty-five with long silver hair in a loose braid, gold bangles and a blue shawl. She points up at something high in front of her with one finger and smiles with her mouth closed, eyes bright.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  },
-  {
-   "kind": "draw",
-   "name": "c_big",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1person, solo, mature male, fat man, curly hair, brown hair, beard, orange shirt, holding cup, thin lineart, colored lineart, soft shading, simple background, green background, upper body. A character from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, a natural face with realistic adult proportions, delicate hair with soft highlights, lit softly from the front by a pale violet television glow. The whole background is one flat plain bright green colour with nothing in it. One person only, seen from the front from the waist up, sitting in the middle of the picture, whole head and both shoulders inside the frame: a big heavy Mexican man of about forty-five with curly brown hair, a thick beard and an orange shirt. He holds a plain paper cup in the air halfway to his mouth and has forgotten to drink; he stares at something high in front of him, eyebrows up.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8,
-   "w": 896,
-   "h": 1152
-  }
- ],
- "p8": [
-  {
-   "kind": "draw",
-   "name": "seoul",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, mature female, 40 years old, black hair, hair up, hair bun, business suit, grey jacket, open mouth, shouting, excited, three-quarter view, upper body, restaurant, neon lights, window, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close three-quarter view in a small fried chicken restaurant in Seoul late at night. A Korean office woman of about forty-two with her black hair tied up in a loose bun, fine lines around her eyes, a grey suit jacket and a loosened tie has jumped up from her chair and shouts happily, her face turned three-quarters towards us and her whole mouth clearly visible, one arm pointing past us at the match. Behind her, softly out of focus, two older colleagues of about fifty-five in suits hold their heads, plates of fried chicken stand on the table and pink and violet neon light fills the window. Her face is large in the picture and carefully drawn.",
-   "seeds": [
-    1,
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tokyo",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, mature female, 40 years old, black hair, medium hair, hair clip, business suit, grey jacket, white shirt, holding chopsticks, noodles, three-quarter view, upper body, ramen shop, steam, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close three-quarter view at the counter of a tiny ramen shop in Tokyo late at night. A Japanese office woman of about forty with shoulder-length black hair slipping out of a clip, a loosened white collar and a grey jacket, fine tired lines under her eyes, lifts noodles with her chopsticks and has forgotten them halfway to her mouth. Her face is turned three-quarters towards us, her whole mouth clearly visible and slightly open, her eyes fixed on a small television just beside us, whose pale light falls on her cheeks. Steam rises in front of her, and behind her, softly out of focus, handwritten paper menus and red lanterns hang in violet haze. Her face is large in the picture and carefully drawn.",
-   "seeds": [
-    1,
-    2
+    4,
+    5,
+    6
    ],
    "steps": 8
   }
