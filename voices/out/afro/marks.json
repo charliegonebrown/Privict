@@ -1,0 +1,450 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 3.16,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.799,
+  "lang": "en",
+  "langp": 0.934,
+  "mos": 1.351,
+  "pitch": 285.0,
+  "accent": [
+   [
+    "england",
+    0.496
+   ],
+   [
+    "us",
+    0.439
+   ],
+   [
+    "southatlandtic",
+    0.43
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7007,
+  "desc": 1,
+  "sec": 3.23,
+  "heard": "What's going to happen? Talk to me! What's going to happen?",
+  "err": 0.0,
+  "sure": 0.868,
+  "lang": "en",
+  "langp": 0.977,
+  "mos": 1.515,
+  "pitch": 372.0,
+  "accent": [
+   [
+    "england",
+    0.462
+   ],
+   [
+    "us",
+    0.436
+   ],
+   [
+    "southatlandtic",
+    0.353
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 3.2,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.921,
+  "lang": "en",
+  "langp": 0.848,
+  "mos": 1.559,
+  "pitch": 253.9,
+  "accent": [
+   [
+    "england",
+    0.385
+   ],
+   [
+    "us",
+    0.367
+   ],
+   [
+    "southatlandtic",
+    0.311
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7021,
+  "desc": 1,
+  "sec": 4.0,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.954,
+  "lang": "en",
+  "langp": 0.953,
+  "mos": 1.525,
+  "pitch": 294.2,
+  "accent": [
+   [
+    "england",
+    0.39
+   ],
+   [
+    "us",
+    0.364
+   ],
+   [
+    "indian",
+    0.294
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 3.61,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.971,
+  "lang": "en",
+  "langp": 0.988,
+  "mos": 2.551,
+  "pitch": 224.3,
+  "accent": [
+   [
+    "england",
+    0.608
+   ],
+   [
+    "us",
+    0.358
+   ],
+   [
+    "hongkong",
+    0.339
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7035,
+  "desc": 1,
+  "sec": 3.04,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.902,
+  "lang": "en",
+  "langp": 0.979,
+  "mos": 3.205,
+  "pitch": 207.2,
+  "accent": [
+   [
+    "african",
+    0.329
+   ],
+   [
+    "newzealand",
+    0.292
+   ],
+   [
+    "us",
+    0.224
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7042,
+  "desc": 0,
+  "sec": 3.04,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.92,
+  "lang": "en",
+  "langp": 0.955,
+  "mos": 2.776,
+  "pitch": 290.5,
+  "accent": [
+   [
+    "england",
+    0.44
+   ],
+   [
+    "us",
+    0.33
+   ],
+   [
+    "australia",
+    0.32
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "What's going to happen? Talk to me! What's going to happen?",
+  "seed": 7049,
+  "desc": 1,
+  "sec": 2.56,
+  "heard": "What's going to happen? Talk to me. What's going to happen?",
+  "err": 0.0,
+  "sure": 0.946,
+  "lang": "en",
+  "langp": 0.992,
+  "mos": 3.447,
+  "pitch": 193.2,
+  "accent": [
+   [
+    "us",
+    0.379
+   ],
+   [
+    "scotland",
+    0.312
+   ],
+   [
+    "canada",
+    0.2
+   ]
+  ]
+ },
+ {
+  "file": "kid_0.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5000,
+  "from": "main_05.flac",
+  "sec": 2.86,
+  "heard": "What about you kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.906,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 2.415,
+  "pitch": 228.3,
+  "accent": [
+   [
+    "us",
+    0.69
+   ],
+   [
+    "singapore",
+    0.349
+   ],
+   [
+    "southatlandtic",
+    0.311
+   ]
+  ]
+ },
+ {
+  "file": "kid_1.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5011,
+  "from": "main_05.flac",
+  "sec": 2.56,
+  "heard": "What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.928,
+  "lang": "en",
+  "langp": 0.993,
+  "mos": 3.175,
+  "pitch": 191.3,
+  "accent": [
+   [
+    "us",
+    0.615
+   ],
+   [
+    "canada",
+    0.371
+   ],
+   [
+    "newzealand",
+    0.371
+   ]
+  ]
+ },
+ {
+  "file": "kid_2.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5022,
+  "from": "main_05.flac",
+  "sec": 2.72,
+  "heard": "What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.945,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 2.703,
+  "pitch": 218.5,
+  "accent": [
+   [
+    "us",
+    0.675
+   ],
+   [
+    "hongkong",
+    0.394
+   ],
+   [
+    "southatlandtic",
+    0.389
+   ]
+  ]
+ },
+ {
+  "file": "kid_3.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5033,
+  "from": "main_05.flac",
+  "sec": 3.2,
+  "heard": "What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.917,
+  "lang": "en",
+  "langp": 0.933,
+  "mos": 2.417,
+  "pitch": 189.1,
+  "accent": [
+   [
+    "us",
+    0.547
+   ],
+   [
+    "england",
+    0.521
+   ],
+   [
+    "bermuda",
+    0.344
+   ]
+  ]
+ },
+ {
+  "file": "kid_4.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5044,
+  "from": "main_05.flac",
+  "sec": 3.04,
+  "heard": "What about you kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.887,
+  "lang": "en",
+  "langp": 0.989,
+  "mos": 2.117,
+  "pitch": 225.2,
+  "accent": [
+   [
+    "us",
+    0.608
+   ],
+   [
+    "singapore",
+    0.359
+   ],
+   [
+    "southatlandtic",
+    0.332
+   ]
+  ]
+ },
+ {
+  "file": "kid_5.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5055,
+  "from": "main_05.flac",
+  "sec": 3.2,
+  "heard": "What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.949,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 2.622,
+  "pitch": 249.4,
+  "accent": [
+   [
+    "us",
+    0.671
+   ],
+   [
+    "singapore",
+    0.391
+   ],
+   [
+    "hongkong",
+    0.38
+   ]
+  ]
+ },
+ {
+  "file": "kid_6.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5066,
+  "from": "main_05.flac",
+  "sec": 2.88,
+  "heard": "What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.934,
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 2.853,
+  "pitch": 215.6,
+  "accent": [
+   [
+    "us",
+    0.653
+   ],
+   [
+    "hongkong",
+    0.339
+   ],
+   [
+    "bermuda",
+    0.311
+   ]
+  ]
+ },
+ {
+  "file": "kid_7.flac",
+  "text": "What about you, kid? What do you think?",
+  "seed": 5077,
+  "from": "main_05.flac",
+  "sec": 3.14,
+  "heard": "What about you kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.911,
+  "lang": "en",
+  "langp": 0.979,
+  "mos": 2.46,
+  "pitch": 206.2,
+  "accent": [
+   [
+    "us",
+    0.675
+   ],
+   [
+    "hongkong",
+    0.364
+   ],
+   [
+    "singapore",
+    0.355
+   ]
+  ]
+ }
+]
