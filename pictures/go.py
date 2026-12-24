@@ -7,13 +7,13 @@ def back(files):
         r=subprocess.run('git config user.name "picture job"; git config user.email "pictures@users.noreply.github.com"; git add -f pics && git commit -qm "Pictures: %s" && git push -q origin HEAD:voice-tmp'%WHO,shell=True)
         if r.returncode==0: return
         time.sleep(3+i)
-stills=[x for x in JOB if x['kind']=='draw']; moves=[x for x in JOB if x['kind']=='move']; bigs=[x for x in JOB if x['kind']=='big']
+stills=[x for x in JOB if x['kind'] in('draw','part')]; moves=[x for x in JOB if x['kind']=='move']; bigs=[x for x in JOB if x['kind']=='big']
 if stills:
     import anima, gc
     p=anima.load()
     for x in stills:
         for s in x.get('seeds',[1]):
-            try: im=anima.draw(p,x['prompt'],x.get('w',1344),x.get('h',768),x.get('steps',10),s,src=x.get('src'),crop=x.get('crop'),strength=x.get('strength',.45)); f=f"{OUT}{x['name']}_{s}.jpg"; im.save(f,quality=96,subsampling=0); back([f])
+            try: im=anima.redraw(p,x['prompt'],x['src'],x['crop'],x['box'],s,x.get('steps',12),x.get('strength',.8)) if x['kind']=='part' else anima.draw(p,x['prompt'],x.get('w',1344),x.get('h',768),x.get('steps',10),s,src=x.get('src'),crop=x.get('crop'),strength=x.get('strength',.45)); f=f"{OUT}{x['name']}_{s}.jpg"; im.save(f,quality=96,subsampling=0); back([f])
             except Exception: traceback.print_exc()
     del p; gc.collect()
 if moves:

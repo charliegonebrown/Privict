@@ -23,3 +23,14 @@ def draw(pipe,prompt,w=1344,h=768,steps=10,seed=1,src=None,crop=None,strength=.4
     if src:      # closer: part of a finished drawing, drawn again at full size
         from PIL import Image; im=Image.open(src).convert('RGB'); im=im.crop(crop) if crop else im; k.update(image=im.resize((w,h),Image.LANCZOS),strength=strength)
     o=pipe(prompt=prompt,height=h,width=w,num_inference_steps=steps,generator=torch.Generator().manual_seed(seed),**k); im=o.images[0] if hasattr(o,'images') else o.get('images')[0]; say('drawn in',round(time.time()-t),'s'); return im.convert('RGB')
+
+def redraw(pipe,prompt,src,crop,box,seed=1,steps=12,strength=.8,size=1024):   # draws only one small part again (a mouth, the eyes); everything around it stays as it was
+    from PIL import Image; import numpy as np; t0=time.time(); im=Image.open(src).convert('RGB').crop(crop).resize((size,size),Image.LANCZOS); x=torch.from_numpy(np.asarray(im).copy()).permute(2,0,1)[None,:,None].float()/127.5-1; v=pipe.vae; z=v.encode(x.to(v.dtype)).latent_dist.mode().float(); c=v.config; z=(z-torch.tensor(c.latents_mean).view(1,-1,1,1,1))/torch.tensor(c.latents_std).view(1,-1,1,1,1)
+    n=size//8; yy,xx=torch.meshgrid(torch.arange(n)+.5,torch.arange(n)+.5,indexing='ij'); m=torch.zeros(n,n)
+    for x0,y0,x1,y1 in box: f=lambda q,a,b: (((q-a*n)/1.5+.5).clamp(0,1)*((b*n-q)/1.5+.5).clamp(0,1)); m=torch.maximum(m,f(xx,x0,x1)*f(yy,y0,y1))
+    m=m.view(1,1,1,n,n); g=torch.Generator().manual_seed(seed+100); N=torch.randn(z.shape,generator=g); sch=pipe.scheduler; old=sch.step
+    def step(out,t,lat,*a,**k): r=old(out,t,lat,*a,**k); q=float(sch.sigmas[sch.step_index]); y=r[0]; return (y*m.to(y)+((1-q)*z+q*N).to(y)*(1-m.to(y)),)
+    sch.step=step
+    try: o=pipe(prompt=prompt,image=im,strength=strength,height=size,width=size,num_inference_steps=steps,generator=torch.Generator().manual_seed(seed)); r=o.images[0] if hasattr(o,'images') else o.get('images')[0]
+    finally: sch.step=old
+    say('redrawn in',round(time.time()-t0),'s'); return r.convert('RGB')
