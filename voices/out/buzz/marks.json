@@ -1,0 +1,338 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 2.56,
+  "heard": "Number nine, close. I swear.",
+  "err": 0.182,
+  "sure": 0.741,
+  "lang": "en",
+  "langp": 0.659,
+  "mos": 2.45,
+  "pitch": 153.7,
+  "accent": [
+   [
+    "england",
+    0.566
+   ],
+   [
+    "us",
+    0.468
+   ],
+   [
+    "scotland",
+    0.379
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7007,
+  "desc": 1,
+  "sec": 3.13,
+  "heard": "Number nine scores. I swear.",
+  "err": 0.0,
+  "sure": 0.74,
+  "lang": "en",
+  "langp": 0.945,
+  "mos": 2.739,
+  "pitch": 307.0,
+  "accent": [
+   [
+    "england",
+    0.369
+   ],
+   [
+    "us",
+    0.365
+   ],
+   [
+    "southatlandtic",
+    0.309
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 2.07,
+  "heard": "Number nine scores. I swear.",
+  "err": 0.0,
+  "sure": 0.71,
+  "lang": "en",
+  "langp": 0.768,
+  "mos": 2.089,
+  "pitch": 256.5,
+  "accent": [
+   [
+    "us",
+    0.43
+   ],
+   [
+    "indian",
+    0.424
+   ],
+   [
+    "wales",
+    0.32
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7021,
+  "desc": 1,
+  "sec": 2.08,
+  "heard": "Number nine, of course. I swear.",
+  "err": 0.227,
+  "sure": 0.758,
+  "lang": "en",
+  "langp": 0.965,
+  "mos": 1.59,
+  "pitch": 148.6,
+  "accent": [
+   [
+    "england",
+    0.624
+   ],
+   [
+    "canada",
+    0.317
+   ],
+   [
+    "philippines",
+    0.294
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 2.56,
+  "heard": "number nine scores i swear",
+  "err": 0.0,
+  "sure": 0.747,
+  "lang": "en",
+  "langp": 0.944,
+  "mos": 1.867,
+  "pitch": 197.6,
+  "accent": [
+   [
+    "hongkong",
+    0.35
+   ],
+   [
+    "england",
+    0.338
+   ],
+   [
+    "wales",
+    0.229
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7035,
+  "desc": 1,
+  "sec": 2.55,
+  "heard": "Number nine scores. I swear.",
+  "err": 0.0,
+  "sure": 0.775,
+  "lang": "en",
+  "langp": 0.95,
+  "mos": 3.657,
+  "pitch": 124.1,
+  "accent": [
+   [
+    "indian",
+    0.447
+   ],
+   [
+    "england",
+    0.356
+   ],
+   [
+    "hongkong",
+    0.332
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7042,
+  "desc": 0,
+  "sec": 2.56,
+  "heard": "Number nine scores, I swear.",
+  "err": 0.0,
+  "sure": 0.765,
+  "lang": "en",
+  "langp": 0.95,
+  "mos": 3.816,
+  "pitch": 196.3,
+  "accent": [
+   [
+    "indian",
+    0.584
+   ],
+   [
+    "us",
+    0.36
+   ],
+   [
+    "wales",
+    0.246
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Number nine scores. I swear!",
+  "seed": 7049,
+  "desc": 1,
+  "sec": 2.0,
+  "heard": "Number 9 scores. I swear.",
+  "err": 0.182,
+  "sure": 0.822,
+  "lang": "en",
+  "langp": 0.986,
+  "mos": 2.552,
+  "pitch": 166.9,
+  "accent": [
+   [
+    "hongkong",
+    0.359
+   ],
+   [
+    "england",
+    0.337
+   ],
+   [
+    "bermuda",
+    0.277
+   ]
+  ]
+ },
+ {
+  "file": "shoot_0.flac",
+  "text": "Shoot! Shoot it!",
+  "seed": 5000,
+  "from": "main_06.flac",
+  "sec": 1.6,
+  "heard": "Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.839,
+  "lang": "en",
+  "langp": 0.9,
+  "mos": 1.655,
+  "pitch": 395.9,
+  "accent": [
+   [
+    "us",
+    0.562
+   ],
+   [
+    "england",
+    0.391
+   ],
+   [
+    "wales",
+    0.373
+   ]
+  ]
+ },
+ {
+  "file": "shoot_1.flac",
+  "text": "Shoot! Shoot it!",
+  "seed": 5011,
+  "from": "main_06.flac",
+  "sec": 1.18,
+  "heard": "Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.825,
+  "lang": "en",
+  "langp": 0.993,
+  "mos": 2.329,
+  "pitch": 315.8,
+  "accent": [
+   [
+    "us",
+    0.635
+   ],
+   [
+    "hongkong",
+    0.334
+   ],
+   [
+    "bermuda",
+    0.294
+   ]
+  ]
+ },
+ {
+  "file": "shoot_2.flac",
+  "text": "Shoot! Shoot it!",
+  "seed": 5022,
+  "from": "main_06.flac",
+  "sec": 2.4,
+  "heard": "Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.799,
+  "lang": "en",
+  "langp": 0.979,
+  "mos": 1.645,
+  "pitch": 450.9,
+  "accent": [
+   [
+    "us",
+    0.527
+   ],
+   [
+    "wales",
+    0.438
+   ],
+   [
+    "england",
+    0.373
+   ]
+  ]
+ },
+ {
+  "file": "shoot_3.flac",
+  "text": "Shoot! Shoot it!",
+  "seed": 5033,
+  "from": "main_06.flac",
+  "sec": 1.31,
+  "heard": "Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.752,
+  "lang": "en",
+  "langp": 0.979,
+  "mos": 2.257,
+  "pitch": 266.5,
+  "accent": [
+   [
+    "us",
+    0.465
+   ],
+   [
+    "hongkong",
+    0.329
+   ],
+   [
+    "england",
+    0.29
+   ]
+  ]
+ }
+]
