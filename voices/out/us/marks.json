@@ -1,0 +1,142 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 2.93,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.836,
+  "lang": "en",
+  "langp": 0.995,
+  "mos": 2.04,
+  "pitch": 315.7,
+  "accent": [
+   [
+    "us",
+    0.402
+   ],
+   [
+    "wales",
+    0.283
+   ],
+   [
+    "southatlandtic",
+    0.258
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7007,
+  "desc": 0,
+  "sec": 3.5,
+  "heard": "Over time? I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.869,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 2.088,
+  "pitch": 373.0,
+  "accent": [
+   [
+    "us",
+    0.681
+   ],
+   [
+    "indian",
+    0.321
+   ],
+   [
+    "southatlandtic",
+    0.315
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 3.14,
+  "heard": "Over time? I'm telling you over time!",
+  "err": 0.0,
+  "sure": 0.877,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 2.16,
+  "pitch": 383.2,
+  "accent": [
+   [
+    "us",
+    0.548
+   ],
+   [
+    "wales",
+    0.318
+   ],
+   [
+    "southatlandtic",
+    0.266
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7021,
+  "desc": 0,
+  "sec": 3.32,
+  "heard": "Overtime! I'm telling you, overtime!",
+  "err": 0.0,
+  "sure": 0.863,
+  "lang": "en",
+  "langp": 0.995,
+  "mos": 1.316,
+  "pitch": 445.5,
+  "accent": [
+   [
+    "us",
+    0.601
+   ],
+   [
+    "england",
+    0.388
+   ],
+   [
+    "wales",
+    0.321
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Overtime! I'm telling you, overtime!",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 3.9,
+  "heard": "Over time. I'm telling you, over time.",
+  "err": 0.0,
+  "sure": 0.873,
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 2.154,
+  "pitch": 319.1,
+  "accent": [
+   [
+    "us",
+    0.647
+   ],
+   [
+    "singapore",
+    0.321
+   ],
+   [
+    "african",
+    0.309
+   ]
+  ]
+ }
+]
