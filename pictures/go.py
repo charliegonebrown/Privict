@@ -25,3 +25,10 @@ if bigs:
     for x in bigs:
         try: y=n(np.asarray(Image.open(x['image']).convert('RGB'))[None]); f=f"{OUT}{x['name']}_big.jpg"; Image.fromarray(y[0]).resize((x.get('w',3360),round(x.get('w',3360)*y.shape[1]/y.shape[2])),Image.LANCZOS).save(f,quality=95,subsampling=0); back([f])
         except Exception: traceback.print_exc()
+
+clips=[x for x in JOB if x['kind']=='sharp']
+if clips:
+    import move, torch, numpy as np; torch.set_num_threads(4); torch.set_grad_enabled(False); os.makedirs('/tmp/t',exist_ok=True); n=move.sharp(2)
+    for x in clips:
+        try: r=subprocess.run(['ffmpeg','-v','error','-i',x['clip'],'-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True); y=np.frombuffer(r.stdout,np.uint8).reshape(-1,x.get('h',544),x.get('w',960),3); f=f"{OUT}{x['name']}.mp4"; move.film(n(y),f); back([f])
+        except Exception: traceback.print_exc()
