@@ -1,70 +1,84 @@
 {
- "look-a": {
+ "bench1": {
   "items": [
    {
     "tool": "anima",
-    "name": "two",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, anime coloring, movie still, delicate lineart, soft shading, purple theme, violet lighting, night, depth of field, bloom, light particles, film grain, detailed background, 2boys, mature male, dark-skinned male, afro, buzz cut, thick eyebrows, beard, stubble, jersey, chain necklace, open mouth, shouting, pointing, indoors, crowd, A medium shot of two Nigerian men in their thirties in a crowded viewing centre at night. The man on the left has a huge fuzzy black afro, a short beard, a wide grin, a faded yellow football jersey and a gold chain; he grips the other man's shoulder and shouts, mouth open. The man on the right has a buzz cut, thick eyebrows, stubble and a grey sleeveless shirt; he frowns and points forward with a straight arm. Behind them are other adults with clearly drawn faces, slightly out of focus.",
-    "seed": 11,
+    "name": "plain",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240
+   },
+   {
+    "tool": "anima",
+    "name": "q8",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240,
     "type": "q8_0"
    },
    {
     "tool": "anima",
-    "name": "wide",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, anime coloring, movie still, delicate lineart, soft shading, purple theme, violet lighting, night, depth of field, bloom, light particles, film grain, detailed background, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, buzz cut, braid, facial hair, television, indoors, A wide shot inside a small packed football viewing centre in Lagos at night. Grown Nigerian men and women sit and stand shoulder to shoulder on wooden benches and plastic chairs, all shouting and pointing at one old television on a high shelf that shows a green football pitch. In front, a man in his thirties with a big fuzzy black afro, a faded yellow football jersey and a gold chain grabs the shoulder of a man with a buzz cut, thick eyebrows and a grey sleeveless shirt. Beside them a tall woman with long braids folds her arms, and an old man in a flat cap holds a small radio to his ear. Every face in the crowd is fully drawn with eyes, nose and mouth. Ceiling fan, painted wall, hanging bulbs.",
-    "seed": 11,
-    "type": "q8_0"
-   },
-   {
-    "tool": "anima",
-    "name": "small",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, anime coloring, movie still, delicate lineart, soft shading, purple theme, violet lighting, night, depth of field, bloom, light particles, film grain, detailed background, 1boy, solo focus, mature male, old, dark-skinned male, beard, mustache, wrinkles, cap, jersey, sitting, looking up, parted lips, reflective eyes, close-up, crowd, blurry background, A quiet close portrait of a small slim Nigerian man of about thirty-five who sits on an upturned wooden crate beside a door at night. He has a full short beard and moustache, light wrinkles around his tired gentle eyes, an old cap and an oversized blue football jersey. He looks up at us with shining eyes that reflect a television, lips just parted, about to speak. Behind him, out of focus, a crowd of adults has turned to look at him.",
-    "seed": 11,
-    "type": "q8_0"
-   }
-  ],
-  "try": 2
- },
- "look-k": {
-  "items": [
-   {
-    "tool": "klein",
-    "name": "two",
-    "prompt": "Still frame from a beautiful hand-drawn Japanese animated feature film. Thin delicate coloured line art, soft cel shading, realistic adult proportions, painterly detailed background, everything bathed in violet and purple light with a cold blue television glow, hazy bloom, dust in the air, shallow depth of field, gentle film grain. A medium shot of two Nigerian men in their thirties in a crowded viewing centre at night. The man on the left has a huge fuzzy black afro, a short beard, a wide grin, a faded yellow football jersey and a gold chain; he grips the other man's shoulder and shouts, mouth open. The man on the right has a buzz cut, thick eyebrows, stubble and a grey sleeveless shirt; he frowns and points forward with a straight arm. Behind them are other adults with clearly drawn faces, slightly out of focus.",
-    "seed": 11
-   },
-   {
-    "tool": "klein",
-    "name": "wide",
-    "prompt": "Still frame from a beautiful hand-drawn Japanese animated feature film. Thin delicate coloured line art, soft cel shading, realistic adult proportions, painterly detailed background, everything bathed in violet and purple light with a cold blue television glow, hazy bloom, dust in the air, shallow depth of field, gentle film grain. A wide shot inside a small packed football viewing centre in Lagos at night. Grown Nigerian men and women sit and stand shoulder to shoulder on wooden benches and plastic chairs, all shouting and pointing at one old television on a high shelf that shows a green football pitch. In front, a man in his thirties with a big fuzzy black afro, a faded yellow football jersey and a gold chain grabs the shoulder of a man with a buzz cut, thick eyebrows and a grey sleeveless shirt. Beside them a tall woman with long braids folds her arms, and an old man in a flat cap holds a small radio to his ear. Every face in the crowd is fully drawn with eyes, nose and mouth. Ceiling fan, painted wall, hanging bulbs.",
-    "seed": 11
-   },
-   {
-    "tool": "klein",
-    "name": "small",
-    "prompt": "Still frame from a beautiful hand-drawn Japanese animated feature film. Thin delicate coloured line art, soft cel shading, realistic adult proportions, painterly detailed background, everything bathed in violet and purple light with a cold blue television glow, hazy bloom, dust in the air, shallow depth of field, gentle film grain. A quiet close portrait of a small slim Nigerian man of about thirty-five who sits on an upturned wooden crate beside a door at night. He has a full short beard and moustache, light wrinkles around his tired gentle eyes, an old cap and an oversized blue football jersey. He looks up at us with shining eyes that reflect a television, lips just parted, about to speak. Behind him, out of focus, a crowd of adults has turned to look at him.",
-    "seed": 11
+    "name": "noflash",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240,
+    "more": [
+     "--flash-attn",
+     "off"
+    ]
    }
   ]
  },
- "move": {
+ "bench2": {
   "items": [
    {
     "tool": "anima",
-    "name": "bar",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, anime coloring, movie still, delicate lineart, soft shading, purple theme, violet lighting, night, depth of field, bloom, light particles, film grain, detailed background, 1boy, 1girl, mature male, mature female, short hair, curly hair, mustache, flat cap, bar (place), counter, bottle, glass, window, rain, A medium shot in a tiny Paris bar at night, rain running down the window. A barwoman in her late thirties with short curly brown hair and a dark apron leans over the counter, drying a glass, mouth open, asking something. An old man with a thick white moustache and a flat cap sits at the counter with a small glass of wine and does not look up. Bottles on shelves, purple neon outside.",
-    "seed": 5,
-    "type": "q8_0"
+    "name": "f32",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240,
+    "type": "f32"
    },
    {
-    "tool": "fastwan",
-    "name": "bar_move",
-    "image": "bar.png",
-    "prompt": "Hand-drawn anime film. In a small Paris bar at night, the barwoman leans in, talking with lively expressions while she dries a glass with a cloth. The old man with the white moustache slowly shakes his head and lifts his glass. Rain runs down the window behind them, purple neon light flickers softly. Gentle handheld camera.",
-    "frames": 49,
-    "w": 960,
-    "h": 544,
-    "seed": 5
+    "tool": "anima",
+    "name": "noflash_q8",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240,
+    "type": "q8_0",
+    "more": [
+     "--flash-attn",
+     "off"
+    ]
+   },
+   {
+    "tool": "anima",
+    "name": "conv",
+    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
+    "seed": 3,
+    "w": 768,
+    "h": 448,
+    "steps": 3,
+    "limit": 240,
+    "more": [
+     "--conv-direct",
+     "off"
+    ]
    }
   ]
  }
