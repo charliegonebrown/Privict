@@ -1,112 +1,114 @@
 {
- "m1": [
+ "b1": [
   {
-   "kind": "move",
-   "name": "kick",
-   "image": "stills/kick3.png",
-   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. Side view of a professional soccer player in a dark red shirt at a night match, running to the left. He plants his front foot and shoots with full power: his back leg whips down and forward in one fast smooth arc, the knee snaps straight, the boot sweeps low over the grass in front of him to the left and then rises high in the follow-through, while his arms swing for balance and his body leans back. The camera does not move.",
-   "frames": 33,
-   "seeds": [
-    1,
-    2
-   ],
-   "sigmas": [
-    1.0,
-    0.94,
-    0.86,
-    0.757,
-    0.522
-   ],
-   "big": 0
+   "kind": "big",
+   "name": "up",
+   "image": "stills/up.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "afro",
+   "image": "stills/afro.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "buzz",
+   "image": "stills/buzz.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "fr1",
+   "image": "stills/fr1.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "fr2",
+   "image": "stills/fr2.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "jp1",
+   "image": "stills/jp1.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "jp2",
+   "image": "stills/jp2.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "mx1",
+   "image": "stills/mx1.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "mx2",
+   "image": "stills/mx2.jpg",
+   "w": 3360
   }
  ],
- "m2": [
+ "b2": [
   {
-   "kind": "move",
-   "name": "kick",
-   "image": "stills/kick3.png",
-   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. A soccer striker takes a powerful shot, seen from the side. Standing on his front leg, he swings his bent back leg quickly forward past the standing leg and kicks out to the left with a straight leg, foot low above the grass, then the leg goes up high; hips turn, one arm forward, one arm back. Fast athletic natural motion. The camera does not move.",
-   "frames": 33,
-   "seeds": [
-    3,
-    4
-   ],
-   "sigmas": [
-    1.0,
-    0.94,
-    0.86,
-    0.757,
-    0.522
-   ],
-   "big": 0
-  }
- ],
- "m3": [
+   "kind": "big",
+   "name": "eg1",
+   "image": "stills/eg1.jpg",
+   "w": 3360
+  },
   {
-   "kind": "move",
-   "name": "after",
-   "image": "stills/after3.jpg",
-   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. A soccer striker, seen from the side, has just shot the ball to the left. His stretched leg swings down again, he hops and lands on both feet, straightens up and looks up to the left after the ball; torn grass falls to the ground. The crowd behind him is blurred. The camera does not move.",
-   "frames": 33,
-   "seeds": [
-    1,
-    2
-   ],
-   "sigmas": [
-    1.0,
-    0.94,
-    0.86,
-    0.757,
-    0.522
-   ],
-   "big": 0
-  }
- ],
- "m4": [
+   "kind": "big",
+   "name": "eg2",
+   "image": "stills/eg2.jpg",
+   "w": 3360
+  },
   {
-   "kind": "move",
-   "name": "behind",
-   "image": "stills/behind.jpg",
-   "prompt": "A hand-drawn Japanese animated feature film, soft violet light, thin delicate line art, natural human bodies, fluid realistic movement. Seen from behind a soccer striker in a red shirt at night in a stadium. The goalkeeper in orange in front of the goal takes two quick steps to the left and dives high to his left with both arms stretched; the three defenders in white shirts jump up together and turn their heads; the striker lowers his arms and leans to follow the shot with his eyes. The crowd in the stands moves. The camera does not move.",
-   "frames": 49,
-   "seeds": [
-    1,
-    2
-   ],
-   "sigmas": [
-    1.0,
-    0.94,
-    0.86,
-    0.757,
-    0.522
-   ],
-   "big": 0
-  }
- ],
- "c1": [
+   "kind": "big",
+   "name": "in1",
+   "image": "stills/in1.jpg",
+   "w": 3360
+  },
   {
-   "kind": "draw",
-   "name": "crowd",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, afro, very short hair, bald, glasses, head wrap, hands on own head, covering own mouth, own hands together, clenched teeth, laughing, pointing at viewer, different expressions, indoors, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a crowd of football fans of many ages and countries, seen from where the television stands, in a dark packed viewing room at night. Everybody reacts in a different way at the same moment. In the front row from left to right: a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain white t-shirt and a thin gold chain bites his own fist with worried eyes; a Black man of fifty-five with a grey moustache holds his blue cap with both hands over his forehead and peeks out from under it; a broad man of forty with very short black hair and stubble grips his own head with both hands, teeth clenched; a Korean woman of fifty with grey streaks in her black hair covers her mouth with both hands; a Black woman of fifty-five with a patterned head wrap presses her palms together and prays with shut eyes. Behind them a bald old man of seventy with thick glasses points at us and shouts, a big bearded man in an orange shirt laughs and holds a paper cup, an old Indian woman with a silver braid turns her face away with one hand up, and a tall grey-haired man rises from his seat. All of them are between thirty-five and seventy-five years old. Every face is large, carefully drawn and in full colour; pale violet screen light falls on their faces from the front, the room behind them is dark purple.",
-   "seeds": [
-    1,
-    2,
-    3
-   ],
-   "steps": 8
-  }
- ],
- "c2": [
+   "kind": "big",
+   "name": "in2",
+   "image": "stills/in2.jpg",
+   "w": 3360
+  },
   {
-   "kind": "draw",
-   "name": "crowd",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, old man, old woman, dark-skinned male, dark-skinned female, afro, very short hair, bald, glasses, head wrap, hands on own head, covering own mouth, own hands together, clenched teeth, laughing, pointing at viewer, different expressions, indoors, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a crowd of football fans of many ages and countries, seen from where the television stands, in a dark packed viewing room at night. Everybody reacts in a different way at the same moment. In the front row from left to right: a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain white t-shirt and a thin gold chain bites his own fist with worried eyes; a Black man of fifty-five with a grey moustache holds his blue cap with both hands over his forehead and peeks out from under it; a broad man of forty with very short black hair and stubble grips his own head with both hands, teeth clenched; a Korean woman of fifty with grey streaks in her black hair covers her mouth with both hands; a Black woman of fifty-five with a patterned head wrap presses her palms together and prays with shut eyes. Behind them a bald old man of seventy with thick glasses points at us and shouts, a big bearded man in an orange shirt laughs and holds a paper cup, an old Indian woman with a silver braid turns her face away with one hand up, and a tall grey-haired man rises from his seat. All of them are between thirty-five and seventy-five years old. Every face is large, carefully drawn and in full colour; pale violet screen light falls on their faces from the front, the room behind them is dark purple.",
-   "seeds": [
-    4,
-    5,
-    6
-   ],
-   "steps": 8
+   "kind": "big",
+   "name": "br",
+   "image": "stills/br.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "kr",
+   "image": "stills/kr.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "us",
+   "image": "stills/us.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "soft",
+   "image": "stills/soft.jpg",
+   "w": 3360
+  },
+  {
+   "kind": "big",
+   "name": "faces",
+   "image": "stills/faces.jpg",
+   "w": 3360
   }
  ]
 }
