@@ -1,113 +1,27 @@
 {
- "b1": [
+ "b3": [
   {
    "kind": "big",
-   "name": "up",
-   "image": "stills/up.jpg",
+   "name": "crowd",
+   "image": "stills/crowd.jpg",
    "w": 3360
   },
   {
    "kind": "big",
-   "name": "afro",
-   "image": "stills/afro.jpg",
+   "name": "kick3",
+   "image": "stills/kick3.png",
    "w": 3360
   },
   {
    "kind": "big",
-   "name": "buzz",
-   "image": "stills/buzz.jpg",
+   "name": "after3",
+   "image": "stills/after3.jpg",
    "w": 3360
   },
   {
    "kind": "big",
-   "name": "fr1",
-   "image": "stills/fr1.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "fr2",
-   "image": "stills/fr2.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "jp1",
-   "image": "stills/jp1.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "jp2",
-   "image": "stills/jp2.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "mx1",
-   "image": "stills/mx1.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "mx2",
-   "image": "stills/mx2.jpg",
-   "w": 3360
-  }
- ],
- "b2": [
-  {
-   "kind": "big",
-   "name": "eg1",
-   "image": "stills/eg1.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "eg2",
-   "image": "stills/eg2.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "in1",
-   "image": "stills/in1.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "in2",
-   "image": "stills/in2.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "br",
-   "image": "stills/br.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "kr",
-   "image": "stills/kr.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "us",
-   "image": "stills/us.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "soft",
-   "image": "stills/soft.jpg",
-   "w": 3360
-  },
-  {
-   "kind": "big",
-   "name": "faces",
-   "image": "stills/faces.jpg",
+   "name": "behind",
+   "image": "stills/behind.jpg",
    "w": 3360
   }
  ]
