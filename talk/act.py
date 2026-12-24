@@ -31,6 +31,9 @@ def keyed(k,n):                                                                 
     if not isinstance(k,(list,tuple)): return np.full(n,float(k))
     if not isinstance(k[0],(list,tuple)): y=np.array(k,float); return np.concatenate([y,np.full(max(0,n-len(y)),y[-1])])[:n]
     from scipy.interpolate import PchipInterpolator as Pi; x=np.array([p[0] for p in k],float); y=np.array([p[1] for p in k],float); return np.full(n,y[0]) if len(x)<2 else Pi(x,y)(np.clip(np.arange(n),x[0],x[-1]))
+def speaking(a,n):                                                                     # 1 while the voice is there, 0 when it is silent: one number a picture
+    from scipy.ndimage import gaussian_filter1d as gs, maximum_filter1d as mx
+    r=np.array([np.sqrt((a[int(i/24*16000):int((i+1)/24*16000)]**2).mean()) if int(i/24*16000)<len(a) else 0 for i in range(n)]); on=(r>.05*r.max()).astype(float); on=np.maximum(mx(on,5),np.concatenate([np.zeros(2),mx(on,5)[:-2]])); return gs(on,1.1)
 LD=14                                                                                  # pictures of silence before every shot, so that a face starts from rest
 def render(F,M,n,x,a0=0):                                                                    # F: one face, or one for every frame of a moving picture
     g=dict(lip=1.0,eye=.6,pose=.6,rest=.25); g.update(x.get('gain',{})); K={p:keyed(v,n) for p,v in x.get('keys',{}).items()}; o=[]; m=np.full((21,1),g['rest']); m[LIP]=g['lip']; m[EYE]=g['eye']; many=isinstance(F,list); dl=None
@@ -45,7 +48,9 @@ def render(F,M,n,x,a0=0):                                                       
     for t in range(a0,n):
         f=F[t] if many else F; k={p:float(v[t]) for p,v in K.items()}; d=torch.zeros(1,21,3); pose=dict(pitch=0.,yaw=0.,roll=0.); mv=[0.,0.]
         if M is not None:
-            d=torch.from_numpy((E['exp'][t]-E0)*m).float()[None]; pose={p:(E[p][t]-P0[p])*g['pose'] for p in pose}; mv=[(E['t'][t][c]-T0_[c])*g['pose'] for c in(0,1)]
+            dd=(E['exp'][t]-E0)*m
+            if x.get('_on') is not None: u=float(x['_on'][t+LD]); dd[LIP]*=1-x.get('hush',.85)*(1-u); k['a']=k.get('a',0)+x.get('rest_a',0)*(1-u)     # no voice, no talking
+            d=torch.from_numpy(dd).float()[None]; pose={p:(E[p][t]-P0[p])*g['pose'] for p in pose}; mv=[(E['t'][t][c]-T0_[c])*g['pose'] for c in(0,1)]
         if many and L0 is not None: d[0,LIP]+=(L0-f.i['exp'][0,LIP])*x.get('own',1.0)      # its own mouth movement is taken away; the voice decides alone
         o.append(f(delta=d,add=dl*k.pop('shut',1.) if dl is not None else None,pitch=pose['pitch']+k.pop('pitch',0),yaw=pose['yaw']+k.pop('yaw',0),roll=pose['roll']+k.pop('roll',0),dx=mv[0]+k.pop('dx',0),dy=mv[1]+k.pop('dy',0),**k))
     return np.stack(o)
@@ -66,7 +71,7 @@ if __name__=='__main__':
             if not x.get('audio'):
                 t=time.time(); y=render(F,None,n,x,x.get('a',0)); say(x['name'],'silent acting',round((time.time()-t)/len(y),2),'s each'); f=f"{OUT}{x['name']}.mp4"; video(big(y) if x.get('big',1) else y,f,24,11); back(WHO,[f]); continue
             a=np.concatenate([np.zeros(int((x.get('t0',.3)+LD/24)*16000),np.float32),sound(x['audio'])])
-            src=CH['x_s_info_lst'][0]
+            src=CH['x_s_info_lst'][0]; x['_on']=speaking(a,n+LD+2) if x.get('hush',.85) else None
             v=np.sqrt(np.convolve(a**2,np.ones(640)/640,'same')); best=[]
             for s in x.get('tries',range(1,9)):
                 M=motion(a,(n+LD)/24+.3,x.get('emo',4),s,src); m=len(M['yaw']); ev=np.array([v[int(i*640):int(i*640)+640].mean() if int(i*640)<len(v) else 0 for i in range(m)]); ev=np.minimum(ev/np.percentile(ev[ev>.1*ev.max()],80),1); j=M['exp'][:,19,1]; j=j-j[:max(2,int((x.get('t0',.3)+LD/24)*25)-3)].mean(); c0=max(np.corrcoef(j[k:],ev[:m-k])[0,1] for k in(0,1,2)); q=ev<.05; best.append((c0-1.5*max(0,float(np.abs(j[q]).mean())/(np.percentile(j,95)+1e-6)-.15),s,M)); print(x['name'],'take',s,'follows the voice',round(c0,2),'widest',round(float(np.percentile(j,97)*1000)))
