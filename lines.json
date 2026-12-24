@@ -60,14 +60,16 @@
  },
  "jp": {
   "lang": "ja",
-  "takes": 8,
+  "takes": 12,
   "desc": [
-   "A Japanese woman in her late twenties, low, focused, fierce but calm, close to the microphone"
+   "A Japanese woman in her late twenties, low, focused, fierce but calm, clear standard Japanese",
+   "A Japanese woman athlete, confident, quiet, determined, clear voice, clean studio recording"
   ],
   "main": "今夜、私が勝つ。",
   "extra": {
    "tomorrow": "明日。"
-  }
+  },
+  "say": "こんや、わたしが、かつ。"
  },
  "ke": {
   "lang": "sw",

@@ -56,7 +56,7 @@ def save(name,w,text,seed,extra=None):
     w=trim(w); sf.write(f'{OUT}/{name}.flac',w,sr); r={'file':name+'.flac','text':text,'seed':seed}; r.update(extra or {}); r.update(marks(w,text)); res.append(r); json.dump(res,open(f'{OUT}/marks.json','w'),ensure_ascii=False,indent=1); print(round(time.time()-T0),json.dumps(r,ensure_ascii=False),flush=True); return r
 for i in range(L['takes']):
     if time.time()-T0>60*70: break
-    try: save(f'main_{i:02d}',speak('('+L['desc'][i%len(L['desc'])]+')'+L['main'],1000+i*7),L['main'],1000+i*7,{'desc':i%len(L['desc'])})
+    try: save(f'main_{i:02d}',speak('('+L['desc'][i%len(L['desc'])]+')'+L.get('say',L['main']),2000+i*7),L['main'],1000+i*7,{'desc':i%len(L['desc'])})
     except Exception: traceback.print_exc()
 def score(r): a=0; 
 def rank(r):
