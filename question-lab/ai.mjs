@@ -25,13 +25,13 @@ function post(where, body, headers) {
   });
 }
 /** Pulls every {...} object out of a reply, whatever is written around them. */
-export function objects(text) {
+export function objects(text, keys = ['q', 'form', 'happened', 'fighting']) {
   const out = [];
   for (let i = 0; i < text.length; i++) {
     if (text[i] !== '{') continue;
     let depth = 0, quoted = false, j = i;
     for (; j < text.length; j++) { const c = text[j]; if (quoted) { if (c === '\\') j++; else if (c === '"') quoted = false; } else if (c === '"') quoted = true; else if (c === '{') depth++; else if (c === '}' && !--depth) break; }
-    try { const x = JSON.parse(text.slice(i, j + 1)); if (x && typeof x.q === 'string') { out.push(x); i = j; } else if (x && typeof x.n === 'number') { out.push(x); i = j; } } catch { /* not a whole object, look inside it */ }
+    try { const x = JSON.parse(text.slice(i, j + 1)); if (x && keys.some(k => typeof x[k] === 'string')) { out.push(x); i = j; } else if (x && typeof x.n === 'number') { out.push(x); i = j; } } catch { /* not a whole object, look inside it */ }
   }
   return out;
 }

@@ -29,7 +29,7 @@ const RAW = process.env.RAW || 'out/raw', OFFLINE = process.env.OFFLINE === '1';
 export const missing = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Sites that say no when they are asked too fast, and how long to leave between two questions.
-const GAP = { 'en.wikipedia.org': 500, 'api.gdeltproject.org': 11_000 }, line = new Map();
+const GAP = { 'en.wikipedia.org': 500 }, line = new Map();
 /** Waits until it is our turn to ask this site something. */
 async function turn(url) { const { hostname } = new URL(url), gap = GAP[hostname]; if (!gap) return; const before = line.get(hostname) || Promise.resolve(); line.set(hostname, before.then(() => sleep(gap))); await before; }
 /** Downloads something once and keeps a copy, so a run can be repeated later on exactly the same facts. */
@@ -60,4 +60,17 @@ export async function each(items, limit, work) {
   const out = [], queue = items.map((x, i) => [x, i]);
   await Promise.all(Array.from({ length: limit }, async () => { while (queue.length) { const [x, i] = queue.shift(); out[i] = await work(x, i); } }));
   return out;
+}
+// ---- testing on older news
+/** The day we pretend it is, when that is more than two days ago. Wikipedia must then be read as it was, or its pages would tell how everything ended. */
+export const PAST = Number(process.env.NOW) && Date.now() - Number(process.env.NOW) > 2 * DAY ? Number(process.env.NOW) : 0;
+/** The plain text of a page's introduction, without boxes, notes and pictures. */
+export function introduction(html) {
+  let h = String(html || '').replace(/<style[\s\S]*?<\/style>|<sup[\s\S]*?<\/sup>|<!--[\s\S]*?-->/g, ''), before; do { before = h; h = h.replace(/<table(?:(?!<table)[\s\S])*?<\/table>/g, ''); } while (h !== before);
+  return [...h.matchAll(/<p(?: [^>]*)?>([\s\S]*?)<\/p>/g)].map(([, t]) => t.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').replace(/ ?Cite error:.*$/, '');
+}
+/** A page's introduction as it was on that older day: { title, day, text }, or null when the page didn't exist yet. */
+export async function pageThen(title) {
+  const got = await load(`then-${plain(title).replace(/ /g, '-').slice(0, 80)}.json`, `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&titles=${encodeURIComponent(title)}&prop=revisions&rvprop=ids%7Ctimestamp&rvlimit=1&rvdir=older&rvstart=${encodeURIComponent(new Date(PAST).toISOString())}`, { cut: r => r.query?.pages?.[0]?.revisions?.[0] || {} }); if (!got?.revid) return null;
+  const text = await load(`text-${got.revid}.json`, `https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=${got.revid}&prop=text&section=0`, { cut: r => introduction(r.parse?.text) }); return text ? { title, day: got.timestamp.slice(0, 10), text: text.slice(0, 9000) } : null;
 }

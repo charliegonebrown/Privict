@@ -21,7 +21,7 @@ export function rate(games, { k, home }) {
     const size = a === b ? 1 : Math.log(Math.abs(a - b) + 1) * (2.2 / ((got ? d : -d) * 0.001 + 2.2)), move = k * size * (got - expected);
     r.set(g.home, get(g.home) + move); r.set(g.away, get(g.away) - move);
   }
-  return (h, a) => get(h) + home - get(a);
+  return Object.assign((h, a) => get(h) + home - get(a), { of: get });
 }
 /** The chances of a home win, a draw and an away win. */
 export function chances(gap, draws) {
@@ -39,7 +39,7 @@ export function gameQuestions(games, now, { days = 8 } = {}) {
     const own = games.filter(g => g.league === league), gap = rate(own, league);
     for (const g of own.filter(x => !x.score && x.at > now + HOUR && x.at < now + days * DAY)) {
       const [h, , a] = chances(gap(g.home, g.away), league.draws), first = league.draws && a > h ? 'away' : 'home', p = first === 'home' ? h : a;
-      out.push(gameQuestion(g, first, p));
+      const x = gameQuestion(g, first, p); x.key.strength = Math.round((gap.of(g.home) + gap.of(g.away)) / 2); out.push(x);
     }
   }
   return out;
@@ -170,12 +170,17 @@ export function countQuestions({ quakes, orders }, now) {
 // A leader somewhere in the world changes about every five years, so three months are 95% safe. Signs of trouble in the news make it less so.
 const TROUBLE = /resign|no confidence|impeach|withdraws? support|step(?:s|ping)? down|ousted|coup|caretaker|snap election|government collapse|overthrow|regime change/;
 /** Will they still be in office? Asked about the countries that are in the news most. */
-export function leaderQuestions({ leaders = [], stories = [], headlines = [] }, now, count = 20) {
-  const told = [...stories.map(s => `${s.topic} ${s.text}`), ...headlines.map(h => h.title)].map(t => ` ${plain(t)} `), text = told.join('.'), day = midnight(ymd(now + 98 * DAY)), monthEnd = Date.UTC(new Date(day).getUTCFullYear(), new Date(day).getUTCMonth() + 1, 1) - DAY, last = monthEnd > now + 118 * DAY ? Date.UTC(new Date(day).getUTCFullYear(), new Date(day).getUTCMonth(), 1) - DAY : monthEnd;
-  const times = w => { const k = plain(w); return k.length > 3 ? text.split(` ${k} `).length - 1 : 0; }, big = new Set(['United States', 'Russia', 'China', 'Iran', 'Israel', 'Ukraine', 'United Kingdom', 'France', 'Germany', 'India', 'Nigeria']);
-  return leaders.map(l => ({ ...l, heat: times(l.country) + 3 * times(l.name.split(' ').at(-1)) + (big.has(l.country) ? 4 : 0) + (l.shaky ? 3 : 0), trouble: told.filter(t => TROUBLE.test(t) && (t.includes(` ${plain(l.name.split(' ').at(-1))} `) || t.includes(` ${plain(l.country)} `))).length })).filter(l => l.heat > 2).sort((a, b) => b.heat - a.heat).slice(0, count).map(l => {
-    const the = /^(United|Philippines|Netherlands|Czech)/.test(l.country) ? 'the ' : '', risk = 0.19 + (l.shaky ? 0.7 : 0) + 0.3 * Math.min(3, l.trouble), job = /party/i.test(l.title) ? `China's leader` : `${/^(President|Prime Minister|Chancellor|Premier|King|Emir|Supreme Leader|Federal Chancellor)/.test(l.title) ? l.title : 'leader'} of ${the}${l.country}`;
-    return { id: id('leader', l.country, ymd(last)), kind: 'leader', c: 'Politics', q: `Will ${l.name} still be ${job}${l.shaky ? ', acting or not,' : ''} on ${date(last)}?`, close: Math.round(now + (last - now) * 0.5), by: last + DAY, s: `reuters.com: Who holds the office on ${date(last)}`, p: pc(Math.exp(-risk * (last - now) / DAY / 365)), key: { country: l.country, name: l.name, day: ymd(last) } };
+export function leaderQuestions({ leaders = [], stories = [], headlines = [] }, now, count = 40) {
+  const wiki = stories.map(s => ` ${plain(`${s.topic} ${s.text}`)} `), titles = headlines.map(h => ` ${plain(h.title)} `), day = midnight(ymd(now + 98 * DAY)), monthEnd = Date.UTC(new Date(day).getUTCFullYear(), new Date(day).getUTCMonth() + 1, 1) - DAY, last = monthEnd > now + 118 * DAY ? Date.UTC(new Date(day).getUTCFullYear(), new Date(day).getUTCMonth(), 1) - DAY : monthEnd;
+  const big = new Set(['United States', 'Russia', 'China', 'Iran', 'Israel', 'Ukraine', 'United Kingdom', 'France', 'Germany', 'India', 'Nigeria']);
+  return leaders.map(l => {
+    const land = ` ${plain(l.country)} `, name = ` ${plain(l.name.split(' ').at(-1))} `, own = titles.filter(t => t.includes(name) && (t.includes(land) || name.length > 7 || big.has(l.country))), bad = own.filter(t => TROUBLE.test(t)).length;
+    // Trouble is when a good part of the news about them is about leaving, or when Wikipedia's world news says so.
+    const trouble = wiki.filter(t => TROUBLE.test(t) && (t.includes(name) || t.includes(land))).length + Math.min(2, own.length > 5 ? Math.max(0, bad / own.length - 0.04) * 15 : 0);
+    return { ...l, heat: wiki.filter(t => t.includes(land)).length + 3 * wiki.filter(t => t.includes(name)).length + Math.round(Math.log2(1 + own.length)) + (big.has(l.country) ? 4 : 0) + (l.shaky && own.length ? 3 : 0), trouble };
+  }).filter(l => l.heat > 2).sort((a, b) => b.heat - a.heat).slice(0, count).map(l => {
+    const the = /^(United|Philippines|Netherlands|Czech)/.test(l.country) ? 'the ' : '', risk = 0.19 + (l.shaky ? 0.7 : 0) + 0.3 * Math.min(3, l.trouble), job = /party/i.test(l.title) ? `${l.country}'s leader` : `${/^(President|Prime Minister|Chancellor|Premier|King|Emir|Supreme Leader|Federal Chancellor)/.test(l.title) ? l.title : 'leader'} of ${the}${l.country}`;
+    return { id: id('leader', l.country, ymd(last)), kind: 'leader', c: 'Politics', q: `Will ${l.name} still be ${job}${l.shaky ? ', acting or not,' : ''} on ${date(last)}?`, close: Math.round(now + (last - now) * 0.5), by: last + DAY, s: `reuters.com: Who holds the office on ${date(last)}`, p: pc(Math.exp(-risk * (last - now) / DAY / 365)), key: { country: l.country, name: l.name, day: ymd(last), heat: l.heat, trouble: l.trouble + (l.shaky ? 1 : 0) } };
   });
 }
 

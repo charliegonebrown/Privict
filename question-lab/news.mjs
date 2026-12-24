@@ -1,5 +1,6 @@
 // The news desk: gathers what is going on from free public pages, asks an AI to write questions about it, and keeps the good ones.
-import { DAY, MONTHS, date, load, ymd } from './lib.mjs';
+import { DAY, MONTHS, PAST, date, load, pageThen, plain, ymd } from './lib.mjs';
+import { papers } from './papers.mjs';
 
 const wiki = (name, page) => load(`wiki-${name}.txt`, `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}&prop=wikitext&format=json&formatversion=2&redirects=1`, { kind: 'text', cut: t => JSON.parse(t).parse?.wikitext || '' });
 /** Wikipedia's page source as plain words. */
@@ -46,17 +47,6 @@ export async function films(now) {
   for (const l of (next || '').split('\n').slice(0, 900)) { const m = l.match(/(JANUARY|FEBRUARY|MARCH)/i); if (/rowspan|style/.test(l) && m) month = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(); const d = l.match(/'''\s*(\d{1,2})\s*'''/); if (d) day = d[1]; const n = l.match(/^\|\s*''\[\[(?:[^|\]]*\|)?([^\]]+)\]\]''/); if (n && month && day && soon.length < 24) soon.push(`${n[1]} (${month} ${day}, ${y + 1})`); }
   return { top, soon };
 }
-/** Nominees for the next big ceremonies. */
-export async function awards(now) {
-  const out = [];
-  for (const [name, page] of [['globes', '84th Golden Globe Awards'], ['oscars', '99th Academy Awards'], ['grammys', '69th Annual Grammy Awards']]) {
-    const t = await wiki(name, page); if (!t) continue;
-    const when = (t.match(/^\|\s*date\s*=\s*([^\n<|{]+)/m) || [])[1]?.trim(), host = words((t.match(/\|\s*host\s*=\s*([^\n]+)/) || [])[1] || '').trim(), lists = [];
-    for (const [, head, body] of t.matchAll(/\{\{Award category\|[^|]*\|([\s\S]*?)\}\}\n([\s\S]*?)(?=\n\||\n\{\{|$)/g)) { const names = body.split('\n').filter(l => /^\*/.test(l)).map(l => words(l).replace(/^\*+/, '').trim().split(' – ')[0]).filter(Boolean); if (names.length > 2) lists.push(`${words(head).trim()}: ${names.slice(0, 8).map(n => n.split(';').slice(0, 1).join('').trim()).join('; ')}`); }
-    out.push({ name: page, when, host, lists: lists.slice(0, 12) });
-  }
-  return out;
-}
 /** Who runs each country right now: [{ country, title, name, shaky }]. */
 export async function leaders() {
   const page = await wiki('leaders', 'List of current heads of state and government'), out = [], short = { 'General Secretary of the Communist Party': 'leader of the Communist Party' };
@@ -67,27 +57,18 @@ export async function leaders() {
     // The person with the real power is in a coloured cell. Notes and sources are cut out first, because they contain links too.
     let clean = row.split(/\n==/)[0].replace(/<!--[\s\S]*?-->/g, ''); for (let i = 0; i < 4; i++) clean = clean.replace(/<ref[^>/]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/g, '').replace(/\{\{(?:efn|cite)[^{}]*\}\}/g, '');
     const cell = (clean.match(/\{\{(?:success|operational)\s*\|([^\n]*)/) || [])[1]; if (!cell) continue;
-    const [title, name] = words(cell.replace(/align=left\s*\|/, '').replace(/\{\{small\|/g, '')).replace(/[{}]/g, '').split(/\s+[–-]\s+/); if (!name || !title) continue;
+    const [title, name] = words(cell.replace(/align=left\s*\|/, '').replace(/\{\{small\|/g, '')).replace(/[{}]/g, '').split(/\s+[–-]\s+/); if (!name || !title || /^(?:vacant|disputed|none|tbd|collective)\b/i.test(name)) continue;
     const shaky = /caretaker|acting|interim|transition/i.test(title), office = title.replace(/caretaker|acting|interim|transitional/gi, '').trim();
     out.push({ country, title: short[office] || office, name: name.trim(), shaky });
   }
   return out;
 }
-/** Conflicts and political stories that have been going on for a while. */
-export async function ongoing() {
-  const page = await wiki('ongoing', 'Portal:Current events/Sidebar'), text = words(page || ''), part = (from, to) => (text.split(from)[1] || '').split(to)[0].split('\n').map(l => l.replace(/^[:*\s]+/, '').trim()).filter(l => l.length > 7 && !/^\[|edit|^\d/.test(l));
-  return [...new Set([...part('Politics and diplomacy', 'Elections and referendums'), ...part('Ongoing conflicts', 'See also')])];
+/** How things stand today in the biggest stories: the start and the end of each Wikipedia introduction. */
+export async function standing(titles) {
+  const got = await load(`standing-${plain(titles.join(' ')).replace(/ /g, '-').slice(0, 60)}.json`, `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&titles=${encodeURIComponent(titles.slice(0, 20).join('|'))}&prop=extracts&exintro=1&explaintext=1&exlimit=20&redirects=1`, { cut: r => (r.query?.pages || []).filter(p => p.extract).map(p => ({ title: p.title, text: p.extract.replace(/\s+/g, ' ').trim() })) });
+  const list = PAST ? (await Promise.all((got || []).map(p => pageThen(p.title)))).filter(Boolean) : got || [];
+  return list.map(p => `How things stand, ${p.title}: ${p.text.length < 620 ? p.text : `${p.text.slice(0, 180)} … ${p.text.slice(-420)}`}`);
 }
-/** Headlines from the last day and a half, from newspapers everywhere. */
-export async function headlines(want = [0, 1, 2, 3, 4, 5, 6]) {
-  const all = [];
-  for (const [i, q] of ['(ceasefire OR sanctions OR invasion)', '(election OR parliament OR "prime minister")', '(trial OR verdict OR sentencing)', '(album OR "box office" OR premiere)', '("artificial intelligence" OR OpenAI OR Nvidia)', '("central bank" OR inflation OR "interest rates")', '(bitcoin OR crypto OR SEC)'].entries()) {
-    if (!want.includes(i)) continue;
-    const got = await load(`gdelt-${i}.json`, `http://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q + ' sourcelang:english')}&mode=artlist&maxrecords=60&format=json&timespan=36h&sort=hybridrel`, { cut: r => (r.articles || []).map(a => ({ title: a.title.replace(/\s+([.,:;?!'’%])/g, '$1').replace(/\s+/g, ' '), site: a.domain })), tries: 4 });
-    all.push(...(got || []).map(x => ({ ...x, desk: i })));
-  }
-  const seen = new Set(); return all.filter(x => { const k = x.title.toLowerCase().slice(0, 50); if (seen.has(k)) return false; seen.add(k); return true; });
-}
-/** Everything the desks read. `want` limits the headlines to some subjects, because that service only allows one question every few seconds. */
-export async function briefing(now, want) { return { stories: await stories(now), ahead: await ahead(now), popular: await popular(now), films: await films(now), awards: await awards(now), leaders: await leaders(), ongoing: await ongoing(), headlines: await headlines(want) }; }
+/** Everything the desks read. */
+export async function briefing(now, days = 7) { return { stories: await stories(now, days), ahead: await ahead(now), popular: await popular(now), films: await films(now), leaders: await leaders(), papers: await papers(now) }; }
 export { date };

@@ -1,5 +1,7 @@
 // Compares our questions with the yardstick, and answers the yardstick's finished questions from our own sources.
 import { COINS } from './sources.mjs';
+import { last } from './fights.mjs';
+import { sameStory } from './shapes.mjs';
 import { DAY, HOUR, MONTHS, midnight, plain, ymd } from './lib.mjs';
 
 const NY = 'America/New_York', LEAGUE = { nba: 'nba', nhl: 'nhl', nfl: 'nfl', epl: 'epl', elc: 'championship', lal: 'laliga', sea: 'seriea', bun: 'bundesliga', fl1: 'ligue1', por: 'primeira', ere: 'eredivisie', ucl: 'ucl', uel: 'uel' };
@@ -48,20 +50,10 @@ export function ours(x) {
   return x.kind;
 }
 
-// ---- questions from the news, matched by their words
-const EMPTY = new Set('will the a an be by on in of to at and or for with from before after until than any still is are was as its it this that their his her have has had more least most between during into over under who what which when where how many much does do did new next year month week day first last end january february march april may june july august september october november december 2025 2026 2027 2028 win winner wins happen place'.split(' '));
-const stem = w => (w.length < 4 ? w : w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, ''));
-const bag = t => new Set(plain(t).replace(/pro football \d{4} champion/, 'super bowl').replace(/united nations/g, 'un').replace(/united states|u s /g, 'us ').replace(/united kingdom|u k /g, 'uk ').split(' ').filter(w => w.length > 1 && !EMPTY.has(w) && !/^\d+$/.test(w)).map(stem));
-/** How alike two questions are, from 0 to 1, by the words that matter. */
-export const alikeText = (a, b) => { const x = bag(a), y = bag(b), both = [...x].filter(w => y.has(w)).length; return both / (Math.min(x.size, y.size) || 1); };
-/** Finds the open events most like each of our news questions. Rare words count more. Returns [{ x, best: [{ e, score, shared }] }]. */
-export function likest(ours, events, keep = 5) {
-  const texts = events.map(e => bag(`${e.t} ${e.m.slice(0, 12).map(m => m.g || '').join(' ')}`)), titles = events.map(e => bag(e.t)), seen = new Map();
-  for (const t of [...texts, ...ours.map(x => bag(x.q))]) for (const w of t) seen.set(w, (seen.get(w) || 0) + 1);
-  const all = texts.length + ours.length, worth = w => Math.log(all / (seen.get(w) || 1)), size = t => Math.sqrt([...t].reduce((a, w) => a + worth(w) ** 2, 0)) || 1;
-  return ours.map(x => { const own = bag(x.q); return { x, best: events.map((e, i) => { const shared = [...own].filter(w => texts[i].has(w)); return { e, shared, score: shared.reduce((a, w) => a + worth(w) ** 2, 0) / (size(own) * size(titles[i])) }; }).filter(b => b.shared.length).sort((a, b) => b.score - a.score).slice(0, keep) }; });
-}
-
+// ---- questions that are matched by name
+/** The same two fighters, within three days. */
+export const sameFight = (e, k) => { const t = ` ${plain(e.t)} `; return / vs /.test(t) && [k.a, k.b].every(n => t.includes(` ${last(n)} `)) && Math.abs((Date.parse(e.start || e.end) || 0) - Date.parse(k.day)) < 8 * DAY; };
+const NAMED = new Set(['leader', 'vote', 'award', 'film', 'cinema', 'cabinet', 'music', 'slam', 'bowl', 'market', 'arena', 'fight', 'news']);
 /** Is this event about the same thing as one of our questions about a leader, an election, an award or a film? */
 export function named(e, x) {
   const t = ` ${plain(e.t)} `, has = w => w && t.includes(` ${plain(w)} `), k = x.key;
@@ -69,6 +61,15 @@ export function named(e, x) {
   if (x.kind === 'vote') return (has(k.country) || has(k.demonym)) && /election winner|presidential election|next president|1st place|first place|election margin|most seats/.test(t) && !/turnout|odds|delayed|ballot|2028|senate|governor|scheduled|place in | beat /.test(t);
   if (x.kind === 'award') return has(k.show.replace(/s$/, '')) || has(k.show) ? plain(k.category).split(' ').filter(w => w.length > 3 && !['best', 'motion', 'picture', 'film'].includes(w)).every(w => t.includes(w)) : false;
   if (x.kind === 'film') return has(k.film) && /box office|gross|weekend|worldwide|billion/.test(t) || (!!k.over && /highest grossing movie/.test(t));
+  if (x.kind === 'cinema') return has(k.film) && /box office|gross|weekend|number one|domestic/.test(t);
+  if (x.kind === 'cabinet') return (has(k.name.split(' ').at(-1)) && /\b(out|leaves?|remain|resigns?|fired|removed)\b/.test(t)) || /who will leave trump administration/.test(t);
+  if (x.kind === 'music') return /billboard|hot 100/.test(t) && (has(k.song) || /number one|1 song|no 1/.test(t));
+  if (x.kind === 'slam') return has(k.event) && (/\bwomen/.test(t) ? k.sex === "women's" : /\bmen/.test(t) ? k.sex === "men's" : true) && /winner|champion|win\b/.test(t);
+  if (x.kind === 'bowl') return /pro football \d{4} champion $|super bowl (?:lxi |\d{4} )?(?:winner|champion)/.test(t);
+  if (x.kind === 'market') return ({ SP500: /s p 500|\bspx\b|\bspy\b/, BRENT: /crude|\bwti\b|brent/, US10Y: /10 year treasury/ })[k.series].test(t) && !/ vs /.test(t);
+  if (x.kind === 'arena') return /best ai model|1 ai model|top ai model|chatbot arena/.test(t) && !/chinese|code|coding|math|image|video/.test(t);
+  if (x.kind === 'fight') return sameFight(e, k);
+  if (x.kind === 'news') return sameStory(e.t, x);
   return false;
 }
 
@@ -76,7 +77,7 @@ export function named(e, x) {
 const LIMIT = 120 * DAY; // Privict doesn't list anything that locks money for longer
 /** Sorts every open event into: same (we ask about it too), daily (we ask it every day, but this one has already started), far (too long for Privict) or missed. */
 export function coverage(events, mine, games, now, news = new Map()) {
-  const own = new Set(mine.map(ours)), byName = mine.filter(x => ['leader', 'vote', 'award', 'film'].includes(x.kind)), cities = new Set(mine.filter(x => x.kind === 'temp').map(x => x.key.icao)), coins = new Set(mine.filter(x => x.kind === 'above').map(x => x.key.s)), dayTouch = new Set(['BTC', 'ETH']);
+  const own = new Set(mine.map(ours)), byName = mine.filter(x => NAMED.has(x.kind)), cities = new Set(mine.filter(x => x.kind === 'temp').map(x => x.key.icao)), coins = new Set(mine.filter(x => x.kind === 'above').map(x => x.key.s)), dayTouch = new Set(['BTC', 'ETH']);
   return events.map(e => {
     const t = topic(e, games), end = Date.parse(e.end) || 0; let state = 'missed';
     if (t && own.has(t.id)) state = 'same';
@@ -88,6 +89,19 @@ export function coverage(events, mine, games, now, news = new Map()) {
     else if (end > now + LIMIT) state = 'far';
     return { e, topic: t, state };
   });
+}
+/** Which of our questions each open event matches. Used to see how much of the betting a short list catches. */
+export function matches(events, mine, games) {
+  const byTopic = new Map(), byName = mine.filter(x => NAMED.has(x.kind)); for (const x of mine) { const k = ours(x); byTopic.set(k, [...(byTopic.get(k) || []), x.id]); }
+  return events.map(e => { const t = topic(e, games), same = t && byTopic.get(t.id); return { e, ids: same || (t ? [] : byName.filter(x => named(e, x)).map(x => x.id)) }; }).filter(m => m.ids.length);
+}
+/** How much of the money a list of questions catches, next to the best list anyone could pick from the same questions if they already knew the bets. */
+export function caught(found, picks, possible, everyone, size = picks.length) {
+  const chosen = new Set(picks.map(x => x.id)), sum = l => l.reduce((a, m) => a + m.e.v24, 0), mine = sum(found.filter(m => m.ids.some(i => chosen.has(i))));
+  const best = new Set(), left = [...found]; while (best.size < size && left.length) { const worth = new Map(); for (const m of left) for (const i of m.ids) worth.set(i, (worth.get(i) || 0) + m.e.v24); const [top] = [...worth].sort((a, b) => b[1] - a[1])[0]; best.add(top); for (let i = left.length - 1; i >= 0; i--) if (left[i].ids.includes(top)) left.splice(i, 1); }
+  // What a blind pick would catch: the average over many random lists.
+  let blind = 0, seed = 3; const ids = everyone || [...new Set(found.flatMap(m => m.ids))]; for (let r = 0; r < 200; r++) { const some = new Set(); while (some.size < Math.min(size, ids.length)) { seed = (seed * 1103515245 + 12345) % 2147483648; some.add(ids[seed % ids.length]); } blind += sum(found.filter(m => m.ids.some(i => some.has(i)))) / 200; }
+  return { mine: mine / possible, blind: blind / possible, best: sum(found.filter(m => m.ids.some(i => best.has(i)))) / possible, all: sum(found) / possible };
 }
 /** Our starting odds next to theirs, for every question that both of us ask. */
 export function odds(events, mine, games) {

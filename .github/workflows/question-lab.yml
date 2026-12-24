@@ -1,19 +1,33 @@
 # The question lab: an experiment that has nothing to do with the live site or the updater.
-# Run it by hand from the Actions tab. It takes about 15 minutes and needs no keys.
+# Run it by hand from the Actions tab. It takes about 25 minutes and needs no keys.
 name: Question lab
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  facts:
+    name: Collect the news
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: question-lab }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --max-old-space-size=6000 run.mjs facts
+        working-directory: question-lab
+      - uses: actions/upload-artifact@v4
+        with: { name: facts, path: question-lab/out/raw, retention-days: 3 }
   news:
+    needs: facts
     name: ${{ matrix.desk }} desk
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        desk: [World, Politics, Crime, Tech, Entertainment, Sport]
+        desk: [Rivals 1, Rivals 2, Rivals 3, World, Politics, Crime, Tech, Sport]
     steps:
       - uses: actions/checkout@v4
         with: { ref: question-lab }
@@ -28,7 +42,9 @@ jobs:
           curl -sfL -o model.gguf "https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-UD-Q3_K_M.gguf"
           nohup $(find . -name llama-server -type f | head -1) -m model.gguf -c 12288 -t 4 --jinja --host 127.0.0.1 --port 8080 > server.log 2>&1 &
           for i in $(seq 100); do curl -sf http://127.0.0.1:8080/health > /dev/null && exit 0; sleep 3; done; tail server.log; exit 1
-      - run: node run.mjs news
+      - uses: actions/download-artifact@v4
+        with: { name: facts, path: question-lab/out/raw }
+      - run: node --max-old-space-size=3000 run.mjs news
         working-directory: question-lab
         env:
           AI_URL: http://127.0.0.1:8080/v1
@@ -37,7 +53,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "news-${{ matrix.desk }}", path: question-lab/out/news }
   report:
-    needs: news
+    needs: [facts, news]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -51,6 +67,8 @@ jobs:
         with: { pattern: "news-*", path: question-lab/out/news, merge-multiple: true }
       - run: node --test test.mjs
         working-directory: question-lab
+      - uses: actions/download-artifact@v4
+        with: { name: facts, path: question-lab/out/raw }
       - run: node --max-old-space-size=6000 run.mjs report
         working-directory: question-lab
       - run: cat question-lab/out/REPORT.md >> "$GITHUB_STEP_SUMMARY"

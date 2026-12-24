@@ -1,6 +1,6 @@
 // Questions that come straight from public lists, without an AI: who wins an election, an award, or how far a film gets.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { DAY, MONTHS, clamp, date, each, load, plain, ymd } from './lib.mjs';
+import { DAY, MONTHS, clamp, date, each, load, missing, plain, ymd } from './lib.mjs';
 import { words } from './news.mjs';
 
 const RAW = process.env.RAW || 'out/raw';
@@ -11,7 +11,12 @@ const id = (...p) => plain(p.join(' ')).replace(/ /g, '-'), slug = t => plain(t)
 export async function views(titles, now) {
   const file = `${RAW}/views.json`, known = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}, from = ymd(now - 8 * DAY).replace(/-/g, ''), to = ymd(now - DAY).replace(/-/g, '');
   if (!process.env.OFFLINE) {
-    await each([...new Set(titles)].filter(t => !(t in known)), 8, async t => { try { const r = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(t.replace(/ /g, '_'))}/daily/${from}/${to}`, { headers: { 'user-agent': 'PrivictQuestionLab/0.1 (https://github.com/charliegonebrown/Privict)' }, signal: AbortSignal.timeout(20_000) }); known[t] = r.ok ? (await r.json()).items.reduce((a, x) => a + x.views, 0) : 0; } catch { known[t] = 0; } });
+    // A page nobody has written (404) has no readers. Any other "no" means asking too fast, so wait and ask again.
+    let failed = 0; await each([...new Set(titles)].filter(t => !(t in known)), 5, async t => {
+      for (let i = 1; i <= 5; i++) { try { const r = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(t.replace(/ /g, '_'))}/daily/${from}/${to}`, { headers: { 'user-agent': 'PrivictQuestionLab/0.1 (https://github.com/charliegonebrown/Privict)' }, signal: AbortSignal.timeout(20_000) }); if (r.ok || r.status === 404) { known[t] = r.ok ? (await r.json()).items.reduce((a, x) => a + x.views, 0) : 0; return; } } catch { /* try again */ } await new Promise(done => setTimeout(done, 1500 * i)); }
+      failed++;
+    });
+    if (failed) missing.push(`how many people read ${failed} pages`);
     mkdirSync(RAW, { recursive: true }); writeFileSync(file, JSON.stringify(known));
   }
   return t => known[t] || 0;
@@ -40,16 +45,17 @@ export async function elections(now, days = 118) {
       const part = text.split(/\n==+ ?(?:[^=\n]*(?:andidates|ominees)[^=\n]*)==+/)[1]?.split(/\n==+ ?[^=\n]*(?:Declined|Withdr|Potential|Speculat|Opinion|Results|References)/)[0] || '';
       names = [...part.matchAll(/^[*|!][^\n]*?\[\[([^|\]#]+)(?:\|([^\]]+))?\]\]/gm)].map(m => ({ page: m[1], text: words(m[2] || m[1]).trim() })).filter(n => /^[A-ZÀ-Þ][^\d]+ [A-ZÀ-Þ]/.test(n.text) && !/party|movement|alliance|assembly|president|minister|senator|election|union|front|member|mayor|national|list/i.test(n.text)).slice(0, 30);
     }
-    const seen = new Set(); out.push({ ...e, indirect: e.indirect || /Federal Convention|indirect(?:ly)? elect/i.test(box), demonym: (e.page.match(/^(?:20\d\d|Next) (.+?) (?:presidential|general|parliamentary|legislative|federal)/) || [])[1], names: names.filter(n => n.text.length > 3 && !seen.has(n.page) && seen.add(n.page)) });
+    const seen = new Set(); out.push({ ...e, indirect: e.indirect || /Federal Convention|indirect(?:ly)? elect/i.test(box), demonym: (e.page.match(/^(?:20\d\d|Next) (.+?) (?:presidential|general|parliamentary|legislative|federal)/) || [])[1], names: names.filter(n => n.text.length > 3 && !seen.has(n.page) && seen.add(n.page)).map(n => ({ ...n, told: text.split(n.text.split(' ').at(-1)).length - 1 })) });
   }
   return out;
 }
 export function electionQuestions(list, viewsOf, now, each = 3) {
   return list.flatMap(e => {
-    const top = e.names.map(n => ({ ...n, views: viewsOf(n.page) })).sort((a, b) => b.views - a.views).slice(0, each); if (top.length < 2) return [];
+    // One day in the news can make anyone the most read, so how often the election's own page names them counts more.
+    const top = e.names.map(n => ({ ...n, views: Math.log2(viewsOf(n.page) + 64) ** 2 * (n.told || 1) })).sort((a, b) => b.views - a.views).slice(0, each); if (top.length < 2) return [];
     const odds = share(top), kind = e.president ? 'presidential' : 'parliamentary', of = /s$/.test(e.country) ? `${e.country}'` : `${e.country}'s`;
     return top.map((n, i) => ({ id: id('vote', e.country, ymd(e.at), n.text), kind: 'vote', c: 'Politics', // Many countries vote twice when nobody gets half. Who gets the most votes on the day is always clear.
-      q: !e.president ? `Will ${/Party|Coalition|Union|Alliance|Movement|Congress|Front|Democrats|Greens/.test(n.text) && !/^The /.test(n.text) ? 'the ' : ''}${n.text} win the most seats in ${of} election on ${date(e.at)}?` : e.indirect ? `Will ${n.text} win ${of} presidential election on ${date(e.at)}?` : `Will ${n.text} get the most votes in ${of} presidential election on ${date(e.at)}?`, close: e.at - DAY / 2, by: e.at + 4 * DAY, s: `reuters.com: Results of the ${kind} election`, p: odds[i], key: { country: e.country, demonym: e.demonym, day: ymd(e.at), who: n.text }, rough: true }));
+      q: !e.president ? `Will ${/Party|Coalition|Union|Alliance|Movement|Congress|Front|Democrats|Greens/.test(n.text) && !/^The /.test(n.text) ? 'the ' : ''}${n.text} win the most seats in ${of} election on ${date(e.at)}?` : e.indirect ? `Will ${n.text} win ${of} presidential election on ${date(e.at)}?` : `Will ${n.text} get the most votes in ${of} presidential election on ${date(e.at)}?`, close: e.at - DAY / 2, by: e.at + 4 * DAY, s: `reuters.com: Results of the ${kind} election`, p: odds[i], key: { country: e.country, demonym: e.demonym, day: ymd(e.at), who: n.text, page: n.page }, rough: true }));
   });
 }
 
@@ -70,7 +76,7 @@ export async function shows(now) {
 export function awardQuestions(list, viewsOf, now, each = 2) {
   return list.flatMap(c => {
     const top = c.people.map(n => ({ ...n, views: viewsOf(n.page) })).sort((a, b) => b.views - a.views), odds = share(top);
-    return top.slice(0, each).map((n, i) => ({ id: id('award', c.show, c.category, n.text), kind: 'award', c: 'Entertainment', q: `Will ${n.quoted ? `"${n.text}"` : n.text} win ${c.category} at the ${c.show} on ${date(c.at)}?`, close: c.at - DAY / 2, by: c.at + 2 * DAY, s: `${c.site}: Winner of ${c.category}`, p: odds[i], key: { show: c.show, category: c.category, who: n.text, day: ymd(c.at) }, rough: true }));
+    return top.slice(0, each).map((n, i) => ({ id: id('award', c.show, c.category, n.text), kind: 'award', c: 'Entertainment', q: `Will ${n.quoted ? `"${n.text}"` : n.text} win ${c.category} at the ${c.show} on ${date(c.at)}?`, close: c.at - DAY / 2, by: c.at + 2 * DAY, s: `${c.site}: Winner of ${c.category}`, p: odds[i], key: { show: c.show, category: c.category, who: n.text, page: n.page, day: ymd(c.at) }, rough: true }));
   });
 }
 
