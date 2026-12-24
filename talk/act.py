@@ -20,7 +20,7 @@ def actor(rgb):                                                                 
 CH=cfg['default_kwargs'].get('ch_info') or {}
 def motion(audio,secs,emo,seed,src):                                         # 25 a second, from silence to silence
     a=np.concatenate([audio,np.zeros(max(0,int(secs*16000)-len(audio)),np.float32)]); f=H.wav2feat(a,16000); n=len(f); S=A.lmdm.seq_frames; e=_get_emo_avg(emo).reshape(1,8); parts=[f,np.repeat(e,n,0),np.repeat(np.asarray(CH['eye_open_lst'][0]).reshape(1,2),n,0),np.repeat(np.asarray(CH['eye_ball_lst'][0]).reshape(1,6),n,0),np.repeat(np.asarray(CH['sc']).reshape(1,63),n,0)]; c=np.concatenate(parts,1).astype(np.float32)
-    np.random.seed(seed); torch.manual_seed(seed); A.lmdm.model.sampling_timesteps=None; A.setup(src,overlap_v2=10,sampling_timesteps=50,v_min_max_for_clip=vm,smo_k_d=1); r=None; i=0; V=A.valid_clip_len
+    np.random.seed(seed); torch.manual_seed(seed); A.lmdm.model.sampling_timesteps=None; A.lmdm.model.device='cpu'; A.setup(src,overlap_v2=10,sampling_timesteps=50,v_min_max_for_clip=vm,smo_k_d=1); r=None; i=0; V=A.valid_clip_len
     while r is None or r.shape[1]<n:
         q=c[i:i+S]; q=np.concatenate([q,np.repeat(q[-1:],S-len(q),0)]) if len(q)<S else q; r=A(q[None],r); i+=V
     K=A.cvt_fmt(r[:,:n]); return dict(exp=np.stack([k['exp'].reshape(21,3) for k in K]),**{p:np.array([float(deg(torch.from_numpy(k[p]).float())) for k in K]) for p in('pitch','yaw','roll')},t=np.stack([k['t'].reshape(3) for k in K]),scale=np.array([float(k['scale'].reshape(-1)[0]) for k in K]))
