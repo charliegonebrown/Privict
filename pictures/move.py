@@ -38,9 +38,10 @@ def main(items,OUT,back):
     for x,e in zip(items,E):
         try:
             W,H,F=x.get('w',960),x.get('h',544),x.get('frames',49); src=x['image'] if os.path.exists(x['image']) else OUT+x['image']; im=Image.open(src).convert('RGB'); s=max(W/im.width,H/im.height); im=im.resize((round(im.width*s),round(im.height*s)),Image.LANCZOS); a,b=(im.width-W)//2,(im.height-H)//2; im=im.crop((a,b,a+W,b+H)); px=torch.from_numpy(np.asarray(im).copy()).permute(2,0,1)[None,:,None].float()/127.5-1
-            c=vae.encode(px).latent_dist.mode().float(); c=(c-mean)/std; say('first frame in',tuple(c.shape))
+            t=time.time(); still=x.get('still'); q=vae.encode(px.repeat(1,1,13,1,1) if still else px).latent_dist.mode().float(); q=(q-mean)/std; c=q[:,:,:1]; say('first frame in',tuple(q.shape),round(time.time()-t),'s')
+            if still: n=(F-1)//tf+1; base=torch.cat([q]+[q[:,:,-1:]]*max(0,n-q.shape[2]),2)[:,:,:n]      # the drawing itself, held still for the whole shot: movement starts from it, so its look stays
             for sd in x.get('seeds',[1]):
-                t=time.time(); g=torch.Generator().manual_seed(sd); L=torch.randn(1,z,(F-1)//tf+1,c.shape[3],c.shape[4],generator=g); m=torch.ones(1,1,L.shape[2],L.shape[3],L.shape[4]); m[:,:,0]=0; lat=(1-m)*c+m*L; sig=x.get('sigmas',[1.0,.757,.522]); sig=sig+[0.0]
+                t=time.time(); g=torch.Generator().manual_seed(sd); L=torch.randn(1,z,(F-1)//tf+1,c.shape[3],c.shape[4],generator=g); m=torch.ones(1,1,L.shape[2],L.shape[3],L.shape[4]); m[:,:,0]=0; sig=x.get('sigmas',[1.0,.757,.522])+[0.0]; lat=(1-m)*c+m*((1-sig[0])*base+sig[0]*L if still else L)
                 for i in range(len(sig)-1):
                     ts=(m[0][0][:,::2,::2]*sig[i]*1000).flatten()[None]; v=tr(hidden_states=lat.to(torch.bfloat16),timestep=ts,encoder_hidden_states=e,return_dict=False)[0].float(); x0=lat-sig[i]*v; n=torch.randn(L.shape,generator=g); lat=(1-sig[i+1])*x0+sig[i+1]*n if sig[i+1]>0 else x0; lat=(1-m)*c+m*lat; say('step',i+1,round(time.time()-t),'s')
                 t=time.time(); q=tiny.decode_video(lat.transpose(1,2),parallel=False,show_progress_bar=False)[0].clamp(0,1); q=(q*255).round().byte().permute(0,2,3,1).numpy(); say('quick frames out',q.shape,round(time.time()-t),'s'); f=f"{OUT}{x['name']}_{sd}_q.mp4"; film(q,f); back([f])

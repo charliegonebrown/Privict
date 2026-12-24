@@ -1,463 +1,108 @@
 {
- "b1": [
-  {
-   "kind": "draw",
-   "name": "faces",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, buzz cut, braid, looking at viewer, wide-eyed, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a packed crowd, seen from where the television stands, at night in a small football viewing centre in Lagos. Rows of Nigerian men and women, all adults between twenty-five and sixty, sit squeezed shoulder to shoulder and stare straight at us with wide eyes, holding their breath. In the middle a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain, beside him a Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt, then a tall Nigerian woman of about thirty with dark skin, long black box braids tied up high and gold hoop earrings, an old Nigerian man with grey stubble and a flat cap holding a small radio to his ear, a man with short dreadlocks, a bald man with glasses and a woman with a patterned head wrap. Every face is large, carefully drawn and in full colour, brown skin, bright shirts, violet and blue television light on their faces.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "afro_soft",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, soccer uniform, necklace, gentle smile, parted lips, head tilt, leaning forward, hands on own knees, looking at viewer, from below, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up from slightly below at night in a viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain bends down towards us with his hands on his knees. The grin has become a gentle, curious smile, his head is tilted, his eyes are soft, he is asking us something quietly. Behind him, softly out of focus and in full colour, Nigerian men and women with brown skin, all adults, have gone silent and look at us too. Violet light, dust in the air.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "feet",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, multiple girls, sandals, sneakers, feet out of frame, standing on tiptoes, legs, bench, bottle, floor, indoors, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot near the floor of a packed viewing centre at night. A row of grown people's feet in worn trainers, leather sandals and work shoes rise on tiptoe between the legs of a wooden bench, a soda bottle tips over and spills. Violet light, long shadows, dust.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "faces",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, buzz cut, braid, looking at viewer, wide-eyed, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view of a packed crowd, seen from where the television stands, at night in a small football viewing centre in Lagos. Rows of Nigerian men and women, all adults between twenty-five and sixty, sit squeezed shoulder to shoulder and stare straight at us with wide eyes, holding their breath. In the middle a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain, beside him a Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt, then a tall Nigerian woman of about thirty with dark skin, long black box braids tied up high and gold hoop earrings, an old Nigerian man with grey stubble and a flat cap holding a small radio to his ear, a man with short dreadlocks, a bald man with glasses and a woman with a patterned head wrap. Every face is large, carefully drawn and in full colour, brown skin, bright shirts, violet and blue television light on their faces.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "afro_soft",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, soccer uniform, necklace, gentle smile, parted lips, head tilt, leaning forward, hands on own knees, looking at viewer, from below, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up from slightly below at night in a viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain bends down towards us with his hands on his knees. The grin has become a gentle, curious smile, his head is tilted, his eyes are soft, he is asking us something quietly. Behind him, softly out of focus and in full colour, Nigerian men and women with brown skin, all adults, have gone silent and look at us too. Violet light, dust in the air.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "feet",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, multiple girls, sandals, sneakers, feet out of frame, standing on tiptoes, legs, bench, bottle, floor, indoors, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot near the floor of a packed viewing centre at night. A row of grown people's feet in worn trainers, leather sandals and work shoes rise on tiptoe between the legs of a wooden bench, a soda bottle tips over and spills. Violet light, long shadows, dust.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b2": [
-  {
-   "kind": "draw",
-   "name": "lagos_up",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, braid, standing, outstretched arms, open mouth, shouting, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view into a small packed football viewing centre at night in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain has jumped up in the middle of the crowd with both arms spread wide, shouting a question to everybody. All around him Nigerian men and women, all adults, sit on wooden benches facing us, shouting back, pointing, holding their heads: a tall Nigerian woman of about thirty with dark skin, long black box braids tied up high and gold hoop earrings, an old Nigerian man with grey stubble and a flat cap holding a small radio to his ear, a man with short dreadlocks, a bald man with glasses. Every face is carefully drawn in full colour, brown skin, shirts of red, white, green and orange. Painted walls, bare bulbs, a ceiling fan, violet haze.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "kid",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, short hair, beard, mustache, soccer uniform, looking up, looking at viewer, closed mouth, sitting, close-up, portrait, blurry background, crowd, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Quiet close portrait at night, seen from slightly above. A small slim Nigerian man of about thirty-five with dark brown skin, short black hair, a thin moustache and a short beard, faint lines under his big gentle eyes, in a plain faded blue soccer jersey with no stripes and no badge, too large for him lifts his head and looks up at us. His eyes shine with the light of a television, he is calm, he knows something, his mouth is still closed. Behind him, out of focus and in full colour, a crowd of grown Nigerian men and women looks at him.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tea",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, no humans, cup, tea, glass, table, spoon, steam, lamp, night, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up of a small glass of dark tea on a little round brass table at night, jumping from a blow on the table, tea splashing over the rim, drops hanging in the air, a tiny spoon flying. Warm lamps blurred behind it, violet haze.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "lagos_up",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, braid, standing, outstretched arms, open mouth, shouting, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Front view into a small packed football viewing centre at night in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain has jumped up in the middle of the crowd with both arms spread wide, shouting a question to everybody. All around him Nigerian men and women, all adults, sit on wooden benches facing us, shouting back, pointing, holding their heads: a tall Nigerian woman of about thirty with dark skin, long black box braids tied up high and gold hoop earrings, an old Nigerian man with grey stubble and a flat cap holding a small radio to his ear, a man with short dreadlocks, a bald man with glasses. Every face is carefully drawn in full colour, brown skin, shirts of red, white, green and orange. Painted walls, bare bulbs, a ceiling fan, violet haze.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "kid",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, short hair, beard, mustache, soccer uniform, looking up, looking at viewer, closed mouth, sitting, close-up, portrait, blurry background, crowd, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Quiet close portrait at night, seen from slightly above. A small slim Nigerian man of about thirty-five with dark brown skin, short black hair, a thin moustache and a short beard, faint lines under his big gentle eyes, in a plain faded blue soccer jersey with no stripes and no badge, too large for him lifts his head and looks up at us. His eyes shine with the light of a television, he is calm, he knows something, his mouth is still closed. Behind him, out of focus and in full colour, a crowd of grown Nigerian men and women looks at him.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tea",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, no humans, cup, tea, glass, table, spoon, steam, lamp, night, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up of a small glass of dark tea on a little round brass table at night, jumping from a blow on the table, tea splashing over the rim, drops hanging in the air, a tiny spoon flying. Warm lamps blurred behind it, violet haze.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b3": [
-  {
-   "kind": "draw",
-   "name": "afro_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, soccer uniform, necklace, open mouth, smile, raised eyebrows, leaning forward, open hand, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up at night in a packed viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain leans towards us with a big excited grin, eyebrows raised, one open hand asking a question, talking loudly. Behind, softly out of focus but in full colour, Nigerian men and women with brown skin, all adults, in shirts of red, white, green, orange and yellow, each with a real face and different hair, shout and point. Violet light from the side, a small warm bulb behind his hair.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "door",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, short hair, beard, mustache, soccer uniform, sitting, crate, doorway, open door, crowd, from behind, foreground, indoors, night, light rays, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Wide quiet shot inside a viewing centre in Lagos at night. Between the dark blurred backs of a standing crowd in the foreground we see a small slim Nigerian man of about thirty-five with dark brown skin, short black hair, a thin moustache and a short beard, faint lines under his big gentle eyes, in a plain faded blue soccer jersey with no stripes and no badge, too large for him alone at the back, sitting on an upturned wooden crate beside the open door, hands between his knees, watching silently. Violet night light falls through the door behind him, dust floats in it.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tv",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, no humans, television, crt, soccer, soccer ball, soccer field, stadium, night, shelf, indoors, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up of an old box television standing on a high wooden shelf in a dark room full of violet haze. On its glowing screen a night soccer match is seen from high in the stands: bright green grass, white lines, tiny players in red and in white looking up, and one white soccer ball hanging high in the air. A bent wire antenna on top, dust in the light, a string of small warm bulbs on the wall.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "afro_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, afro, beard, soccer uniform, necklace, open mouth, smile, raised eyebrows, leaning forward, open hand, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up at night in a packed viewing centre in Lagos. A Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a plain faded yellow soccer jersey and a thin gold chain leans towards us with a big excited grin, eyebrows raised, one open hand asking a question, talking loudly. Behind, softly out of focus but in full colour, Nigerian men and women with brown skin, all adults, in shirts of red, white, green, orange and yellow, each with a real face and different hair, shout and point. Violet light from the side, a small warm bulb behind his hair.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "door",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, short hair, beard, mustache, soccer uniform, sitting, crate, doorway, open door, crowd, from behind, foreground, indoors, night, light rays, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Wide quiet shot inside a viewing centre in Lagos at night. Between the dark blurred backs of a standing crowd in the foreground we see a small slim Nigerian man of about thirty-five with dark brown skin, short black hair, a thin moustache and a short beard, faint lines under his big gentle eyes, in a plain faded blue soccer jersey with no stripes and no badge, too large for him alone at the back, sitting on an upturned wooden crate beside the open door, hands between his knees, watching silently. Violet night light falls through the door behind him, dust floats in it.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tv",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, no humans, television, crt, soccer, soccer ball, soccer field, stadium, night, shelf, indoors, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up of an old box television standing on a high wooden shelf in a dark room full of violet haze. On its glowing screen a night soccer match is seen from high in the stands: bright green grass, white lines, tiny players in red and in white looking up, and one white soccer ball hanging high in the air. A bent wire antenna on top, dust in the light, a string of small warm bulbs on the wall.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b4": [
-  {
-   "kind": "draw",
-   "name": "buzz_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, buzz cut, thick eyebrows, stubble, tank top, open mouth, shouting, clenched hand, table, bottle, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot at night in a packed viewing centre in Lagos. A Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt slams his fist on a wooden table and shouts his answer, completely certain, eyes burning. Two soda bottles jump on the table. Behind, softly out of focus but in full colour, Nigerian men and women with brown skin, all adults, in shirts of red, white, green, orange and yellow, each with a real face and different hair, shout and point. Violet light on one side of his face.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "eye",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, brown eyes, eye focus, extreme close-up, reflection, eyebrow, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Extreme close-up of one eye of a grown Nigerian man, seen from the front, filling the whole wide picture. Dark brown skin with faint laugh lines at the corner, a thick black eyebrow, a large deep brown iris in the exact centre of the picture, and in it the small bright reflection of a green soccer pitch. Violet light along the lid.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "paris_he",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, old man, white hair, mustache, flat cap, brown coat, holding cup, wine, half-closed eyes, closed mouth, looking to the side, bar (place), counter, rain, window, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close portrait in a tiny corner bar in Paris at night. An old French man of about seventy-five with a thick white moustache, a flat cap and a brown coat sits at the counter, a small glass of red wine in his hand, heavy eyelids, unimpressed, answering without looking up. Rain runs down the window beside him, violet street lights blurred behind the drops.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "buzz_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, buzz cut, thick eyebrows, stubble, tank top, open mouth, shouting, clenched hand, table, bottle, upper body, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot at night in a packed viewing centre in Lagos. A Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt slams his fist on a wooden table and shouts his answer, completely certain, eyes burning. Two soda bottles jump on the table. Behind, softly out of focus but in full colour, Nigerian men and women with brown skin, all adults, in shirts of red, white, green, orange and yellow, each with a real face and different hair, shout and point. Violet light on one side of his face.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "eye",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, brown eyes, eye focus, extreme close-up, reflection, eyebrow, looking at viewer, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Extreme close-up of one eye of a grown Nigerian man, seen from the front, filling the whole wide picture. Dark brown skin with faint laugh lines at the corner, a thick black eyebrow, a large deep brown iris in the exact centre of the picture, and in it the small bright reflection of a green soccer pitch. Violet light along the lid.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "paris_he",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, old man, white hair, mustache, flat cap, brown coat, holding cup, wine, half-closed eyes, closed mouth, looking to the side, bar (place), counter, rain, window, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close portrait in a tiny corner bar in Paris at night. An old French man of about seventy-five with a thick white moustache, a flat cap and a brown coat sits at the counter, a small glass of red wine in his hand, heavy eyelids, unimpressed, answering without looking up. Rain runs down the window beside him, violet street lights blurred behind the drops.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b5": [
-  {
-   "kind": "draw",
-   "name": "paris_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, short hair, curly hair, red hair, freckles, apron, white shirt, sleeves rolled up, holding cup, open mouth, raised eyebrows, smile, looking at another, bar (place), counter, bottle, rain, window, over shoulder, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up in a tiny corner bar in Paris at night. Over the dark shoulder of an old man with a flat cap at the edge of the picture we see a French barwoman in her late thirties with short curly auburn hair, freckles and a dark green apron over a white shirt with rolled sleeves from the front, leaning on the counter with a glass and a towel in her hands. Eyebrows raised, half a smile, she asks him something. Behind her rows of bottles and a rainy window with violet street lights.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mx_he",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, multiple boys, multiple girls, mature male, mature female, black hair, wavy hair, mustache, red hoodie, open mouth, smile, looking up, looking back, couch, living room, picture frame, curtains, upper body, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up in a warm crowded living room in Mexico City. A Mexican man of about thirty with wavy black hair, a moustache and a red hooded sweater sits on an old sofa squeezed between his grown-up sister and his grey-haired father, twists round and looks up over his shoulder, laughing, asking somebody above him a question. The others stare at the television, every face in full colour. Framed photographs, violet curtains, blue television light.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "sao",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, 2girls, multiple boys, multiple girls, mature male, mature female, dark-skinned female, curly hair, beard, green shirt, open mouth, shouting, hands on own head, arms up, rooftop, city lights, skyscraper, night, string lights, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot on a rooftop in São Paulo at night, a sea of lit towers behind. Four grown friends have jumped up from plastic chairs, shouting: a Black Brazilian woman of thirty-five with a huge cloud of curly hair and a green shirt, a man with a shaved head and a full black beard, a woman with a blonde bob and a man with long hair tied in a bun. Hands on their heads, arms in the air. Every face carefully drawn in full colour. Strings of small bulbs, violet sky.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "paris_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, short hair, curly hair, red hair, freckles, apron, white shirt, sleeves rolled up, holding cup, open mouth, raised eyebrows, smile, looking at another, bar (place), counter, bottle, rain, window, over shoulder, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up in a tiny corner bar in Paris at night. Over the dark shoulder of an old man with a flat cap at the edge of the picture we see a French barwoman in her late thirties with short curly auburn hair, freckles and a dark green apron over a white shirt with rolled sleeves from the front, leaning on the counter with a glass and a towel in her hands. Eyebrows raised, half a smile, she asks him something. Behind her rows of bottles and a rainy window with violet street lights.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mx_he",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, multiple boys, multiple girls, mature male, mature female, black hair, wavy hair, mustache, red hoodie, open mouth, smile, looking up, looking back, couch, living room, picture frame, curtains, upper body, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium close-up in a warm crowded living room in Mexico City. A Mexican man of about thirty with wavy black hair, a moustache and a red hooded sweater sits on an old sofa squeezed between his grown-up sister and his grey-haired father, twists round and looks up over his shoulder, laughing, asking somebody above him a question. The others stare at the television, every face in full colour. Framed photographs, violet curtains, blue television light.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "sao",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, 2girls, multiple boys, multiple girls, mature male, mature female, dark-skinned female, curly hair, beard, green shirt, open mouth, shouting, hands on own head, arms up, rooftop, city lights, skyscraper, night, string lights, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot on a rooftop in São Paulo at night, a sea of lit towers behind. Four grown friends have jumped up from plastic chairs, shouting: a Black Brazilian woman of thirty-five with a huge cloud of curly hair and a green shirt, a man with a shaved head and a full black beard, a woman with a blonde bob and a man with long hair tied in a bun. Hands on their heads, arms in the air. Every face carefully drawn in full colour. Strings of small bulbs, violet sky.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b6": [
-  {
-   "kind": "draw",
-   "name": "tokyo_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, office lady, black hair, medium hair, hair clip, jacket, collared shirt, holding chopsticks, noodles, ramen, steam, parted lips, wide-eyed, looking up, noodle shop, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up from the front in a narrow noodle bar in Tokyo before dawn. A Japanese office woman of about forty with shoulder-length black hair slipping out of a clip, a loosened white collar and a grey jacket has stopped with her chopsticks in the air, noodles hanging from them, staring past us at a television, tense and thrilled, its light shining in her eyes, lips just parted. Steam drifts across. Behind her paper menus and purple neon, out of focus.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "cairo_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, multiple boys, multiple girls, mature male, mature female, black hair, curly hair, beard, waiter, vest, white shirt, holding tray, cup, tea, steam, smile, open mouth, lamp, cafe, night, street, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot at a small street café in Cairo at night, brass lamps hanging above little round tables. An Egyptian waiter of about thirty with short curly black hair, a trimmed beard, a white shirt and a black vest stops with a round tray full of steaming glasses of tea on his hand and turns with a grin to ask a question. Around him grown men and women, one in a headscarf, one with a thick moustache, sit with their tea and stare at a television outside the picture, every face in full colour. Violet haze, warm lamps.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "seoul",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, 2girls, multiple boys, multiple girls, mature male, mature female, black hair, bob cut, glasses, blonde hair, suit, necktie, open mouth, shouting, pointing, table, food, fried chicken, restaurant, neon lights, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a small fried chicken restaurant in Seoul at night, pink and violet neon through the window. Four grown Korean friends in their thirties leap up from a steel table: a woman with a short black bob and red lipstick, a man with round glasses and bleached hair, a man in a grey suit with a loose tie, a woman with a high ponytail. They shout and point at a television outside the picture. Every face carefully drawn in full colour. Plates of fried chicken, steam.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "tokyo_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, office lady, black hair, medium hair, hair clip, jacket, collared shirt, holding chopsticks, noodles, ramen, steam, parted lips, wide-eyed, looking up, noodle shop, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up from the front in a narrow noodle bar in Tokyo before dawn. A Japanese office woman of about forty with shoulder-length black hair slipping out of a clip, a loosened white collar and a grey jacket has stopped with her chopsticks in the air, noodles hanging from them, staring past us at a television, tense and thrilled, its light shining in her eyes, lips just parted. Steam drifts across. Behind her paper menus and purple neon, out of focus.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "cairo_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, multiple boys, multiple girls, mature male, mature female, black hair, curly hair, beard, waiter, vest, white shirt, holding tray, cup, tea, steam, smile, open mouth, lamp, cafe, night, street, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot at a small street café in Cairo at night, brass lamps hanging above little round tables. An Egyptian waiter of about thirty with short curly black hair, a trimmed beard, a white shirt and a black vest stops with a round tray full of steaming glasses of tea on his hand and turns with a grin to ask a question. Around him grown men and women, one in a headscarf, one with a thick moustache, sit with their tea and stare at a television outside the picture, every face in full colour. Violet haze, warm lamps.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "seoul",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, 2girls, multiple boys, multiple girls, mature male, mature female, black hair, bob cut, glasses, blonde hair, suit, necktie, open mouth, shouting, pointing, table, food, fried chicken, restaurant, neon lights, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a small fried chicken restaurant in Seoul at night, pink and violet neon through the window. Four grown Korean friends in their thirties leap up from a steel table: a woman with a short black bob and red lipstick, a man with round glasses and bleached hair, a man in a grey suit with a loose tie, a woman with a high ponytail. They shout and point at a television outside the picture. Every face carefully drawn in full colour. Plates of fried chicken, steam.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b7": [
-  {
-   "kind": "draw",
-   "name": "mx_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, old woman, grey hair, long hair, single braid, shawl, floral print, open mouth, shouting, smile, raised fist, arm up, standing on chair, from below, living room, ceiling light, curtains, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Low angle, looking up in a living room in Mexico City at night. A Mexican grandmother of about seventy-five with a long silver braid over her shoulder, wrinkles, a flowered blouse and a knitted shawl stands on a wooden chair with one fist high in the air and shouts with joy, eyes bright, her braid swinging, the shawl slipping from her shoulder. A ceiling lamp glows behind her, violet curtains, framed photographs.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "cairo_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, old man, grey hair, beard, round eyewear, glasses, brown jacket, index finger raised, holding cup, tea, open mouth, close-up, lamp, cafe, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up at a street café in Cairo at night. An Egyptian man of about sixty with a grey beard, round glasses and a brown jacket raises one finger and gives his answer, completely sure of himself, a small glass of tea in his other hand. A bright green soccer pitch is reflected in his round glasses. Behind him brass lamps and grown men and women in full colour, softly out of focus, violet haze.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "newyork",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, mature male, dark-skinned male, bald, beard, grey hair, apron, holding clippers, open mouth, shouting, barbershop, mirror, chair, cape, sitting, neon lights, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a small barbershop in New York at night, violet neon in the window. A Black American barber of about fifty with a shaved head, a grey goatee and a black apron stops with the hair clippers in the air and shouts at a television outside the picture. In the chair a big man of about forty with a red beard, half of his hair cut and half still long, sits under a striped cape and stares at it too, gripping the armrests. Mirrors, small bulbs, every face in full colour.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mx_she",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, old woman, grey hair, long hair, single braid, shawl, floral print, open mouth, shouting, smile, raised fist, arm up, standing on chair, from below, living room, ceiling light, curtains, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Low angle, looking up in a living room in Mexico City at night. A Mexican grandmother of about seventy-five with a long silver braid over her shoulder, wrinkles, a flowered blouse and a knitted shawl stands on a wooden chair with one fist high in the air and shouts with joy, eyes bright, her braid swinging, the shawl slipping from her shoulder. A ceiling lamp glows behind her, violet curtains, framed photographs.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "cairo_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, old man, grey hair, beard, round eyewear, glasses, brown jacket, index finger raised, holding cup, tea, open mouth, close-up, lamp, cafe, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up at a street café in Cairo at night. An Egyptian man of about sixty with a grey beard, round glasses and a brown jacket raises one finger and gives his answer, completely sure of himself, a small glass of tea in his other hand. A bright green soccer pitch is reflected in his round glasses. Behind him brass lamps and grown men and women in full colour, softly out of focus, violet haze.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "newyork",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, mature male, dark-skinned male, bald, beard, grey hair, apron, holding clippers, open mouth, shouting, barbershop, mirror, chair, cape, sitting, neon lights, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a small barbershop in New York at night, violet neon in the window. A Black American barber of about fifty with a shaved head, a grey goatee and a black apron stops with the hair clippers in the air and shouts at a television outside the picture. In the chair a big man of about forty with a red beard, half of his hair cut and half still long, sits under a striped cape and stares at it too, gripping the armrests. Mirrors, small bulbs, every face in full colour.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "b8": [
-  {
-   "kind": "draw",
-   "name": "mumbai_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 6+others, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, black hair, mustache, holding phone, train interior, hand grip, light, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Inside a crowded train in Mumbai at night. Six grown men and women press their heads together over one glowing phone, its light shines up on their faces. In the middle an Indian man of about thirty-five with a moustache, neat side-parted hair and a checked shirt holds the phone with both hands and asks a worried question. Beside him an Indian woman of about thirty-five with a long black braid, glasses pushed up on her head, a nose stud, a mustard kurta and a denim jacket, an older woman in a violet sari, a man with a grey beard and a cap, and two office workers. Every face is carefully drawn in full colour, brown skin. Steel handles hang above them, city lights rush past the open door.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mumbai_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, dark-skinned female, black hair, long hair, single braid, eyewear on head, nose piercing, denim jacket, open mouth, smile, pointing, train interior, night, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up inside a crowded train in Mumbai at night. An Indian woman of about thirty-five with a long black braid, glasses pushed up on her head, a nose stud, a mustard kurta and a denim jacket grins and points down at a phone below the picture, its light shining up on her face, sure that something wonderful is about to happen. Other grown passengers lean in around her in full colour, softly out of focus. City lights rush past the window.",
-   "seeds": [
-    1
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mumbai_ask",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 6+others, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, black hair, mustache, holding phone, train interior, hand grip, light, night, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Inside a crowded train in Mumbai at night. Six grown men and women press their heads together over one glowing phone, its light shines up on their faces. In the middle an Indian man of about thirty-five with a moustache, neat side-parted hair and a checked shirt holds the phone with both hands and asks a worried question. Beside him an Indian woman of about thirty-five with a long black braid, glasses pushed up on her head, a nose stud, a mustard kurta and a denim jacket, an older woman in a violet sari, a man with a grey beard and a cap, and two office workers. Every face is carefully drawn in full colour, brown skin. Steel handles hang above them, city lights rush past the open door.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  },
-  {
-   "kind": "draw",
-   "name": "mumbai_say",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, solo focus, mature female, dark-skinned female, black hair, long hair, single braid, eyewear on head, nose piercing, denim jacket, open mouth, smile, pointing, train interior, night, close-up, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close-up inside a crowded train in Mumbai at night. An Indian woman of about thirty-five with a long black braid, glasses pushed up on her head, a nose stud, a mustard kurta and a denim jacket grins and points down at a phone below the picture, its light shining up on her face, sure that something wonderful is about to happen. Other grown passengers lean in around her in full colour, softly out of focus. City lights rush past the window.",
-   "seeds": [
-    2
-   ],
-   "steps": 8
-  }
- ],
- "m_a": [
+ "m_c": [
   {
    "kind": "move",
-   "name": "tokyo",
+   "name": "tokyo_c",
    "image": "pics/a_tokyo_ask/tokyo_ask_1.jpg",
-   "prompt": "A quiet hand-drawn Japanese animated film. In a narrow noodle bar at night a cook with a white towel on his head turns his face and talks excitedly, his mouth opens and closes. The woman in the grey jacket holds her chopsticks still and stares, then blinks. Steam rises slowly from the bowl. The camera does not move. Clean stable line art, small natural movements.",
-   "frames": 49,
-   "seeds": [
-    1
-   ]
-  }
- ],
- "m_b": [
-  {
-   "kind": "move",
-   "name": "tokyo5",
-   "image": "pics/a_tokyo_ask/tokyo_ask_1.jpg",
-   "prompt": "A quiet hand-drawn Japanese animated film. In a narrow noodle bar at night a cook with a white towel on his head turns his face and talks excitedly, his mouth opens and closes. The woman in the grey jacket holds her chopsticks still and stares, then blinks. Steam rises slowly from the bowl. The camera does not move. Clean stable line art, small natural movements.",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a narrow noodle bar at night a cook with a white towel on his head turns his face and talks excitedly, his mouth opens and closes. The woman in the grey jacket holds her chopsticks still and stares, then blinks. Steam rises slowly from the bowl. The camera does not move.",
    "frames": 49,
    "seeds": [
     1
    ],
+   "still": 1,
    "sigmas": [
-    1.0,
-    0.94,
-    0.86,
     0.757,
     0.522
-   ]
+   ],
+   "full": 0
+  },
+  {
+   "kind": "move",
+   "name": "paris_c",
+   "image": "pics/b5/paris_she_1.jpg",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a small bar in Paris at night the woman with curly red hair leans on the counter, talks to the man in front of her with raised eyebrows, her lips open and close as she speaks, she tilts her head and smiles. Rain falls behind the window. The dark man in the foreground breathes. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "still": 1,
+   "sigmas": [
+    0.757,
+    0.522
+   ],
+   "full": 0
+  }
+ ],
+ "m_d": [
+  {
+   "kind": "move",
+   "name": "tokyo_d",
+   "image": "pics/a_tokyo_ask/tokyo_ask_1.jpg",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a narrow noodle bar at night a cook with a white towel on his head turns his face and talks excitedly, his mouth opens and closes. The woman in the grey jacket holds her chopsticks still and stares, then blinks. Steam rises slowly from the bowl. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "still": 1,
+   "sigmas": [
+    0.757,
+    0.757,
+    0.522
+   ],
+   "full": 0
+  },
+  {
+   "kind": "move",
+   "name": "paris_d",
+   "image": "pics/b5/paris_she_1.jpg",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a small bar in Paris at night the woman with curly red hair leans on the counter, talks to the man in front of her with raised eyebrows, her lips open and close as she speaks, she tilts her head and smiles. Rain falls behind the window. The dark man in the foreground breathes. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "still": 1,
+   "sigmas": [
+    0.757,
+    0.757,
+    0.522
+   ],
+   "full": 0
+  }
+ ],
+ "m_e": [
+  {
+   "kind": "move",
+   "name": "tokyo_e",
+   "image": "pics/a_tokyo_ask/tokyo_ask_1.jpg",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a narrow noodle bar at night a cook with a white towel on his head turns his face and talks excitedly, his mouth opens and closes. The woman in the grey jacket holds her chopsticks still and stares, then blinks. Steam rises slowly from the bowl. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "still": 1,
+   "sigmas": [
+    0.9,
+    0.757,
+    0.522
+   ],
+   "full": 0
+  },
+  {
+   "kind": "move",
+   "name": "paris_e",
+   "image": "pics/b5/paris_she_1.jpg",
+   "prompt": "A quiet hand-drawn Japanese animated film. In a small bar in Paris at night the woman with curly red hair leans on the counter, talks to the man in front of her with raised eyebrows, her lips open and close as she speaks, she tilts her head and smiles. Rain falls behind the window. The dark man in the foreground breathes. The camera does not move.",
+   "frames": 49,
+   "seeds": [
+    1
+   ],
+   "still": 1,
+   "sigmas": [
+    0.9,
+    0.757,
+    0.522
+   ],
+   "full": 0
   }
  ]
 }
