@@ -1,3 +1,3 @@
 # Temporary branch
 
-Pictures for the ad. This branch can be deleted afterwards.
+Empty now: the ad is finished. This branch can be deleted.
