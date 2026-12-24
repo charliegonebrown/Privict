@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [jp]
+        who: [cn1, cn2, cn3, kr1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,9 +25,9 @@ jobs:
       - run: python voice.py ${{ matrix.who }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "voice-${{ matrix.who }}", path: out2 }
+        with: { name: "voice-${{ matrix.who }}", path: out3 }
       - name: Hand the takes back as each voice finishes
         if: always()
         run: |
           git config user.name "voice job"; git config user.email "voice@users.noreply.github.com"
-          [ -d out2 ] || exit 0; mv out2 /tmp/o; for i in $(seq 12); do git fetch -q origin voice-tmp && git reset -q --hard origin/voice-tmp && mkdir -p out2 && cp -r /tmp/o/* out2/ && git add -f out2 && git commit -qm "Voice: ${{ matrix.who }}" && git push -q origin HEAD:voice-tmp && break; sleep $((RANDOM % 9 + 3)); done
+          [ -d out3 ] || exit 0; mv out3 /tmp/o; for i in $(seq 12); do git fetch -q origin voice-tmp && git reset -q --hard origin/voice-tmp && mkdir -p out3 && cp -r /tmp/o/* out3/ && git add -f out3 && git commit -qm "Voice: ${{ matrix.who }}" && git push -q origin HEAD:voice-tmp && break; sleep $((RANDOM % 9 + 3)); done

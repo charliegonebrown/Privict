@@ -1,7 +1,7 @@
 # Speaks each line several times in an invented voice, checks every take, and keeps them all with their marks.
 import os, sys, json, time, inspect, re, unicodedata, traceback
 import numpy as np, torch, soundfile as sf
-T0=time.time(); torch.set_num_threads(os.cpu_count()); who=sys.argv[1]; L=json.load(open('lines.json',encoding='utf8'))[who]; OUT='out2/'+who; os.makedirs(OUT,exist_ok=True)
+T0=time.time(); torch.set_num_threads(os.cpu_count()); who=sys.argv[1]; L=json.load(open('lines.json',encoding='utf8'))[who]; OUT='out3/'+who; os.makedirs(OUT,exist_ok=True)
 from huggingface_hub import snapshot_download
 d=snapshot_download('openbmb/VoxCPM2'); print('model ready',round(time.time()-T0)); cf=os.path.join(d,'config.json')
 try:
@@ -17,7 +17,7 @@ def speak(text,seed,**k):
 from faster_whisper import WhisperModel
 import torchaudio
 asr=WhisperModel('large-v3-turbo',device='cpu',compute_type='int8',cpu_threads=os.cpu_count())
-try: mos=torch.hub.load('tarepan/SpeechMOS:v1.2.0','utmos22_strong',trust_repo=True)
+try: mos=torch.hub.load('tarepan/SpeechMOS:v1.2.0','utmos22_strong',trust_repo=True,skip_validation=True)
 except Exception as e: mos=None; print('no mos',e)
 acc=None
 if L['lang']=='en':
@@ -56,7 +56,7 @@ def save(name,w,text,seed,extra=None):
     w=trim(w); sf.write(f'{OUT}/{name}.flac',w,sr); r={'file':name+'.flac','text':text,'seed':seed}; r.update(extra or {}); r.update(marks(w,text)); res.append(r); json.dump(res,open(f'{OUT}/marks.json','w'),ensure_ascii=False,indent=1); print(round(time.time()-T0),json.dumps(r,ensure_ascii=False),flush=True); return r
 for i in range(L['takes']):
     if time.time()-T0>60*70: break
-    try: save(f'main_{i:02d}',speak('('+L['desc'][i%len(L['desc'])]+')'+L.get('say',L['main']),2000+i*7),L['main'],1000+i*7,{'desc':i%len(L['desc'])})
+    try: save(f'main_{i:02d}',speak('('+L['desc'][i%len(L['desc'])]+')'+L.get('say',L['main']),3000+100*int((re.findall(r'\d',who) or ['0'])[0])+i*7),L['main'],3000+100*int((re.findall(r'\d',who) or ['0'])[0])+i*7,{'desc':i%len(L['desc'])})
     except Exception: traceback.print_exc()
 def score(r): a=0; 
 def rank(r):
@@ -65,7 +65,7 @@ good=sorted([r for r in res],key=rank,reverse=True); print('best',good[0]['file'
 if good:
     best=os.path.abspath(f"{OUT}/{good[0]['file']}"); sf.write('/tmp/ref.wav',sf.read(best)[0],sr)
     for name,text in L['extra'].items():
-        for i in range(5):
+        for i in range(4):
             if time.time()-T0>60*100: break
             try: save(f'{name}_{i}',speak(text,5000+i*11,reference_wav_path='/tmp/ref.wav',max_len=600),text,5000+i*11,{'from':good[0]['file']})
             except Exception: traceback.print_exc()

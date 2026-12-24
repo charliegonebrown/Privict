@@ -129,5 +129,49 @@
    "name": "Privict.",
    "tomorrow": "Tomorrow."
   }
+ },
+ "cn1": {
+  "lang": "zh",
+  "takes": 4,
+  "main": "我梦见，我走在月亮上。",
+  "desc": [
+   "A Chinese woman in her mid thirties, low warm alto voice, calm, dreamy, clear standard Mandarin, clean studio recording"
+  ],
+  "extra": {
+   "tomorrow": "明天，明天会更好。"
+  }
+ },
+ "cn2": {
+  "lang": "zh",
+  "takes": 4,
+  "main": "我梦见，我走在月亮上。",
+  "desc": [
+   "A grown Chinese woman, film narrator, mature gentle voice, unhurried, clear standard Mandarin, clean studio recording"
+  ],
+  "extra": {
+   "tomorrow": "明天，明天会更好。"
+  }
+ },
+ "cn3": {
+  "lang": "zh",
+  "takes": 4,
+  "main": "我梦见，我走在月亮上。",
+  "desc": [
+   "A Chinese woman astronaut in her thirties, quiet confident adult voice, moved, clear standard Mandarin"
+  ],
+  "extra": {
+   "tomorrow": "明天，明天会更好。"
+  }
+ },
+ "kr1": {
+  "lang": "ko",
+  "takes": 4,
+  "main": "올해는 꽃이 일찍 필 거야.",
+  "desc": [
+   "An old Korean man, about seventy, warm deep clear voice, calm, natural Korean, clean studio recording"
+  ],
+  "extra": {
+   "tomorrow": "내일, 내일이 온다."
+  }
  }
 }
