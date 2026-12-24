@@ -1,0 +1,20 @@
+# One machine: draws or animates the items of its list, and hands each back as soon as it is ready.
+import json, os, sys, subprocess, shutil, time, traceback
+sys.path.insert(0,'pictures'); WHO=sys.argv[1]; JOB=json.load(open('pictures/jobs.json'))[WHO]; OUT=f'/tmp/out/{WHO}/'; os.makedirs(OUT,exist_ok=True)
+def back(files):
+    for i in range(16):
+        subprocess.run('git fetch -q origin voice-tmp && git reset -q --hard origin/voice-tmp',shell=True); os.makedirs(f'pics/{WHO}',exist_ok=True); [shutil.copy(f,f'pics/{WHO}/') for f in files]
+        r=subprocess.run('git config user.name "picture job"; git config user.email "pictures@users.noreply.github.com"; git add -f pics && git commit -qm "Pictures: %s" && git push -q origin HEAD:voice-tmp'%WHO,shell=True)
+        if r.returncode==0: return
+        time.sleep(3+i)
+stills=[x for x in JOB if x['kind']=='draw']; moves=[x for x in JOB if x['kind']=='move']
+if stills:
+    import anima, gc
+    p=anima.load()
+    for x in stills:
+        for s in x.get('seeds',[1]):
+            try: im=anima.draw(p,x['prompt'],x.get('w',1344),x.get('h',768),x.get('steps',10),s); f=f"{OUT}{x['name']}_{s}.jpg"; im.save(f,quality=96,subsampling=0); back([f])
+            except Exception: traceback.print_exc()
+    del p; gc.collect()
+if moves:
+    import move; move.main(moves,OUT,back)

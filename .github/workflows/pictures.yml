@@ -6,47 +6,30 @@ on:
     paths: ["pictures/jobs.json"]
 permissions:
   contents: write
-env:
-  SD: d38b39e93e556918208dbebd7c749d957ade1ed8
 jobs:
-  tools:
+  list:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 40
-    outputs:
-      ids: ${{ steps.ids.outputs.ids }}
+    outputs: { ids: "${{ steps.i.outputs.ids }}" }
     steps:
       - uses: actions/checkout@v4
-      - id: ids
+      - id: i
         run: echo "ids=$(python3 -c "import json;print(json.dumps(list(json.load(open('pictures/jobs.json')).keys())))")" >> "$GITHUB_OUTPUT"
-      - id: c
-        uses: actions/cache@v4
-        with: { path: bin, key: "sd-${{ env.SD }}-n2" }
-      - if: steps.c.outputs.cache-hit != 'true'
-        run: |
-          lscpu | grep -E "Model name|^CPU\(s\)|Flags" | cut -c1-400
-          git clone -q https://github.com/leejet/stable-diffusion.cpp sd && cd sd && git checkout -q $SD && git submodule update --init --recursive --depth 1 -q ggml thirdparty/libwebp thirdparty/libwebm 2>&1 | tail -2
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DSD_OPENSSL=OFF 2>&1 | grep -iE "arm|error|warn|native|march|mcpu" | head -20
-          cmake --build build --config Release -j4 --target sd-cli 2>&1 | tail -3
-          mkdir -p ../bin && cp build/bin/sd-cli ../bin/
-      - uses: actions/upload-artifact@v4
-        with: { name: sd, path: bin, retention-days: 3 }
   draw:
-    needs: tools
+    name: ${{ matrix.id }}
+    needs: list
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 200
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 10
-      matrix:
-        id: ${{ fromJson(needs.tools.outputs.ids) }}
+      matrix: { id: "${{ fromJson(needs.list.outputs.ids) }}" }
+    env: { DNNL_DEFAULT_FPMATH_MODE: BF16, ONEDNN_DEFAULT_FPMATH_MODE: BF16, LRU_CACHE_CAPACITY: "1024", OMP_NUM_THREADS: "4", HF_HUB_DISABLE_PROGRESS_BARS: "1" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: sd, path: bin }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: |
-          chmod +x bin/sd-cli; df -h / | tail -1; free -g | sed -n 2p
-          (sudo apt-get -qq update; sudo apt-get -qq install -y ffmpeg) > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log; which ffmpeg || true
-          python3 -m pip install -q --break-system-packages pillow numpy 2>&1 | tail -1 || true
-      - env:
-          WHO: ${{ matrix.id }}
-        run: python3 -u pictures/run.py "$WHO"
+          (sudo apt-get -qq update; sudo apt-get -qq install -y ffmpeg) > /tmp/apt.log 2>&1 || tail -2 /tmp/apt.log
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu 2>&1 | tail -1
+          pip install -q "git+https://github.com/huggingface/diffusers@main" transformers accelerate sentencepiece protobuf ftfy safetensors pillow huggingface_hub 2>&1 | tail -1
+      - run: python -u pictures/go.py "${{ matrix.id }}"

@@ -1,85 +1,88 @@
 {
- "bench1": {
-  "items": [
-   {
-    "tool": "anima",
-    "name": "plain",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240
-   },
-   {
-    "tool": "anima",
-    "name": "q8",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240,
-    "type": "q8_0"
-   },
-   {
-    "tool": "anima",
-    "name": "noflash",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240,
-    "more": [
-     "--flash-attn",
-     "off"
-    ]
-   }
-  ]
- },
- "bench2": {
-  "items": [
-   {
-    "tool": "anima",
-    "name": "f32",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240,
-    "type": "f32"
-   },
-   {
-    "tool": "anima",
-    "name": "noflash_q8",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240,
-    "type": "q8_0",
-    "more": [
-     "--flash-attn",
-     "off"
-    ]
-   },
-   {
-    "tool": "anima",
-    "name": "conv",
-    "prompt": "masterpiece, best quality, score_7, safe, year 2016, anime screenshot, purple theme, night, 1boy, mature male, dark-skinned male, afro, beard, jersey, upper body, crowd, blurry background",
-    "seed": 3,
-    "w": 768,
-    "h": 448,
-    "steps": 3,
-    "limit": 240,
-    "more": [
-     "--conv-direct",
-     "off"
-    ]
-   }
-  ]
- }
+ "a_lagos_two": [
+  {
+   "kind": "draw",
+   "name": "lagos_two",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 2boys, multiple boys, mature male, dark-skinned male, black hair, afro, buzz cut, beard, stubble, soccer uniform, open mouth, crowd, indoors, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a small packed football viewing centre at night in Lagos. On the left a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a faded yellow soccer jersey and a thin gold chain leans in with a wide happy grin and holds the shoulder of the man beside him, asking him something loudly. On the right a Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt stares ahead at the match, tense and serious. Behind them other Nigerian men and women, all adults with clearly drawn faces, shout and raise their hands. Blue television light on their faces.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "a_lagos_wide": [
+  {
+   "kind": "draw",
+   "name": "lagos_wide",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, crowd, multiple boys, multiple girls, mature male, mature female, dark-skinned male, dark-skinned female, afro, buzz cut, braid, television, indoors, from behind, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Wide shot inside a small packed football viewing centre at night in Lagos. Dozens of Nigerian men and women, all adults, squeeze together on wooden benches and plastic chairs, shouting and pointing at one old television on a high shelf that shows a bright green soccer pitch. In the middle a Nigerian man in his early thirties with dark brown skin, a big round fuzzy black afro, a short neat beard, a faded yellow soccer jersey and a thin gold chain stands up with both arms in the air, next to a Nigerian man in his mid thirties with dark brown skin, a black buzz cut, thick eyebrows, stubble and a grey sleeveless shirt; beside them a tall Nigerian woman of about thirty with dark skin, long black box braids tied up high and gold hoop earrings folds her arms and an old Nigerian man with grey stubble and a flat cap holding a small radio to his ear listens. Every face is fully drawn. A ceiling fan, hand-painted walls, bare bulbs.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "a_paris_ask": [
+  {
+   "kind": "draw",
+   "name": "paris_ask",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, 1boy, mature female, mature male, old man, short hair, curly hair, freckles, apron, mustache, flat cap, bar (place), counter, bottle, glass, rain, window, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a tiny corner bar in Paris at night, rain running down the window. A French barwoman in her late thirties with short curly auburn hair, freckles and a dark green apron over a white shirt with rolled sleeves leans over the counter while drying a glass and asks something with raised eyebrows, mouth open. An old French man of about seventy-five with a thick white moustache, a flat cap and a brown coat sits at the counter with a small glass of red wine and does not look up. Bottles on the shelves, a small television glows blue in the corner.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "a_kid_close": [
+  {
+   "kind": "draw",
+   "name": "kid_close",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1boy, solo focus, mature male, dark-skinned male, black hair, short hair, beard, mustache, soccer uniform, looking up, parted lips, sitting, close-up, blurry background, crowd, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Quiet close portrait at night. A small slim Nigerian man of about thirty-five with dark brown skin, short black hair, a thin moustache and a short beard, faint lines under his big gentle eyes, in an old blue soccer jersey that is too large for him sits on an upturned wooden crate beside an open door. He looks up at us, his shining eyes reflect a television, his lips are just parted as if he is about to speak. Behind him, out of focus, a crowd of grown men and women has turned to look at him.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "a_tokyo_ask": [
+  {
+   "kind": "draw",
+   "name": "tokyo_ask",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, 1girl, 1boy, mature female, mature male, office lady, black hair, hair clip, jacket, chopsticks, ramen, steam, apron, towel on head, stubble, noodle shop, counter, television, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Medium shot in a narrow noodle bar in Tokyo before dawn. A Japanese office woman of about forty with shoulder-length black hair slipping out of a clip, a loosened white collar and a grey jacket sits at the counter over a bowl of ramen, chopsticks frozen in the air, staring up at a small television, tense and thrilled. Behind the counter a Japanese cook of about fifty with a white towel tied around his head, grey stubble and a navy shirt leans forward and asks her something. Steam rises from the pots, paper menus on the wall, purple neon through the door curtain.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "a_mexico_wide": [
+  {
+   "kind": "draw",
+   "name": "mexico_wide",
+   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, multiple girls, mature female, mature male, old woman, grey hair, long hair, single braid, shawl, standing on chair, couch, living room, television, framed picture, curtains, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Wide shot of a warm crowded family living room in Mexico City. A Mexican grandmother of about seventy-five with a long silver braid over her shoulder, wrinkles, a flowered blouse and a knitted shawl stands on a wooden chair with one fist high in the air, shouting with joy at the television. Below her a family of grown-ups is squeezed together on one old sofa, among them a Mexican man of about thirty with wavy black hair, a moustache and a red hooded sweater, laughing up at her. Framed photographs on the wall, violet curtains, blue television light.",
+   "seeds": [
+    1,
+    2
+   ],
+   "steps": 10
+  }
+ ],
+ "m_test": [
+  {
+   "kind": "move",
+   "name": "two",
+   "image": "pics/bench/turbo8.jpg",
+   "prompt": "Anime film scene at night in violet light. The man with the big afro laughs and talks loudly, his mouth moving, and shakes the shoulder of the man with the buzz cut, who frowns and turns his head toward him. The crowd behind them shifts and cheers. Smooth hand-drawn animation, slight handheld camera.",
+   "frames": 49,
+   "w": 960,
+   "h": 544,
+   "seeds": [
+    1
+   ]
+  }
+ ]
 }
