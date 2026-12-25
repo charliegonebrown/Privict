@@ -1,10 +1,1 @@
-{
- "g1": [
-  {
-   "kind": "big",
-   "name": "feet",
-   "image": "stills/feet6.jpg",
-   "w": 3360
-  }
- ]
-}
+{"h1": [{"kind": "listen", "name": "heard", "file": "pictures/mix.flac", "parts": [{"id": "com", "lang": "en", "a": 0.08, "b": 3.61}, {"id": "afro", "lang": "en", "a": 5.51, "b": 8.25}, {"id": "buzz", "lang": "en", "a": 8.67, "b": 10.98}, {"id": "fr1", "lang": "fr", "a": 11.43, "b": 13.14}, {"id": "fr2", "lang": "fr", "a": 13.35, "b": 15.43}, {"id": "jp1", "lang": "ja", "a": 15.36, "b": 17.2}, {"id": "jp2", "lang": "ja", "a": 17.0, "b": 19.6}, {"id": "mx1", "lang": "es", "a": 19.43, "b": 20.74}, {"id": "mx2", "lang": "es", "a": 20.73, "b": 22.92}, {"id": "eg1", "lang": "ar", "a": 23.1, "b": 24.29}, {"id": "eg2", "lang": "ar", "a": 24.31, "b": 27.08}, {"id": "in1", "lang": "hi", "a": 27.08, "b": 28.47}, {"id": "in2", "lang": "hi", "a": 28.73, "b": 31.08}, {"id": "br", "lang": "pt", "a": 31.39, "b": 32.55}, {"id": "kr", "lang": "ko", "a": 32.71, "b": 34.56}, {"id": "us", "lang": "en", "a": 34.65, "b": 37.41}, {"id": "shoot", "lang": "en", "a": 38.64, "b": 40.31}, {"id": "kid1", "lang": "en", "a": 42.58, "b": 43.67}, {"id": "kid2", "lang": "en", "a": 44.31, "b": 45.37}]}]}
