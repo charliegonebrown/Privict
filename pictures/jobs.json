@@ -1,47 +1,10 @@
 {
- "f1": [
+ "g1": [
   {
-   "kind": "edit",
-   "name": "feet_e",
-   "prompt": "Change the clothes of the people on this bench. They are all grown men and women: their legs are covered by long dark trousers, blue jeans and long skirts down to the ankles, and they wear plain leather shoes, worn work boots and plain canvas shoes without any logo or stripe, the heels lifted, tapping with nerves. The people at the far left end of the bench are grown men in their fifties in jackets and long trousers, softly out of focus. Everything else stays the same: the camera at floor level, the wooden bench, the tipped bottle on the right, the long shadows and the violet evening light. Keep the hand-drawn look of an anime film, with thin dark outlines and flat colour with soft shading.",
-   "src": "stills/feet.jpg",
-   "seeds": [
-    1,
-    2
-   ],
-   "w": 1344,
-   "h": 768
-  }
- ],
- "f2": [
-  {
-   "kind": "draw",
-   "name": "feet_d",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, multiple girls, mature male, mature female, head out of frame, legs, long pants, jeans, black pants, leather shoes, boots, canvas shoes, shoes, standing on tiptoes, bench, bottle, wooden floor, indoors, night, from below, close-up, depth of field, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot near the floor of a packed viewing room at night. A row of grown people sits on a long wooden bench and we see only their legs, in long trousers and blue jeans, and their plain leather shoes, worn work boots and canvas shoes, heels lifted, tapping with nerves. A small soda bottle has tipped over beside the leg of the bench. Violet light, long shadows, dust.",
-   "w": 1344,
-   "h": 768,
-   "steps": 12,
-   "seeds": [
-    11,
-    12,
-    13
-   ]
-  }
- ],
- "f3": [
-  {
-   "kind": "draw",
-   "name": "feet_s",
-   "prompt": "masterpiece, best quality, score_7, safe, newest, year 2016, anime screenshot, movie still, multiple boys, multiple girls, mature male, mature female, head out of frame, legs, long pants, jeans, black pants, leather shoes, boots, canvas shoes, shoes, standing on tiptoes, bench, bottle, wooden floor, indoors, night, from below, close-up, depth of field, thin lineart, colored lineart, soft shading, soft lighting, hazy, bloom, light particles, depth of field, purple theme, night, detailed background. A still from a quiet, beautiful Japanese animated feature film: fine thin coloured outlines, natural gentle faces with realistic adult proportions, delicate hair with soft highlights, a painterly watercolour background, and hazy violet light everywhere. Close shot near the floor of a packed viewing room at night. A row of grown people sits on a long wooden bench and we see only their legs, in long trousers and blue jeans, and their plain leather shoes, worn work boots and canvas shoes, heels lifted, tapping with nerves. A small soda bottle has tipped over beside the leg of the bench. Violet light, long shadows, dust.",
-   "src": "stills/feet.jpg",
-   "strength": 0.72,
-   "w": 1344,
-   "h": 768,
-   "steps": 12,
-   "seeds": [
-    21,
-    22
-   ]
+   "kind": "big",
+   "name": "feet",
+   "image": "stills/feet6.jpg",
+   "w": 3360
   }
  ]
 }
