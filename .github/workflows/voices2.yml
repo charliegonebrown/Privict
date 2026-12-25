@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [rjp1-rjp2-rkr-rmx2-rbr-rfr2-rname-rafro-rbuzz]
+        who: [sjp2a-sjp2b, sfr2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

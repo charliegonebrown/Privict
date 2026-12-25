@@ -1,82 +1,29 @@
 {
- "rjp1": {
-  "lang": "Japanese",
-  "main": "ねえ、どうなると思う？",
-  "desc": [
-   "五十代の日本人男性、ラーメン屋の店主。低くて渋い、少しかすれた声。隣のお客さんに普通の声で気さくに聞く、自然な話し方。",
-   "低音の落ち着いた中年男性の声。親しみやすく、普通の会話の速さで、軽く尋ねる。"
-  ],
-  "takes": 10
- },
- "rjp2": {
+ "sjp2a": {
   "lang": "Japanese",
   "main": "延長戦。絶対、延長戦。",
+  "takes": 9,
   "desc": [
-   "四十歳くらいの日本人女性の会社員。落ち着いた少し低めの声。試合から目を離さず、確信を持って言う。自然な話し方で、大げさにしない。",
-   "標準語を話す日本人女性、四十代、静かだが自信のある声、独り言のように自然に言う。"
-  ],
-  "takes": 10,
-  "ref": "えんちょうせんぜったいえんちょうせん"
+   "四十歳くらいの日本人女性の会社員。落ち着いた少し低めの声。早口で、間をほとんど置かず、短くきっぱりと言う。自然な話し方。",
+   "四十代の日本人女性、テンポよく早口、確信を持って一息で言い切る。大げさにしない。"
+  ]
  },
- "rkr": {
-  "lang": "Korean",
-  "main": "들어간다, 들어간다!",
+ "sjp2b": {
+  "lang": "Japanese",
+  "main": "えんちょうせん。ぜったい、えんちょうせん。",
+  "takes": 8,
   "desc": [
-   "삼십 대 한국 여성, 조금 낮고 또렷한 목소리, 숨죽이며 점점 흥분하는 자연스러운 말투.",
-   "서른다섯 살 한국 여성 회사원. 차분하고 맑은 목소리로 화면을 보며 기대에 차서 두 번 말한다. 자연스러운 대화체."
-  ],
-  "takes": 10
+   "四十歳くらいの日本人女性の会社員。落ち着いた少し低めの声。早口で、間をほとんど置かず、短くきっぱりと言う。自然な話し方。",
+   "四十代の日本人女性、テンポよく早口、確信を持って一息で言い切る。大げさにしない。"
+  ]
  },
- "rmx2": {
-  "lang": "Spanish",
-  "main": "Dos a cero. ¡Te lo juro!",
-  "desc": [
-   "Una señora mexicana mayor, voz grave de anciana, alegre y firme, hablando con su familia.",
-   "Una abuela mexicana de setenta y ocho años, voz ronca y baja, muy segura, sonriendo al hablar. Volumen normal, natural."
-  ],
-  "takes": 10
- },
- "rbr": {
-  "lang": "Portuguese",
-  "main": "Vai, vai, vai!",
-  "desc": [
-   "Um paulistano de trinta e cinco anos, voz grossa e grave, tenso, incentivando o jogador, cada vez mais empolgado.",
-   "Homem brasileiro, barítono, assistindo futebol com amigos, fala alto mas natural, sem gritar."
-  ],
-  "takes": 10
- },
- "rfr2": {
+ "sfr2": {
   "lang": "French",
   "main": "Personne. Zéro à zéro.",
+  "takes": 12,
   "desc": [
-   "Un homme français âgé, voix basse, un peu rauque, calme et sûr de lui, comme dans une vraie conversation de comptoir.",
-   "Un Parisien de soixante-dix ans, voix grave et posée, bien articulée, un peu blasé, volume normal."
-  ],
-  "takes": 8
- },
- "rname": {
-  "lang": "English",
-  "main": "Privict. Bet on what happens next.",
-  "desc": [
-   "A calm male narrator of about forty-five for a film trailer. Deep, warm, close to the microphone, unhurried, quietly confident, natural.",
-   "A man with a rich low voice, a film narrator, warm and intimate, clear words, a short pause after the name."
-  ],
-  "takes": 10
- },
- "rafro": {
-  "lang": "English",
-  "main": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
-  "desc": [
-   "A Nigerian man of thirty-two from Lagos with a natural Nigerian accent, medium-low warm voice, lively and playful with friends, then gentle and quiet with one shy person. Real conversation, natural breaths."
-  ],
-  "takes": 10
- },
- "rbuzz": {
-  "lang": "English",
-  "main": "Number nine scores. I swear. Shoot. Shoot it!",
-  "desc": [
-   "A Nigerian man of thirty-five from Lagos with a natural Nigerian accent, low firm voice, completely certain, then tense and urging. Real conversation, never screaming."
-  ],
-  "takes": 10
+   "Un homme français de soixante-dix ans, voix basse et un peu rauque, débit rapide, ton sec, il répond du tac au tac sans pause, naturel.",
+   "Un vieux Parisien, voix grave, il parle vite et court, un peu moqueur, sans pause entre les phrases, comme au comptoir d'un café."
+  ]
  }
 }
