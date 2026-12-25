@@ -1,0 +1,37 @@
+{
+ "eg1e": {
+  "lang": "ar",
+  "takes": 10,
+  "main": "مين هيكسب؟",
+  "desc": [
+   "A thirty-five-year-old Egyptian waiter with a warm, friendly voice asks a guest a question, relaxed, normal speaking volume, natural conversation, clear studio recording",
+   "An Egyptian man from Cairo, medium-low voice, curious and relaxed, speaking clearly to a friend, normal conversation, clear studio recording"
+  ]
+ },
+ "eg2c": {
+  "lang": "ar",
+  "takes": 8,
+  "main": "ركلات ترجيح. والله.",
+  "desc": [
+   "An Egyptian man of about sixty-five, deep warm voice, slow and completely sure, normal speaking volume, natural conversation, clear studio recording"
+  ]
+ },
+ "in1b": {
+  "lang": "hi",
+  "takes": 8,
+  "main": "अब क्या होगा?",
+  "desc": [
+   "An Indian man of about thirty-five, soft medium-low voice, worried, speaking quietly to the people beside him, natural conversation, clear studio recording",
+   "An Indian man from Mumbai, warm natural voice, tense, normal speaking volume, clear studio recording"
+  ]
+ },
+ "in2b": {
+  "lang": "hi",
+  "takes": 10,
+  "main": "आख़िरी मिनट में गोल. देख लेना.",
+  "desc": [
+   "An Indian woman of about thirty-five from Mumbai, warm medium-low voice, calm and sure of herself, smiling, normal speaking volume, natural conversation, clear studio recording",
+   "An Indian woman, relaxed confident voice, speaking to her friends in a train, natural, not loud, clear studio recording"
+  ]
+ }
+}
