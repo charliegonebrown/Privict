@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [qcom-qafro-qbuzz-qus-qname, qfr1-qfr2-qjp1-qjp2-qmx1-qmx2-qbr-qkr]
+        who: [rjp1-rjp2-rkr-rmx2-rbr-rfr2-rname-rafro-rbuzz]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,7 +22,7 @@ jobs:
       - name: Make room
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; (sudo apt-get -qq update; sudo apt-get -qq install -y sox ffmpeg) > /tmp/apt.log 2>&1 || tail -2 /tmp/apt.log
       - run: pip install -q "torch==2.7.1" "torchaudio==2.7.1" --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -q "torch==2.7.1" "torchaudio==2.7.1" qwen-tts soundfile faster-whisper librosa 2>&1 | tail -2
+      - run: pip install -q "torch==2.7.1" "torchaudio==2.7.1" qwen-tts soundfile faster-whisper librosa 2>&1 | tail -2; pip install -q speechbrain 2>&1 | tail -1 || true
       - run: python -u voices/qwen.py ${{ matrix.who }}
       - name: Hand the takes back
         if: always()

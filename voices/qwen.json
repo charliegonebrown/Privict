@@ -1,114 +1,82 @@
 {
- "qcom": {
-  "lang": "English",
-  "main": "Ten minutes left, and nobody knows what happens next. Here they come again. Look at this!",
+ "rjp1": {
+  "lang": "Japanese",
+  "main": "ねえ、どうなると思う？",
   "desc": [
-   "A male football commentator in his forties on live television. A warm, clear, natural voice with a controlled excitement that builds. Natural breaths and pauses, never shouting.",
-   "A British man of about fifty who has commentated on football for years. Calm, rich voice, quick natural rhythm, real tension in the voice, not exaggerated."
+   "五十代の日本人男性、ラーメン屋の店主。低くて渋い、少しかすれた声。隣のお客さんに普通の声で気さくに聞く、自然な話し方。",
+   "低音の落ち着いた中年男性の声。親しみやすく、普通の会話の速さで、軽く尋ねる。"
   ],
-  "takes": 6
+  "takes": 10
  },
- "qafro": {
-  "lang": "English",
-  "main": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+ "rjp2": {
+  "lang": "Japanese",
+  "main": "延長戦。絶対、延長戦。",
   "desc": [
-   "A Nigerian man in his early thirties with a natural Lagos accent. Warm, playful and curious, talking to friends in a busy room. At the end he becomes gentle and quiet, speaking to one person.",
-   "A West African man of thirty-two, medium-low friendly voice, Nigerian English accent. He asks the room with a smile in his voice, relaxed and natural, and then softly asks one shy person."
+   "四十歳くらいの日本人女性の会社員。落ち着いた少し低めの声。試合から目を離さず、確信を持って言う。自然な話し方で、大げさにしない。",
+   "標準語を話す日本人女性、四十代、静かだが自信のある声、独り言のように自然に言う。"
+  ],
+  "takes": 10,
+  "ref": "えんちょうせんぜったいえんちょうせん"
+ },
+ "rkr": {
+  "lang": "Korean",
+  "main": "들어간다, 들어간다!",
+  "desc": [
+   "삼십 대 한국 여성, 조금 낮고 또렷한 목소리, 숨죽이며 점점 흥분하는 자연스러운 말투.",
+   "서른다섯 살 한국 여성 회사원. 차분하고 맑은 목소리로 화면을 보며 기대에 차서 두 번 말한다. 자연스러운 대화체."
+  ],
+  "takes": 10
+ },
+ "rmx2": {
+  "lang": "Spanish",
+  "main": "Dos a cero. ¡Te lo juro!",
+  "desc": [
+   "Una señora mexicana mayor, voz grave de anciana, alegre y firme, hablando con su familia.",
+   "Una abuela mexicana de setenta y ocho años, voz ronca y baja, muy segura, sonriendo al hablar. Volumen normal, natural."
+  ],
+  "takes": 10
+ },
+ "rbr": {
+  "lang": "Portuguese",
+  "main": "Vai, vai, vai!",
+  "desc": [
+   "Um paulistano de trinta e cinco anos, voz grossa e grave, tenso, incentivando o jogador, cada vez mais empolgado.",
+   "Homem brasileiro, barítono, assistindo futebol com amigos, fala alto mas natural, sem gritar."
+  ],
+  "takes": 10
+ },
+ "rfr2": {
+  "lang": "French",
+  "main": "Personne. Zéro à zéro.",
+  "desc": [
+   "Un homme français âgé, voix basse, un peu rauque, calme et sûr de lui, comme dans une vraie conversation de comptoir.",
+   "Un Parisien de soixante-dix ans, voix grave et posée, bien articulée, un peu blasé, volume normal."
   ],
   "takes": 8
  },
- "qbuzz": {
-  "lang": "English",
-  "main": "Number nine scores. I swear. Shoot. Shoot it!",
-  "desc": [
-   "A Nigerian man of about thirty-five, low firm voice, natural Lagos accent, completely certain, speaking to the friend beside him while watching a match. At the end he urges the player on.",
-   "A deep-voiced West African man, serious and tense, natural Nigerian English, speaking low at first and then urging, never screaming."
-  ],
-  "takes": 8
- },
- "qus": {
-  "lang": "English",
-  "main": "Overtime. I'm telling you, overtime.",
-  "desc": [
-   "A Black American barber of about fifty-five from Brooklyn. Deep, warm, slightly gravelly voice, relaxed and completely sure, chatting with a customer."
-  ],
-  "takes": 6
- },
- "qname": {
+ "rname": {
   "lang": "English",
   "main": "Privict. Bet on what happens next.",
   "desc": [
    "A calm male narrator of about forty-five for a film trailer. Deep, warm, close to the microphone, unhurried, quietly confident, natural.",
-   "A woman of about forty, low warm voice, close to the microphone, calm and confident, a natural narrator, not an advertisement voice."
+   "A man with a rich low voice, a film narrator, warm and intimate, clear words, a short pause after the name."
   ],
-  "takes": 6
+  "takes": 10
  },
- "qfr1": {
-  "lang": "French",
-  "main": "Alors, qui va marquer ?",
+ "rafro": {
+  "lang": "English",
+  "main": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
   "desc": [
-   "Une barmaid parisienne de trente-huit ans. Voix chaude, un peu voilée, curieuse et amusée, qui parle doucement à un habitué. Débit naturel."
+   "A Nigerian man of thirty-two from Lagos with a natural Nigerian accent, medium-low warm voice, lively and playful with friends, then gentle and quiet with one shy person. Real conversation, natural breaths."
   ],
-  "takes": 6
+  "takes": 10
  },
- "qfr2": {
-  "lang": "French",
-  "main": "Personne. Zéro à zéro.",
+ "rbuzz": {
+  "lang": "English",
+  "main": "Number nine scores. I swear. Shoot. Shoot it!",
   "desc": [
-   "Un vieux Parisien de soixante-quinze ans, voix grave et usée, blasé, qui répond sans lever les yeux. Débit lent et naturel.",
-   "Un homme français âgé, voix basse, un peu rauque, calme et sûr de lui, comme dans une vraie conversation de comptoir."
+   "A Nigerian man of thirty-five from Lagos with a natural Nigerian accent, low firm voice, completely certain, then tense and urging. Real conversation, never screaming."
   ],
-  "takes": 6
- },
- "qjp1": {
-  "lang": "Japanese",
-  "main": "ねえ、どうなると思う？",
-  "desc": [
-   "五十代の日本人男性のラーメン屋の店主。低めで少しかすれた温かい声。隣のお客さんに気さくに話しかける、自然な話し方。"
-  ],
-  "takes": 6
- },
- "qjp2": {
-  "lang": "Japanese",
-  "main": "延長。絶対、延長。",
-  "desc": [
-   "四十歳くらいの日本人女性の会社員。落ち着いた少し低めの声。試合から目を離さず、確信を持って言う。自然な話し方で、大げさにしない。"
-  ],
-  "takes": 6
- },
- "qmx1": {
-  "lang": "Spanish",
-  "main": "¿Quién gana, abuela?",
-  "desc": [
-   "Un hombre mexicano de treinta años, de la Ciudad de México. Voz alegre, natural y cariñosa, hablando con su abuela en la sala de su casa."
-  ],
-  "takes": 6
- },
- "qmx2": {
-  "lang": "Spanish",
-  "main": "Dos a cero. ¡Te lo juro!",
-  "desc": [
-   "Una abuela mexicana de setenta y cinco años. Voz mayor, cálida, un poco ronca, muy segura y contenta, con acento mexicano. Natural, sin gritar.",
-   "Una señora mexicana mayor, voz grave de anciana, alegre y firme, hablando con su familia."
-  ],
-  "takes": 6
- },
- "qbr": {
-  "lang": "Portuguese",
-  "main": "Vai, vai, vai!",
-  "desc": [
-   "Um homem brasileiro de trinta e cinco anos, voz grave, torcendo com os amigos. Empolgado mas natural, sotaque de São Paulo.",
-   "Um paulistano de voz grossa, tenso, incentivando o jogador, cada vez mais empolgado."
-  ],
-  "takes": 6
- },
- "qkr": {
-  "lang": "Korean",
-  "main": "들어간다, 들어간다!",
-  "desc": [
-   "서른다섯 살 한국 여성 직장인. 맑고 자연스러운 목소리. 동료들과 축구를 보며 기대에 차서 말한다. 과장하지 않은 자연스러운 말투.",
-   "삼십 대 한국 여성, 조금 낮고 또렷한 목소리, 숨죽이며 점점 흥분하는 자연스러운 말투."
-  ],
-  "takes": 6
+  "takes": 10
  }
 }
