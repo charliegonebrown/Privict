@@ -1,0 +1,702 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.32,
+  "heard": "Number 9 scores! I swear! Shoot! Shoot it!",
+  "err": 0.118,
+  "sure": 0.689,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.32
+   ],
+   [
+    " 9",
+    0.32,
+    0.68
+   ],
+   [
+    " scores!",
+    0.68,
+    1.28
+   ],
+   [
+    " I",
+    1.7,
+    1.72
+   ],
+   [
+    " swear!",
+    1.72,
+    2.1
+   ],
+   [
+    " Shoot!",
+    2.56,
+    3.02
+   ],
+   [
+    " Shoot",
+    3.36,
+    3.82
+   ],
+   [
+    " it!",
+    3.82,
+    4.02
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.222,
+  "accent": [
+   [
+    "us",
+    0.804
+   ],
+   [
+    "canada",
+    0.374
+   ],
+   [
+    "southatlandtic",
+    0.323
+   ]
+  ],
+  "pitch": 275.1,
+  "swing": 1.76
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.72,
+  "heard": "Number nine scores, I swear, shoot, shoot it!",
+  "err": 0.0,
+  "sure": 0.665,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.48
+   ],
+   [
+    " nine",
+    0.48,
+    1.04
+   ],
+   [
+    " scores,",
+    1.04,
+    1.64
+   ],
+   [
+    " I",
+    1.94,
+    2.1
+   ],
+   [
+    " swear,",
+    2.1,
+    2.7
+   ],
+   [
+    " shoot,",
+    3.08,
+    3.5
+   ],
+   [
+    " shoot",
+    3.8,
+    4.22
+   ],
+   [
+    " it!",
+    4.22,
+    4.46
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 4.048,
+  "accent": [
+   [
+    "us",
+    0.713
+   ],
+   [
+    "canada",
+    0.473
+   ],
+   [
+    "scotland",
+    0.347
+   ]
+  ],
+  "pitch": 152.4,
+  "swing": 2.84
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.8,
+  "heard": "Number nine scores, I swear. Shoot, shoot it!",
+  "err": 0.0,
+  "sure": 0.681,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.48
+   ],
+   [
+    " nine",
+    0.48,
+    1.02
+   ],
+   [
+    " scores,",
+    1.02,
+    1.74
+   ],
+   [
+    " I",
+    2.1,
+    2.3
+   ],
+   [
+    " swear.",
+    2.3,
+    2.8
+   ],
+   [
+    " Shoot,",
+    3.1,
+    3.58
+   ],
+   [
+    " shoot",
+    3.9,
+    4.34
+   ],
+   [
+    " it!",
+    4.34,
+    4.56
+   ]
+  ],
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.268,
+  "accent": [
+   [
+    "us",
+    0.755
+   ],
+   [
+    "canada",
+    0.447
+   ],
+   [
+    "hongkong",
+    0.313
+   ]
+  ],
+  "pitch": 203.9,
+  "swing": 2.54
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.32,
+  "heard": "number nine scores. I swear. Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.679,
+  "words": [
+   [
+    " number",
+    0.0,
+    0.32
+   ],
+   [
+    " nine",
+    0.32,
+    0.64
+   ],
+   [
+    " scores.",
+    0.64,
+    1.12
+   ],
+   [
+    " I",
+    1.4,
+    1.76
+   ],
+   [
+    " swear.",
+    1.76,
+    2.28
+   ],
+   [
+    " Shoot!",
+    2.66,
+    3.24
+   ],
+   [
+    " Shoot",
+    3.48,
+    3.94
+   ],
+   [
+    " it!",
+    3.94,
+    4.1
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.341,
+  "accent": [
+   [
+    "us",
+    0.717
+   ],
+   [
+    "canada",
+    0.39
+   ],
+   [
+    "wales",
+    0.344
+   ]
+  ],
+  "pitch": 269.3,
+  "swing": 2.88
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.32,
+  "heard": "Number nine scores, I swear. Shoot, shoot it!",
+  "err": 0.0,
+  "sure": 0.612,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.38
+   ],
+   [
+    " nine",
+    0.38,
+    0.74
+   ],
+   [
+    " scores,",
+    0.74,
+    1.28
+   ],
+   [
+    " I",
+    1.66,
+    1.84
+   ],
+   [
+    " swear.",
+    1.84,
+    2.26
+   ],
+   [
+    " Shoot,",
+    2.86,
+    3.24
+   ],
+   [
+    " shoot",
+    3.5,
+    3.88
+   ],
+   [
+    " it!",
+    3.88,
+    4.04
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.991,
+  "mos": 3.939,
+  "accent": [
+   [
+    "us",
+    0.74
+   ],
+   [
+    "philippines",
+    0.329
+   ],
+   [
+    "canada",
+    0.308
+   ]
+  ],
+  "pitch": 172.5,
+  "swing": 3.28
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 5.68,
+  "heard": "Number nine scores. I swear. Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.534,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.56
+   ],
+   [
+    " nine",
+    0.56,
+    0.84
+   ],
+   [
+    " scores.",
+    0.84,
+    1.32
+   ],
+   [
+    " I",
+    2.23,
+    2.7
+   ],
+   [
+    " swear.",
+    2.7,
+    3.06
+   ],
+   [
+    " Shoot!",
+    3.48,
+    4.08
+   ],
+   [
+    " Shoot",
+    4.56,
+    5.26
+   ],
+   [
+    " it!",
+    5.26,
+    5.42
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 3.615,
+  "accent": [
+   [
+    "us",
+    0.682
+   ],
+   [
+    "wales",
+    0.428
+   ],
+   [
+    "hongkong",
+    0.386
+   ]
+  ],
+  "pitch": 185.9,
+  "swing": 1.63
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 5.2,
+  "heard": "Number nine scores! I swear! Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.683,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.34
+   ],
+   [
+    " nine",
+    0.34,
+    0.78
+   ],
+   [
+    " scores!",
+    0.78,
+    1.54
+   ],
+   [
+    " I",
+    1.94,
+    2.32
+   ],
+   [
+    " swear!",
+    2.32,
+    2.86
+   ],
+   [
+    " Shoot!",
+    3.44,
+    4.04
+   ],
+   [
+    " Shoot",
+    4.32,
+    4.8
+   ],
+   [
+    " it!",
+    4.8,
+    5.02
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 3.745,
+  "accent": [
+   [
+    "us",
+    0.661
+   ],
+   [
+    "england",
+    0.45
+   ],
+   [
+    "southatlandtic",
+    0.363
+   ]
+  ],
+  "pitch": 213.4,
+  "swing": 1.83
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 3.84,
+  "heard": "Number nine scores, I swear, shoot, shoot it!",
+  "err": 0.0,
+  "sure": 0.695,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.24
+   ],
+   [
+    " nine",
+    0.24,
+    0.54
+   ],
+   [
+    " scores,",
+    0.54,
+    0.96
+   ],
+   [
+    " I",
+    1.12,
+    1.18
+   ],
+   [
+    " swear,",
+    1.18,
+    1.7
+   ],
+   [
+    " shoot,",
+    2.06,
+    2.48
+   ],
+   [
+    " shoot",
+    3.08,
+    3.48
+   ],
+   [
+    " it!",
+    3.48,
+    3.68
+   ]
+  ],
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.491,
+  "accent": [
+   [
+    "us",
+    0.704
+   ],
+   [
+    "canada",
+    0.46
+   ],
+   [
+    "scotland",
+    0.343
+   ]
+  ],
+  "pitch": 202.4,
+  "swing": 1.86
+ },
+ {
+  "file": "main_08.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.8,
+  "heard": "Number nine scores. I swear. Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.691,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.38
+   ],
+   [
+    " nine",
+    0.38,
+    0.84
+   ],
+   [
+    " scores.",
+    0.84,
+    1.4
+   ],
+   [
+    " I",
+    1.72,
+    1.88
+   ],
+   [
+    " swear.",
+    1.88,
+    2.5
+   ],
+   [
+    " Shoot!",
+    2.82,
+    3.4
+   ],
+   [
+    " Shoot",
+    3.72,
+    4.26
+   ],
+   [
+    " it!",
+    4.26,
+    4.48
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 4.402,
+  "accent": [
+   [
+    "us",
+    0.738
+   ],
+   [
+    "canada",
+    0.455
+   ],
+   [
+    "southatlandtic",
+    0.357
+   ]
+  ],
+  "pitch": 170.6,
+  "swing": 2.76
+ },
+ {
+  "file": "main_09.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": 0,
+  "sec": 4.08,
+  "heard": "Number nine scores, I swear. Shoot! Shoot it!",
+  "err": 0.0,
+  "sure": 0.672,
+  "words": [
+   [
+    " Number",
+    0.0,
+    0.32
+   ],
+   [
+    " nine",
+    0.32,
+    0.54
+   ],
+   [
+    " scores,",
+    0.54,
+    0.98
+   ],
+   [
+    " I",
+    1.3,
+    1.4
+   ],
+   [
+    " swear.",
+    1.4,
+    1.8
+   ],
+   [
+    " Shoot!",
+    2.2,
+    2.76
+   ],
+   [
+    " Shoot",
+    3.04,
+    3.56
+   ],
+   [
+    " it!",
+    3.56,
+    3.76
+   ]
+  ],
+  "lang": "en",
+  "langp": 1.0,
+  "mos": 4.228,
+  "accent": [
+   [
+    "us",
+    0.689
+   ],
+   [
+    "scotland",
+    0.426
+   ],
+   [
+    "canada",
+    0.376
+   ]
+  ],
+  "pitch": 258.5,
+  "swing": 2.45
+ }
+]

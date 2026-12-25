@@ -1,0 +1,312 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 0,
+  "sec": 1.04,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.673,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.36
+   ],
+   [
+    " vai,",
+    0.44,
+    0.54
+   ],
+   [
+    " vai!",
+    0.62,
+    0.8
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.718,
+  "mos": 2.336,
+  "pitch": 285.6,
+  "swing": 1.16
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 1,
+  "sec": 1.44,
+  "heard": "Bye, bye, bye!",
+  "err": 1.0,
+  "sure": 0.744,
+  "words": [
+   [
+    " Bye,",
+    0.0,
+    0.38
+   ],
+   [
+    " bye,",
+    0.5,
+    0.66
+   ],
+   [
+    " bye!",
+    0.74,
+    1.02
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.89,
+  "mos": 1.474,
+  "pitch": 436.5,
+  "swing": 1.09
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 0,
+  "sec": 2.32,
+  "heard": "Vai vai vai...",
+  "err": 0.0,
+  "sure": 0.587,
+  "words": [
+   [
+    " Vai",
+    0.0,
+    0.6
+   ],
+   [
+    " vai",
+    0.6,
+    1.04
+   ],
+   [
+    " vai...",
+    1.04,
+    1.86
+   ]
+  ],
+  "lang": "vi",
+  "langp": 0.599,
+  "mos": 1.497,
+  "pitch": 108.0,
+  "swing": 1.12
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 1,
+  "sec": 1.52,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.686,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.36
+   ],
+   [
+    " vai,",
+    0.48,
+    0.7
+   ],
+   [
+    " vai!",
+    0.86,
+    1.04
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.979,
+  "mos": 2.246,
+  "pitch": 393.7,
+  "swing": 1.25
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 0,
+  "sec": 1.76,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.796,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.42
+   ],
+   [
+    " vai,",
+    0.56,
+    0.76
+   ],
+   [
+    " vai!",
+    0.94,
+    1.2
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.978,
+  "mos": 2.633,
+  "pitch": 198.8,
+  "swing": 1.28
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 1,
+  "sec": 2.32,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.846,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.5
+   ],
+   [
+    " vai,",
+    0.7,
+    1.22
+   ],
+   [
+    " vai!",
+    1.36,
+    1.68
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.962,
+  "mos": 2.781,
+  "pitch": 303.5,
+  "swing": 1.58
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 0,
+  "sec": 2.0,
+  "heard": "Vai, vai, vai.",
+  "err": 0.0,
+  "sure": 0.701,
+  "words": [
+   [
+    " Vai,",
+    0.36,
+    0.6
+   ],
+   [
+    " vai,",
+    0.68,
+    0.76
+   ],
+   [
+    " vai.",
+    0.82,
+    0.98
+   ]
+  ],
+  "lang": "de",
+  "langp": 0.5,
+  "mos": 3.399,
+  "pitch": 142.3,
+  "swing": 1.92
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 1,
+  "sec": 2.64,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.726,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.66
+   ],
+   [
+    " vai,",
+    0.82,
+    1.22
+   ],
+   [
+    " vai!",
+    1.4,
+    1.74
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.584,
+  "mos": 2.222,
+  "pitch": 430.0,
+  "swing": 1.07
+ },
+ {
+  "file": "main_08.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 0,
+  "sec": 2.64,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.635,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.9
+   ],
+   [
+    " vai,",
+    1.12,
+    1.48
+   ],
+   [
+    " vai!",
+    1.6,
+    1.94
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.934,
+  "mos": 3.419,
+  "pitch": 275.3,
+  "swing": 1.67
+ },
+ {
+  "file": "main_09.flac",
+  "text": "Vai, vai, vai!",
+  "desc": 1,
+  "sec": 1.92,
+  "heard": "Vai, vai, vai!",
+  "err": 0.0,
+  "sure": 0.805,
+  "words": [
+   [
+    " Vai,",
+    0.0,
+    0.6
+   ],
+   [
+    " vai,",
+    0.78,
+    1.08
+   ],
+   [
+    " vai!",
+    1.2,
+    1.62
+   ]
+  ],
+  "lang": "pt",
+  "langp": 0.977,
+  "mos": 2.976,
+  "pitch": 276.2,
+  "swing": 1.53
+ }
+]

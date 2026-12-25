@@ -1,0 +1,300 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 0,
+  "sec": 4.24,
+  "heard": "Eh, personne. Zero à zero.",
+  "err": 0.118,
+  "sure": 0.637,
+  "words": [
+   [
+    " Eh,",
+    0.0,
+    0.34
+   ],
+   [
+    " personne.",
+    1.26,
+    1.82
+   ],
+   [
+    " Zero",
+    2.62,
+    3.38
+   ],
+   [
+    " à",
+    3.38,
+    3.56
+   ],
+   [
+    " zero.",
+    3.56,
+    3.8
+   ]
+  ],
+  "lang": "de",
+  "langp": 0.768,
+  "mos": 2.241,
+  "pitch": 76.8,
+  "swing": 1.16
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 1,
+  "sec": 3.6,
+  "heard": "Air son, zero à zero.",
+  "err": 0.235,
+  "sure": 0.498,
+  "words": [
+   [
+    " Air",
+    0.0,
+    0.66
+   ],
+   [
+    " son,",
+    0.66,
+    1.3
+   ],
+   [
+    " zero",
+    1.86,
+    2.5
+   ],
+   [
+    " à",
+    2.5,
+    2.76
+   ],
+   [
+    " zero.",
+    2.76,
+    3.04
+   ]
+  ],
+  "lang": "en",
+  "langp": 0.973,
+  "mos": 3.104,
+  "pitch": 143.0,
+  "swing": 1.74
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 0,
+  "sec": 2.72,
+  "heard": "Personne, 0 à 0.",
+  "err": 0.471,
+  "sure": 0.667,
+  "words": [
+   [
+    " Personne,",
+    0.0,
+    0.82
+   ],
+   [
+    " 0",
+    1.48,
+    1.84
+   ],
+   [
+    " à",
+    1.84,
+    2.04
+   ],
+   [
+    " 0.",
+    2.04,
+    2.28
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.595,
+  "mos": 1.728,
+  "pitch": 69.1,
+  "swing": 2.94
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 1,
+  "sec": 2.32,
+  "heard": "Personne. Zéro à zéro.",
+  "err": 0.0,
+  "sure": 0.773,
+  "words": [
+   [
+    " Personne.",
+    0.0,
+    0.66
+   ],
+   [
+    " Zéro",
+    1.06,
+    1.64
+   ],
+   [
+    " à",
+    1.64,
+    1.78
+   ],
+   [
+    " zéro.",
+    1.78,
+    2.02
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.998,
+  "mos": 2.918,
+  "pitch": 177.9,
+  "swing": 1.53
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 0,
+  "sec": 3.12,
+  "heard": "Personne 0 à 0",
+  "err": 0.471,
+  "sure": 0.765,
+  "words": [
+   [
+    " Personne",
+    0.0,
+    0.76
+   ],
+   [
+    " 0",
+    0.76,
+    2.14
+   ],
+   [
+    " à",
+    2.14,
+    2.52
+   ],
+   [
+    " 0",
+    2.52,
+    2.78
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.956,
+  "mos": 3.56,
+  "pitch": 92.5,
+  "swing": 1.37
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 1,
+  "sec": 3.2,
+  "heard": "Personne. Zéro à zéro.",
+  "err": 0.0,
+  "sure": 0.702,
+  "words": [
+   [
+    " Personne.",
+    0.0,
+    1.42
+   ],
+   [
+    " Zéro",
+    1.92,
+    2.58
+   ],
+   [
+    " à",
+    2.58,
+    2.72
+   ],
+   [
+    " zéro.",
+    2.72,
+    3.0
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.996,
+  "mos": 2.713,
+  "pitch": 96.6,
+  "swing": 1.36
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 0,
+  "sec": 3.44,
+  "heard": "Personne. Zéro à zéro.",
+  "err": 0.0,
+  "sure": 0.731,
+  "words": [
+   [
+    " Personne.",
+    0.0,
+    0.62
+   ],
+   [
+    " Zéro",
+    1.18,
+    2.2
+   ],
+   [
+    " à",
+    2.2,
+    2.7
+   ],
+   [
+    " zéro.",
+    2.7,
+    3.16
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.998,
+  "mos": 2.935,
+  "pitch": 85.5,
+  "swing": 1.3
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Personne. Zéro à zéro.",
+  "desc": 1,
+  "sec": 4.24,
+  "heard": "Personne, zéro à zéro.",
+  "err": 0.0,
+  "sure": 0.549,
+  "words": [
+   [
+    " Personne,",
+    0.0,
+    0.92
+   ],
+   [
+    " zéro",
+    1.78,
+    2.34
+   ],
+   [
+    " à",
+    2.34,
+    2.6
+   ],
+   [
+    " zéro.",
+    2.6,
+    3.08
+   ]
+  ],
+  "lang": "fr",
+  "langp": 0.991,
+  "mos": 3.012,
+  "pitch": 186.4,
+  "swing": 1.47
+ }
+]
