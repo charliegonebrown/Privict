@@ -1,0 +1,422 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 4.32,
+  "heard": "what's going to happen talk to me what's going to happen what about you kid what do you think",
+  "err": 0.0,
+  "sure": 0.878,
+  "lang": "en",
+  "langp": 0.991,
+  "mos": 1.48,
+  "pitch": 251.4,
+  "accent": [
+   [
+    "england",
+    0.562
+   ],
+   [
+    "scotland",
+    0.245
+   ],
+   [
+    "southatlandtic",
+    0.231
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7007,
+  "desc": 1,
+  "sec": 4.29,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.937,
+  "lang": "en",
+  "langp": 0.538,
+  "mos": 3.815,
+  "pitch": 172.5,
+  "accent": [
+   [
+    "england",
+    0.318
+   ],
+   [
+    "african",
+    0.245
+   ],
+   [
+    "indian",
+    0.211
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7014,
+  "desc": 2,
+  "sec": 4.48,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you, kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.887,
+  "lang": "en",
+  "langp": 0.974,
+  "mos": 2.538,
+  "pitch": 249.1,
+  "accent": [
+   [
+    "us",
+    0.355
+   ],
+   [
+    "australia",
+    0.354
+   ],
+   [
+    "hongkong",
+    0.312
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7021,
+  "desc": 0,
+  "sec": 4.64,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.889,
+  "lang": "en",
+  "langp": 0.989,
+  "mos": 2.682,
+  "pitch": 117.0,
+  "accent": [
+   [
+    "us",
+    0.539
+   ],
+   [
+    "canada",
+    0.415
+   ],
+   [
+    "hongkong",
+    0.331
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7028,
+  "desc": 1,
+  "sec": 3.29,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you?",
+  "err": 0.233,
+  "sure": 0.899,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 2.562,
+  "pitch": 145.7,
+  "accent": [
+   [
+    "england",
+    0.468
+   ],
+   [
+    "newzealand",
+    0.327
+   ],
+   [
+    "us",
+    0.312
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7035,
+  "desc": 2,
+  "sec": 4.94,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.948,
+  "lang": "en",
+  "langp": 0.666,
+  "mos": 2.757,
+  "pitch": 145.0,
+  "accent": [
+   [
+    "hongkong",
+    0.393
+   ],
+   [
+    "canada",
+    0.347
+   ],
+   [
+    "england",
+    0.299
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7042,
+  "desc": 0,
+  "sec": 4.32,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.915,
+  "lang": "en",
+  "langp": 0.963,
+  "mos": 2.89,
+  "pitch": 196.8,
+  "accent": [
+   [
+    "england",
+    0.481
+   ],
+   [
+    "us",
+    0.424
+   ],
+   [
+    "wales",
+    0.342
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7049,
+  "desc": 1,
+  "sec": 3.74,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.965,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.629,
+  "pitch": 178.0,
+  "accent": [
+   [
+    "scotland",
+    0.434
+   ],
+   [
+    "england",
+    0.428
+   ],
+   [
+    "us",
+    0.263
+   ]
+  ]
+ },
+ {
+  "file": "main_08.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7056,
+  "desc": 2,
+  "sec": 5.12,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you, kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.932,
+  "lang": "en",
+  "langp": 0.943,
+  "mos": 2.833,
+  "pitch": 170.1,
+  "accent": [
+   [
+    "us",
+    0.562
+   ],
+   [
+    "england",
+    0.41
+   ],
+   [
+    "hongkong",
+    0.375
+   ]
+  ]
+ },
+ {
+  "file": "main_09.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7063,
+  "desc": 0,
+  "sec": 4.68,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you, kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.942,
+  "lang": "en",
+  "langp": 0.998,
+  "mos": 2.811,
+  "pitch": 178.0,
+  "accent": [
+   [
+    "us",
+    0.465
+   ],
+   [
+    "england",
+    0.388
+   ],
+   [
+    "african",
+    0.305
+   ]
+  ]
+ },
+ {
+  "file": "main_10.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7070,
+  "desc": 1,
+  "sec": 5.26,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.963,
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 3.503,
+  "pitch": 170.7,
+  "accent": [
+   [
+    "ireland",
+    0.317
+   ],
+   [
+    "hongkong",
+    0.276
+   ],
+   [
+    "indian",
+    0.255
+   ]
+  ]
+ },
+ {
+  "file": "main_11.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7077,
+  "desc": 2,
+  "sec": 5.92,
+  "heard": "going to happen talk to me what's going to happen what about you kid what do you think um the the",
+  "err": 0.178,
+  "sure": 0.867,
+  "lang": "en",
+  "langp": 0.978,
+  "mos": 2.499,
+  "pitch": 155.6,
+  "accent": [
+   [
+    "england",
+    0.617
+   ],
+   [
+    "hongkong",
+    0.378
+   ],
+   [
+    "us",
+    0.322
+   ]
+  ]
+ },
+ {
+  "file": "main_12.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7084,
+  "desc": 0,
+  "sec": 3.52,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you, kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.923,
+  "lang": "en",
+  "langp": 0.983,
+  "mos": 2.096,
+  "pitch": 150.8,
+  "accent": [
+   [
+    "england",
+    0.367
+   ],
+   [
+    "scotland",
+    0.364
+   ],
+   [
+    "ireland",
+    0.235
+   ]
+  ]
+ },
+ {
+  "file": "main_13.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7091,
+  "desc": 1,
+  "sec": 6.88,
+  "heard": "What's going to happen? Talk to me. What's going to happen? What about you kid? What do you think?",
+  "err": 0.0,
+  "sure": 0.912,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 2.331,
+  "pitch": 212.8,
+  "accent": [
+   [
+    "england",
+    0.46
+   ],
+   [
+    "us",
+    0.413
+   ],
+   [
+    "singapore",
+    0.34
+   ]
+  ]
+ },
+ {
+  "file": "main_14.flac",
+  "text": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "seed": 7098,
+  "desc": 2,
+  "sec": 4.64,
+  "heard": "What's gonna happen? Talk to me. What's gonna happen? What about you, kid? What do you think?",
+  "err": 0.11,
+  "sure": 0.919,
+  "lang": "en",
+  "langp": 0.999,
+  "mos": 3.407,
+  "pitch": 148.6,
+  "accent": [
+   [
+    "us",
+    0.537
+   ],
+   [
+    "england",
+    0.404
+   ],
+   [
+    "canada",
+    0.298
+   ]
+  ]
+ }
+]
