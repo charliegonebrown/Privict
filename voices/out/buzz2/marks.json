@@ -1,0 +1,394 @@
+[
+ {
+  "file": "main_00.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7000,
+  "desc": 0,
+  "sec": 3.2,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.872,
+  "lang": "en",
+  "langp": 0.978,
+  "mos": 2.741,
+  "pitch": 181.9,
+  "accent": [
+   [
+    "scotland",
+    0.341
+   ],
+   [
+    "england",
+    0.337
+   ],
+   [
+    "us",
+    0.297
+   ]
+  ]
+ },
+ {
+  "file": "main_01.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7007,
+  "desc": 1,
+  "sec": 4.05,
+  "heard": "number nine scores i swear shoot shoot it",
+  "err": 0.0,
+  "sure": 0.866,
+  "lang": "en",
+  "langp": 0.99,
+  "mos": 2.666,
+  "pitch": 232.7,
+  "accent": [
+   [
+    "us",
+    0.547
+   ],
+   [
+    "england",
+    0.397
+   ],
+   [
+    "wales",
+    0.368
+   ]
+  ]
+ },
+ {
+  "file": "main_02.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7014,
+  "desc": 0,
+  "sec": 4.35,
+  "heard": "Number nine scores, I swear, shoot, shoot it.",
+  "err": 0.0,
+  "sure": 0.824,
+  "lang": "en",
+  "langp": 0.996,
+  "mos": 2.652,
+  "pitch": 172.0,
+  "accent": [
+   [
+    "indian",
+    0.532
+   ],
+   [
+    "us",
+    0.395
+   ],
+   [
+    "singapore",
+    0.284
+   ]
+  ]
+ },
+ {
+  "file": "main_03.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7021,
+  "desc": 1,
+  "sec": 3.84,
+  "heard": "Number 9 scores. I swear. Shoot. Shoot it.",
+  "err": 0.118,
+  "sure": 0.784,
+  "lang": "en",
+  "langp": 0.975,
+  "mos": 3.194,
+  "pitch": 183.5,
+  "accent": [
+   [
+    "england",
+    0.544
+   ],
+   [
+    "us",
+    0.345
+   ],
+   [
+    "hongkong",
+    0.325
+   ]
+  ]
+ },
+ {
+  "file": "main_04.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7028,
+  "desc": 0,
+  "sec": 3.99,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.862,
+  "lang": "en",
+  "langp": 0.553,
+  "mos": 2.005,
+  "pitch": 240.4,
+  "accent": [
+   [
+    "england",
+    0.452
+   ],
+   [
+    "singapore",
+    0.215
+   ],
+   [
+    "southatlandtic",
+    0.205
+   ]
+  ]
+ },
+ {
+  "file": "main_05.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7035,
+  "desc": 1,
+  "sec": 5.11,
+  "heard": "Number nine scores. I swear, shoot, shoot it.",
+  "err": 0.0,
+  "sure": 0.846,
+  "lang": "en",
+  "langp": 0.986,
+  "mos": 4.006,
+  "pitch": 232.3,
+  "accent": [
+   [
+    "bermuda",
+    0.452
+   ],
+   [
+    "england",
+    0.393
+   ],
+   [
+    "hongkong",
+    0.321
+   ]
+  ]
+ },
+ {
+  "file": "main_06.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7042,
+  "desc": 0,
+  "sec": 3.98,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.914,
+  "lang": "en",
+  "langp": 0.903,
+  "mos": 2.757,
+  "pitch": 276.9,
+  "accent": [
+   [
+    "us",
+    0.575
+   ],
+   [
+    "england",
+    0.452
+   ],
+   [
+    "bermuda",
+    0.368
+   ]
+  ]
+ },
+ {
+  "file": "main_07.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7049,
+  "desc": 1,
+  "sec": 4.31,
+  "heard": "Number 9 scores, I swear. Shoot! Shoot it!",
+  "err": 0.118,
+  "sure": 0.755,
+  "lang": "en",
+  "langp": 0.997,
+  "mos": 3.993,
+  "pitch": 386.2,
+  "accent": [
+   [
+    "canada",
+    0.354
+   ],
+   [
+    "bermuda",
+    0.345
+   ],
+   [
+    "hongkong",
+    0.34
+   ]
+  ]
+ },
+ {
+  "file": "main_08.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7056,
+  "desc": 0,
+  "sec": 3.6,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.857,
+  "lang": "en",
+  "langp": 0.801,
+  "mos": 2.039,
+  "pitch": 264.2,
+  "accent": [
+   [
+    "england",
+    0.408
+   ],
+   [
+    "us",
+    0.393
+   ],
+   [
+    "hongkong",
+    0.381
+   ]
+  ]
+ },
+ {
+  "file": "main_09.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7063,
+  "desc": 1,
+  "sec": 4.29,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.793,
+  "lang": "en",
+  "langp": 0.994,
+  "mos": 3.203,
+  "pitch": 243.4,
+  "accent": [
+   [
+    "bermuda",
+    0.35
+   ],
+   [
+    "us",
+    0.333
+   ],
+   [
+    "hongkong",
+    0.275
+   ]
+  ]
+ },
+ {
+  "file": "main_10.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7070,
+  "desc": 0,
+  "sec": 2.72,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.915,
+  "lang": "en",
+  "langp": 0.991,
+  "mos": 2.195,
+  "pitch": 288.7,
+  "accent": [
+   [
+    "us",
+    0.536
+   ],
+   [
+    "england",
+    0.509
+   ],
+   [
+    "singapore",
+    0.316
+   ]
+  ]
+ },
+ {
+  "file": "main_11.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7077,
+  "desc": 1,
+  "sec": 4.29,
+  "heard": "Number nine scores. I swear, shoot, shoot it.",
+  "err": 0.0,
+  "sure": 0.809,
+  "lang": "en",
+  "langp": 0.93,
+  "mos": 2.078,
+  "pitch": 136.8,
+  "accent": [
+   [
+    "england",
+    0.474
+   ],
+   [
+    "us",
+    0.471
+   ],
+   [
+    "hongkong",
+    0.412
+   ]
+  ]
+ },
+ {
+  "file": "main_12.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7084,
+  "desc": 0,
+  "sec": 3.04,
+  "heard": "Number nine scores, I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.825,
+  "lang": "en",
+  "langp": 0.988,
+  "mos": 2.724,
+  "pitch": 217.0,
+  "accent": [
+   [
+    "us",
+    0.356
+   ],
+   [
+    "bermuda",
+    0.334
+   ],
+   [
+    "indian",
+    0.256
+   ]
+  ]
+ },
+ {
+  "file": "main_13.flac",
+  "text": "Number nine scores. I swear. Shoot. Shoot it!",
+  "seed": 7091,
+  "desc": 1,
+  "sec": 3.63,
+  "heard": "Number nine scores. I swear. Shoot. Shoot it.",
+  "err": 0.0,
+  "sure": 0.81,
+  "lang": "en",
+  "langp": 0.961,
+  "mos": 3.214,
+  "pitch": 277.5,
+  "accent": [
+   [
+    "us",
+    0.42
+   ],
+   [
+    "england",
+    0.33
+   ],
+   [
+    "southatlandtic",
+    0.267
+   ]
+  ]
+ }
+]
