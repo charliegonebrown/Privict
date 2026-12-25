@@ -11,7 +11,20 @@ def main(items,OUT,back):
         if x['prompt'] not in E: E[x['prompt']]=p.encode_prompt(prompt=x['prompt'],device='cpu')[0].to(B).clone()
     del p; gc.collect(); say('words ready',len(E))
     p=K.from_pretrained(R,text_encoder=None,tokenizer=None,torch_dtype=B); parts=dict(scheduler=p.scheduler,vae=p.vae,text_encoder=None,tokenizer=None,transformer=p.transformer,is_distilled=True); q=I(**parts); v=copy.deepcopy(p.vae).to(torch.float32); say('model ready')
-    def show(z): return q.image_processor.postprocess(v.decode(z.float(),return_dict=False)[0],output_type='pil')[0]
+    def one(z,how):                                               # numbers back to a picture, in one of three ways; the program's fast way mixes up the rows on this kind of processor
+        if how=='short': y=p.vae.decode(z.to(B),return_dict=False)[0]
+        else:
+            n=torch.get_num_threads(); torch.set_num_threads(1 if how=='one' else n)
+            try:
+                with torch.backends.mkldnn.flags(enabled=False): y=v.decode(z.float(),return_dict=False)[0]
+            finally: torch.set_num_threads(n)
+        y=y.float(); r=p.vae.encode(y.clamp(-1,1).to(B)).latent_dist.mode().float(); return y,float(torch.corrcoef(torch.stack([r.flatten(),z.float().flatten()]))[0,1])
+    def show(z):
+        best=None
+        for how in('plain','short','one'):
+            t=time.time(); y,c=one(z,how); say('  picture made the',how,'way, right by',round(c,3),'in',round(time.time()-t),'s'); best=(c,y) if best is None or c>best[0] else best
+            if c>.9: break
+        return q.image_processor.postprocess(best[1],output_type='pil')[0]
     for x in items:
         for s in x.get('seeds',[1]):
             try:
