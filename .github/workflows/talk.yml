@@ -1,0 +1,35 @@
+# A temporary job that makes the drawn faces of the Privict ad speak. Nothing here touches the site.
+name: Ad faces (temporary)
+on:
+  push:
+    branches: [voice-tmp]
+    paths: ["talk/jobs.json"]
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-24.04-arm
+    outputs: { ids: "${{ steps.i.outputs.ids }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: i
+        run: echo "ids=$(python3 -c "import json;J=json.load(open('talk/jobs.json'));print(json.dumps([dict(id=k,prog=v[0]['prog'],os=v[0].get('os','ubuntu-24.04-arm')) for k,v in J.items()]))")" >> "$GITHUB_OUTPUT"
+  talk:
+    name: ${{ matrix.j.id }}
+    needs: list
+    runs-on: ${{ matrix.j.os }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: { j: "${{ fromJson(needs.list.outputs.ids) }}" }
+    env: { DNNL_DEFAULT_FPMATH_MODE: BF16, ONEDNN_DEFAULT_FPMATH_MODE: BF16, LRU_CACHE_CAPACITY: "1024", OMP_NUM_THREADS: "4", HF_HUB_DISABLE_PROGRESS_BARS: "1", TOKENIZERS_PARALLELISM: "false" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          (sudo apt-get -qq update; sudo apt-get -qq install -y ffmpeg) > /tmp/apt.log 2>&1 || tail -2 /tmp/apt.log
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu 2>&1 | tail -1
+          pip install -q "transformers==4.57.3" "diffusers==0.36.0" accelerate sentencepiece protobuf ftfy safetensors pillow huggingface_hub einops loguru easydict pyyaml rich scipy opencv-python-headless imageio imageio-ffmpeg scikit-image pyloudnorm librosa tqdm tyro omegaconf regex onnxruntime 2>&1 | tail -1
+      - run: python -u talk/${{ matrix.j.prog }}.py "${{ matrix.j.id }}"
