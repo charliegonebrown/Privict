@@ -33,5 +33,24 @@
    "An Indian woman of about thirty-five from Mumbai, warm medium-low voice, calm and sure of herself, smiling, normal speaking volume, natural conversation, clear studio recording",
    "An Indian woman, relaxed confident voice, speaking to her friends in a train, natural, not loud, clear studio recording"
   ]
+ },
+ "afro2": {
+  "lang": "en",
+  "takes": 15,
+  "main": "What's going to happen? Talk to me. What's going to happen? What about you, kid? What do you think?",
+  "desc": [
+   "A thirty-two-year-old Nigerian man from Lagos with a strong Nigerian English accent, warm medium-low voice, relaxed and playful, normal speaking volume, natural conversation with friends, clear studio recording",
+   "A Yoruba man from Lagos speaking Nigerian English, deep warm voice, calm, natural rhythm, talking to the people beside him, clear studio recording",
+   "A West African man with a Nigerian accent, smiling while he speaks, medium-low voice, natural, not loud, clear studio recording"
+  ]
+ },
+ "buzz2": {
+  "lang": "en",
+  "takes": 14,
+  "main": "Number nine scores. I swear. Shoot. Shoot it!",
+  "desc": [
+   "A thirty-eight-year-old Nigerian man from Lagos with a strong Nigerian English accent, deep rough voice, completely sure of himself, normal speaking volume, natural, clear studio recording",
+   "An Igbo man speaking Nigerian English, low firm voice, natural conversation, not loud, clear studio recording"
+  ]
  }
 }

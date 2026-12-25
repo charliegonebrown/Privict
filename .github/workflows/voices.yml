@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        who: [eg1e-eg2c-in1b-in2b]
+        who: [afro2, buzz2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
