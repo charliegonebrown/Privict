@@ -1,6 +1,6 @@
 // Every screen, as HTML. These only read the state. Buttons say what to do with data-a, and app.js does it.
 import { DAY, STRK, creatorPart, payout, posterPart, same, share, winnings } from './starknet.js';
-import { CATS, HUES, LOGO, face, ic, tile } from './icons.js';
+import { CATS, LOGO, face, ic, tile } from './icons.js';
 import { BLOCKED, DEPOSIT, S, ago, alerts, builtIn, byPool, canOpen, canRule, cleanCat, day, due, esc, exact, find, groupEnds, groupPaidAt, groupQ, hasCreator, hasJudge, hasStake, hiddenBet, hiddenDue, isArbiter, isOpen, isOver, link, mine, myMarkets, needsJudge, needsResult, now, pct, people, plural, pot, publicBet, record, savedPick, short, side, spendable, store, strk, until, usualName, wide } from './state.js';
 import { canPasskey } from './account.js';
 import { button, closer, empty, iconButton } from './ui.js';
@@ -32,7 +32,7 @@ export function card(m) {
 }
 
 // ---- home
-const hero = m => `<article class="hero" style="--h:${HUES[m.c]}"><div class="hd">${tile(m, 'big')}<p><b>${m.c}</b><span>Ends ${until(m.close)}</span></p></div>${q(m, 'h2')}${split(m)}<p class="meta"><span>${poolText(m) ? `${poolText(m)} pool` : 'No bets yet'}</span><span>${crowdText(m)}</span></p></article>`;
+const hero = m => `<article class="hero"><div class="hd">${tile(m, 'big')}<p><b>${m.c}</b><span>Ends ${until(m.close)}</span></p></div>${q(m, 'h2')}${split(m)}<p class="meta"><span>${poolText(m) ? `${poolText(m)} pool` : 'No bets yet'}</span><span>${crowdText(m)}</span></p></article>`;
 /** Six top markets, starting with the best of each category so they aren't all alike. */
 export function topMarkets() {
   const list = S.markets.filter(m => isOpen(m) && (S.cat === 'All' || m.c === S.cat)).sort(byPool), first = [];
@@ -153,7 +153,7 @@ export function marketHTML(m) {
   if (!m) return `${back}${S.ready ? empty('Market not found', 'This link may be from an older version of Privict.', '<a class="btn main" href="/">See open markets</a>') : skeleton(1)}`;
   const bets = S.history.get(m.id)?.list || [], fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, event = m.e && !/_{2,}|\.{3}|…/.test(m.e) && m.e.replace(/\W/g, '') !== m.q.replace(/\W/g, '') ? `<p class="dim">${esc(m.e)}</p>` : '';
   const more = S.markets.filter(x => x.id !== m.id && isOpen(x) && x.c === m.c).sort(byPool).slice(0, 2);
-  return `${back}<div class="page" style="--h:${HUES[m.c]}"><div class="mh">${tile(m, 'big')}<p><b>${m.c}</b><span>${isOpen(m) ? `Ends ${until(m.close)}` : `Ended ${day(m.close)}`}</span></p></div><div><h1 class="q">${esc(m.q)}</h1>${event}</div>${split(m)}
+  return `${back}<div class="page"><div class="mh">${tile(m, 'big')}<p><b>${m.c}</b><span>${isOpen(m) ? `Ends ${until(m.close)}` : `Ended ${day(m.close)}`}</span></p></div><div><h1 class="q">${esc(m.q)}</h1>${event}</div>${split(m)}
     ${isOpen(m) ? '' : `<div class="box"><p>${state(m)}</p>${needsResult(m) ? `<div class="acts">${postButtons(m)}</div>` : ''}</div>`}${myBet(m)}
     <dl class="facts">${fact('Pool', `${strk(pot(m))} STRK`)}${fact('People', people(m))}${fact('Betting ends', exact(m.close))}${hasCreator(m) ? fact('Pitched by', `${who(m.creator)}${m.creatorBet ? '<small>Has bet on this</small>' : ''}`) : ''}</dl>
     ${chart(m, bets)}${rules(m)}<section><h2>What happens next</h2>${steps(m)}</section>${latest(m, bets)}

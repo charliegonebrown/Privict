@@ -68,9 +68,6 @@ const mark = (name, size) => { const m = MARKS[name], two = Array.isArray(m); re
 export const ic = (name, size = 20) => MARKS[name] ? mark(name, size) : `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINES[name]}"/></svg>`;
 
 export const CATS = ['Sport', 'Crypto', 'Politics', 'World', 'Entertainment', 'Tech', 'Crime', 'Gossip'];
-/** One color for each category. It only lights one half of a mark, so purple stays the main color. */
-export const HUES = { Sport: '#4fd49a', Crypto: '#f0b34a', Politics: '#8ba3f7', World: '#4cc6da', Entertainment: '#f27d98', Tech: '#a9b7c9', Crime: '#f08a5d', Gossip: '#e58ad2' };
-
 const COINS = [[/\bbitcoin|\bbtc\b/i, 'BTC'], [/\bethereum|\beth(er)?\b/i, 'ETH'], [/\bsolana|\bsol\b/i, 'SOL'], [/\bxrp|ripple\b/i, 'XRP'], [/\bdogecoin|\bdoge\b/i, 'DOGE'], [/\bbnb\b/i, 'BNB'], [/\bstrk|starknet\b/i, 'STRK'], [/\bcardano\b/i, 'ADA'], [/\bhyperliquid|\bhype\b/i, 'HYPE'], [/\bzcash\b/i, 'ZEC'], [/\blitecoin\b/i, 'LTC'], [/\bmonero\b/i, 'XMR'], [/\bchainlink\b/i, 'LINK'], [/\btether|usdt\b/i, 'USDT']];
 // The first match wins, so the more specific topics come first. Sport has its own list: a team called the Rockets is not a rocket launch.
 const SPORTS = [
@@ -97,14 +94,15 @@ const TOPICS = [
 export function tile(m, cls = '') {
   const cat = CATS.includes(m.c) ? m.c : 'World', coin = cat === 'Crypto' && COINS.find(([test]) => test.test(m.q));
   const topic = text => (cat === 'Sport' ? SPORTS : TOPICS).find(([test, , only]) => (!only || only === cat) && test.test(text))?.[1];
-  return `<span class="tile ${cls}" style="--h:${HUES[cat]}">${ic(coin ? 'coin' : topic(m.q) || topic(m.e || '') || cat, 40)}${coin ? `<b${coin[1].length > 3 ? ' class="wee"' : ''}>${coin[1]}</b>` : ''}</span>`;
+  return `<span class="tile ${cls}">${ic(coin ? 'coin' : topic(m.q) || topic(m.e || '') || cat, 40)}${coin ? `<b${coin[1].length > 3 ? ' class="wee"' : ''}>${coin[1]}</b>` : ''}</span>`;
 }
 
 /** The logo: an eye split in two, like the odds. */
 export const LOGO = '<svg viewBox="0 10 64 44" aria-hidden="true"><path d="M30 12C18 13 8.500 21 2 32c6.500 11 16 19 28 20V43a11 11 0 0 1 0-22z" fill="#c200fb"/><path d="M34 12c12 1 21.500 9 28 20-6.500 11-16 19-28 20z" fill="#8a1fb3"/></svg>';
 
-/** A small round picture for an address: a disc with one cut. The same person looks the same everywhere. */
+/** A small round picture for an address: a disc with one cut, in the site's own colors. The same person looks the same everywhere. */
+const SHADES = ['#c200fb', '#e39bff', '#9a4dd0', '#4fae88', '#9db3a9', '#f5f0f7'];
 export function face(address, size = 28) {
-  const n = BigInt(address || 0), hue = Object.values(HUES)[Number((n >> 9n) % 8n)], at = 9 + 2.5 * Number((n >> 13n) % 5n);
-  return `<svg class="face" width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true" style="--h:${hue}"><g transform="rotate(${15 * Number(n % 24n)} 14 14)"><path d="M-7-7H35V${at - 1}H-7z"/><path d="M-7 ${at + 1}H35V35H-7z"/></g></svg>`;
+  const n = BigInt(address || 0), at = 9 + 2.5 * Number((n >> 13n) % 5n);
+  return `<svg class="face" width="${size}" height="${size}" viewBox="0 0 28 28" aria-hidden="true" style="--h:${SHADES[Number((n >> 9n) % 6n)]}"><g transform="rotate(${15 * Number(n % 24n)} 14 14)"><path d="M-7-7H35V${at - 1}H-7z"/><path d="M-7 ${at + 1}H35V35H-7z"/></g></svg>`;
 }

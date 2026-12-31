@@ -1,6 +1,6 @@
 // Privict's app: loads from Starknet, draws the screens in views.js, and does what the buttons say.
 import { Chain, DAY, STRK, hex, newSalt, posterPart, same, seal, shadow, tx } from './starknet.js';
-import { CATS, HUES, face, ic } from './icons.js';
+import { CATS, face, ic } from './icons.js';
 import { searchQuery, suggest } from './match.js';
 import { forCode, forName, lock, nameProblem, tidy, unlock as unscramble } from './names.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
@@ -328,7 +328,7 @@ function draw() {
 S.draw = draw;
 function drawHome() {
   const searching = !!S.find.trim(), plain = !searching && S.sort === 'popular';
-  paint($('cats'), ['All', ...CATS].map(c => button('cat', c, `<span>${ic(c === 'All' ? 'eye' : c, 30)}</span>${c === 'All' ? 'Top' : c}`, '', `aria-pressed="${c === S.cat}" data-c="${c}" ${HUES[c] ? `style="--h:${HUES[c]}"` : ''}`)).join(''));
+  paint($('cats'), ['All', ...CATS].map(c => button('cat', c, `<span>${ic(c === 'All' ? 'eye' : c, 30)}</span>${c === 'All' ? 'Top' : c}`, '', `aria-pressed="${c === S.cat}" data-c="${c}"`)).join(''));
   $('cats').hidden = searching;
   const cards = plain ? heroes() : '';
   if (paint($('feat'), cards)) paint($('dots'), topMarkets().length > 1 ? topMarkets().map((_, n) => button('slide', n, '', '', `aria-label="Show market ${n + 1} of ${topMarkets().length}"`)).join('') : '');
