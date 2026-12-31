@@ -1,6 +1,6 @@
 // Privict's app: loads from Starknet, draws the screens in views.js, and does what the buttons say.
 import { Chain, DAY, STRK, hex, newSalt, posterPart, same, seal, shadow, tx } from './starknet.js';
-import { CATS, face, ic } from './icons.js';
+import { CATS, HUES, face, ic } from './icons.js';
 import { searchQuery, suggest } from './match.js';
 import { forCode, forName, lock, nameProblem, tidy, unlock as unscramble } from './names.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
@@ -305,7 +305,7 @@ function draw() {
   document.title = m ? `${m.q} | Privict` : { pitch: 'Pitch a market | Privict', groups: 'Group bets | Privict', group: 'Group bet | Privict', bets: 'My bets | Privict', help: 'How it works | Privict', admin: 'Admin | Privict' }[S.page] || 'Privict';
   document.body.dataset.page = S.page; document.body.classList.toggle('signed', !!S.me);
   const section = { market: 'markets', onepitch: 'pitch', group: 'groups' }[S.page] || S.page;
-  paint($('nav'), Object.entries(PAGES).map(([k, [to, label]]) => `<a href="${to}" ${k === section ? 'aria-current="page"' : ''}>${ic(k, 22)}<span>${label}</span>${k === 'bets' && notes ? `<i aria-label="${notes} new">${notes}</i>` : ''}</a>`).join('') + (canAdmin() ? `<a class="adm" href="/admin" ${S.page === 'admin' ? 'aria-current="page"' : ''}>${ic('admin', 22)}<span>Admin</span>${waiting() ? `<i>${waiting()}</i>` : ''}</a>` : ''));
+  paint($('nav'), Object.entries(PAGES).map(([k, [to, label]]) => `<a href="${to}" ${k === section ? 'aria-current="page"' : ''}>${ic(k, 24)}<span>${label}</span>${k === 'bets' && notes ? `<i aria-label="${notes} new">${notes}</i>` : ''}</a>`).join('') + (canAdmin() ? `<a class="adm" href="/admin" ${S.page === 'admin' ? 'aria-current="page"' : ''}>${ic('admin', 22)}<span>Admin</span>${waiting() ? `<i>${waiting()}</i>` : ''}</a>` : ''));
   paint($('wal'), S.me ? `${face(S.me, 24)}<b>${S.balance === null ? '…' : `${strk(spendable())} STRK`}</b>` : 'Sign in');
   $('wal').className = S.me ? 'wal' : 'wal main'; $('wal').ariaLabel = S.me ? `Your account, ${S.balance === null ? 'loading' : `${strk(spendable())} test STRK`}` : 'Sign in';
   $('home').hidden = !home; $('view').hidden = home;
@@ -328,7 +328,7 @@ function draw() {
 S.draw = draw;
 function drawHome() {
   const searching = !!S.find.trim(), plain = !searching && S.sort === 'popular';
-  paint($('cats'), ['All', ...CATS].map(c => button('cat', c, `<span>${ic(c, 22)}</span>${c === 'All' ? 'Top' : c}`, '', `aria-pressed="${c === S.cat}" data-c="${c}"`)).join(''));
+  paint($('cats'), ['All', ...CATS].map(c => button('cat', c, `<span>${ic(c === 'All' ? 'eye' : c, 30)}</span>${c === 'All' ? 'Top' : c}`, '', `aria-pressed="${c === S.cat}" data-c="${c}" ${HUES[c] ? `style="--h:${HUES[c]}"` : ''}`)).join(''));
   $('cats').hidden = searching;
   const cards = plain ? heroes() : '';
   if (paint($('feat'), cards)) paint($('dots'), topMarkets().length > 1 ? topMarkets().map((_, n) => button('slide', n, '', '', `aria-label="Show market ${n + 1} of ${topMarkets().length}"`)).join('') : '');

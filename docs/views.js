@@ -233,7 +233,7 @@ export function pitchHTML(p) {
 }
 
 // ---- groups
-const SEAL = '<svg class="seal" viewBox="0 0 46 34" role="img" aria-label="Sealed pick"><rect width="46" height="34" rx="6" fill="#8a1fb3"/><path d="M1 4l22 17L45 4" fill="none" stroke="#c200fb" stroke-width="3"/><circle cx="23" cy="19" r="6.500" fill="#f5f0f7"/></svg>';
+const SEAL = `<span class="seal" role="img" aria-label="Sealed pick">${ic('seal', 40)}</span>`;
 const openMark = yes => `<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span>`;
 export const invites = () => store.read('privict-invites', {});
 /** The link holds the key to join, so only people it was sent to can get in. */
