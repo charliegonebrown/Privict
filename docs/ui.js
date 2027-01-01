@@ -6,13 +6,13 @@ export const button = (a, id, label, cls = '', extra = '') => `<button class="${
 export const iconButton = (a, id, icon, label, extra = '') => `<button class="icon" data-a="${a}" data-id="${id}" aria-label="${label}" title="${label}" ${extra}>${ic(icon)}</button>`;
 export const empty = (title, body, action = '') => `<div class="empty"><h3>${title}</h3><p>${body}</p>${action}</div>`;
 
-/** Puts HTML in an element only when it changed, and keeps the scroll position of its sideways lists. */
+/** Puts HTML in an element only when it changed, and keeps the scroll position of the lists in it. */
 const painted = new WeakMap();
 export function paint(el, html) {
   if (!el || painted.get(el) === html) return false;
-  const rails = [...el.querySelectorAll('[data-rail]')].map(r => [r.dataset.rail, r.scrollLeft]), focus = el.contains(document.activeElement) && document.activeElement.dataset.a ? document.activeElement.dataset : null;
+  const rails = [...el.querySelectorAll('[data-rail]')].map(r => [r.dataset.rail, r.scrollLeft, r.scrollTop]), focus = el.contains(document.activeElement) && document.activeElement.dataset.a ? document.activeElement.dataset : null;
   painted.set(el, html); el.innerHTML = html;
-  for (const [name, x] of rails) { const r = x && el.querySelector(`[data-rail="${name}"]`); if (r) r.scrollLeft = x; }
+  for (const [name, x, y] of rails) { const r = (x || y) && el.querySelector(`[data-rail="${name}"]`); if (r) { r.scrollLeft = x; r.scrollTop = y; } }
   if (focus) [...el.querySelectorAll(`[data-a="${focus.a}"]`)].find(x => x.dataset.id === focus.id && x.dataset.s === focus.s)?.focus({ preventScroll: true });
   return true;
 }
@@ -20,22 +20,24 @@ export function paint(el, html) {
 // ---- dialogs. On phones they are sheets that slide up from the bottom and can be dragged down.
 export const dialog = () => $('dlg');
 export const phone = matchMedia('(max-width:639.98px)');
-/** Dragged down so that only its top shows. The page behind a bet slip (class "live") can be used meanwhile. */
+/** Dragged down so that only its title shows. */
 export const lowered = () => dialog().dataset.at === 'low';
-/** Sheets with something to fill in stop there first. The others just leave. */
-const canRest = () => phone.matches && !!dialog().querySelector('form');
-const grip = html => (html.includes('<form') ? `<button class="grip" type="button" data-a="lower" aria-label="Show everything" aria-expanded="${!lowered()}"></button>` : '<i class="grip" aria-hidden="true"></i>') + html;
+/** Forms stop there first, so nothing typed gets lost. The others just leave. That includes the bet slip, because it keeps what is in it. */
+const canRest = () => phone.matches && !!dialog().querySelector('form:not(.slip)');
+const grip = html => (!html.includes('<form') ? '<i class="grip" aria-hidden="true"></i>' : html.includes('class="slip') ? '<button class="grip" type="button" data-a="lower" aria-label="Back to the markets"></button>' : `<button class="grip" type="button" data-a="lower" aria-label="Show everything" aria-expanded="${!lowered()}"></button>`) + html;
 /** How far down the sheet rests now, in pixels. */
 const depth = d => (lowered() ? d.offsetHeight - parseFloat(d.style.getPropertyValue('--low')) : 0);
 let frame;
-function settle(d) { cancelAnimationFrame(frame); delete d.dataset.at; d.style.translate = ''; d.style.removeProperty('--shade'); }
+function settle(d) { cancelAnimationFrame(frame); delete d.dataset.at; delete d.dataset.leaving; d.style.translate = ''; d.style.removeProperty('--shade'); }
+/** On its way out, so what is in it shouldn't change any more. */
+export const leaving = () => dialog().dataset.leaving !== undefined;
 /**
  * Slides the sheet between two depths, then lets it rest there or calls `after`. It moves frame by frame, not with
  * a CSS transition, so a finger can catch it at any moment and it still ends in the right place after a slow frame.
  */
 function glide(d, from, to, after = null) {
   cancelAnimationFrame(frame);
-  d.querySelector('.grip')?.setAttribute('aria-expanded', !lowered());
+  if (canRest()) d.querySelector('.grip')?.setAttribute('aria-expanded', !lowered());
   const start = performance.now(), dark = Number(d.style.getPropertyValue('--shade') || 1);
   const tick = now => {
     const part = calm.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 280)), eased = 1 - (1 - part) ** 4;
@@ -66,24 +68,21 @@ export function shut() { settle(dialog()); dialog().close(); }
 /** Slides the sheet away before shutting it. */
 export function leave(from = null) {
   const d = dialog();
-  if (d.open && phone.matches) glide(d, from ?? depth(d), d.offsetHeight, shut); else shut();
+  if (d.open && phone.matches) { d.dataset.leaving = ''; glide(d, from ?? depth(d), d.offsetHeight, shut); } else shut();
 }
 export function lower(from = null) {
-  const d = dialog(), start = from ?? depth(d), live = d.classList.contains('live');
+  const d = dialog(), start = from ?? depth(d);
   if (!canRest()) { leave(start); return; }
   if (d.contains(document.activeElement)) document.activeElement.blur(); // puts the keyboard away
   d.scrollTop = 0;
-  const top = d.getBoundingClientRect().top, end = d.querySelector(live ? '.pick' : 'h2').getBoundingClientRect().bottom, under = live ? $('nav').offsetHeight : parseFloat(getComputedStyle(d).paddingBottom) - 22;
+  const top = d.getBoundingClientRect().top, end = d.querySelector('h2').getBoundingClientRect().bottom, under = parseFloat(getComputedStyle(d).paddingBottom) - 22;
   d.style.setProperty('--low', `${end - top + 14 + under}px`); d.style.setProperty('--shade', 0);
-  const modal = !lowered(), y = scrollY;
   d.dataset.at = 'low';
-  if (live && modal) { d.close(); d.show(); if (scrollY !== y) scrollTo(0, y); } // focus moves here, the page must not
   glide(d, start, depth(d));
 }
 export function raise(from = null) {
-  const d = dialog(), was = lowered(), start = from ?? depth(d);
+  const d = dialog(), start = from ?? depth(d);
   settle(d);
-  if (was && d.classList.contains('live')) { d.close(); d.showModal(); }
   glide(d, start, 0);
 }
 phone.addEventListener('change', () => { if (lowered()) raise(0); });
@@ -160,6 +159,11 @@ export async function celebrate(html, title, line) {
   if (!(await Promise.race([wait(1250), tapped]))) { yay.classList.add('land'); await Promise.race([wait(660), tapped]); }
   yay.remove(); finish();
 }
+
+// ---- choices in forms
+/** A few answers to pick one from, all in view. Browsers show a <select> in their own look, over the whole page on phones. */
+export const choice = (name, label, list, picked, cls = '') => `<fieldset class="choice ${cls}"><legend>${label}</legend><div>${list.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}" ${value === picked ? 'checked' : ''}><span>${text}</span></label>`).join('')}</div></fieldset>`;
+export const chosen = name => dialog().querySelector(`[name="${name}"]:checked`)?.value;
 
 let timer;
 export function toast(html) {

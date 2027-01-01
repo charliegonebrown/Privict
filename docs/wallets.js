@@ -109,7 +109,7 @@ export async function rightNetwork(w) {
   if (!same(await w.request({ type: 'wallet_requestChainId' }), chainId)) throw new Error(`Switch your wallet to ${network}, then try again.`);
 }
 /** Remembers what someone was doing, for when they have signed in or added money. `go` runs once `need` is there, and `again` checks first. */
-export const plan = (need = 0n, what = '', go = null, again = go) => { Object.assign(pay, { need, what, go }); S.then = again; };
+export const plan = (need = 0n, what = '', go = null, again = go, fees = 0n) => { Object.assign(pay, { need, what, go, fees }); S.then = again; };
 /**
  * Signs in if needed. Without a wallet here, people get an account on the way, so nobody has to know what a wallet is.
  * Returns true if they are in already. If not, the plan picks up where they left off.
@@ -148,18 +148,18 @@ export const codeSheet = () => open(`<div class="st">${closer}<h2>Your recovery 
 // ---- money in and out
 export const AMOUNTS = [5, 10, 25];
 /** What is being paid for, and what to do once the money is there. */
-export const pay = { need: 0n, what: '', go: null, amount: 10, plain: false };
+export const pay = { need: 0n, fees: 0n, what: '', go: null, amount: 10, plain: false };
 const WHAT = {
-  join: ['Add money to join', 'Joining costs', ' and join'], bet: ['Add money to bet', 'This bet costs', ' and bet'], group: ['Add money to start', 'Your own stake is', ' and create it'], judge: ['Add money', '', ''],
+  join: ['Add money to join', 'Joining costs', ' and join'], bet: ['Add money to bet', 'This bet costs', ' and bet'], bets: ['Add money to bet', 'These bets cost', ' and bet'], group: ['Add money to start', 'Your own stake is', ' and create it'], judge: ['Add money', '', ''],
   '': ['Add money', '', ''],
 };
 const missing = () => { const has = (S.me && spendable()) || 0n; return pay.need > has ? pay.need - has : 0n; };
 /** Can what is missing be added in one go? */
 export const canAdd = () => missing() <= BigInt(AMOUNTS.at(-1)) * STRK;
 export function moneyHTML() {
-  const { need, amount } = pay, [title, costs, verb] = WHAT[pay.what], short = missing(), left = BigInt(amount) * STRK - short, fresh = !S.me;
+  const { need, fees, amount } = pay, [title, costs, verb] = WHAT[pay.what], short = missing(), left = BigInt(amount) * STRK - short, fresh = !S.me;
   return `<form class="st" data-f="money">${closer}<h2>${need || !fresh ? title : 'Open a free account'}</h2>
-    <p>${need ? `${costs} <b>${strk(need)} STRK</b>.${short < need ? ` You have ${strk(need - short)}.` : ''} ` : ''}How much do you want to ${need || !fresh ? 'add' : 'start with'}?</p>
+    <p>${need ? `${costs} <b>${strk(need - fees)} STRK</b>${fees ? `, and up to ${strk(fees)} more goes to network fees` : ''}.${short < need ? ` You have ${strk(need - short)}.` : ''} ` : ''}How much do you want to ${need || !fresh ? 'add' : 'start with'}?</p>
     <div class="chips three" role="group" aria-label="Amount">${AMOUNTS.map(n => button('amount', n, `${n} STRK`, n === amount ? 'on' : '', `type="button" aria-pressed="${n === amount}" ${BigInt(n) * STRK < short ? 'disabled' : ''}`)).join('')}</div>
     <div class="note sm"><p>STRK is the coin Privict uses. This is test STRK, so adding it is free.${need && left ? ` You'll have <b>${strk(left)} STRK</b> left over for other bets.` : ''}</p></div>
     ${fresh ? `<p class="sm dim">${canPasskey() && !pay.plain ? 'This also makes your account. You open it with your fingerprint, face or screen lock.' : 'This also makes your account.'} For people aged 18 and over.</p>` : ''}

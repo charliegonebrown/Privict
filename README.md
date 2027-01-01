@@ -8,6 +8,8 @@ Live at [privict.vercel.app](https://privict.vercel.app). It runs on **Starknet 
 
 **Public markets.** Everyone's stakes go into one pool per question. Winners split the pool, minus a 2% fee. On pitched markets, half of the fee goes to the person who pitched it. The fee never takes more than the losing side staked. If everyone picks the right side, they get their stakes back. If everyone is wrong, Privict keeps the pool.
 
+**One slip, many bets.** Up to ten bets on different markets go into one slip and are placed together, in one transaction. Each still wins or loses by itself.
+
 **No wallet needed.** People choose how much to add, and their account is made with it. On most devices it opens with a fingerprint, face or screen lock: the key is made from a passkey, so it is the same wherever that passkey syncs. Elsewhere, such as in the browsers inside chat apps, the key is kept in that browser and there is a recovery code. Keys never leave the device. Money can also come from another wallet, and go to one.
 
 **Starting stakes.** Privict puts 20 STRK into each new pool, split like the current odds, so there is something to win from the first bet. The app shows these stakes as Privict's and doesn't count them as people.

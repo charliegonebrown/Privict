@@ -173,16 +173,20 @@ try {
   await connected(inside); await inside.click('#wal'); await inside.click('#dlg [data-a=disconnect]'); await inside.reload(); await inside.waitForSelector('#markets .mc'); await inside.waitForTimeout(1500);
   assert.match(await inside.innerText('#wal'), /Sign in/);
 
-  step('the bet slip can be dragged down to look around');
+  step('the bet slip makes way, and more bets go in');
   const touch = await (await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true })).newPage(); touch.on('pageerror', e => errors.push(e.message));
   const finger = await touch.context().newCDPSession(touch), poke = (type, y) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
   const pull = async by => { const y = (await touch.locator('#dlg').boundingBox()).y + 40; await poke('touchStart', y); for (let i = 1; i <= 10; i++) { await poke('touchMove', y + (by * i) / 10); await touch.waitForTimeout(16); } await poke('touchEnd'); await touch.waitForTimeout(500); };
-  const slipIs = () => touch.evaluate(() => { const d = document.querySelector('#dlg'); return !d.open ? 'gone' : d.dataset.at === 'low' && !d.matches(':modal') ? 'lowered' : d.matches(':modal') && !d.dataset.at ? 'open' : 'mixed up'; });
+  const slipIs = () => touch.evaluate(() => { const d = document.querySelector('#dlg'); return d.open ? (d.matches(':modal') && !d.dataset.at ? 'open' : 'mixed up') : document.querySelector('#slipbar').hidden ? 'gone' : `waiting with ${document.querySelector('#slipbar i').textContent}`; });
+  const second = '#markets [data-a=bet][data-s=yes]:visible >> nth=3';
   await touch.goto(HOME); await touch.waitForSelector('#markets .mc'); await touch.tap('#markets [data-a=bet][data-s=no]:visible >> nth=0'); await touch.waitForSelector('#dlg .slip'); await touch.waitForTimeout(400); await touch.tap('#dlg [data-a=stake][data-id="10"]');
   await pull(25); assert.equal(await slipIs(), 'open', 'a small pull springs back');
-  await pull(200); assert.equal(await slipIs(), 'lowered'); await touch.screenshot({ path: 'shots/phone-lowered.png' });
-  await touch.tap('#markets [data-a=bet][data-s=yes]:visible >> nth=3'); await touch.waitForTimeout(500); assert.equal(await slipIs(), 'open', 'the page behind it works'); assert.equal(await touch.inputValue('#amt'), '10'); assert.equal(await touch.innerText('#go'), 'Bet 10 STRK on YES');
-  await pull(200); await pull(120); assert.equal(await slipIs(), 'gone', 'pulling again puts it away'); await touch.close();
+  await pull(260); assert.equal(await slipIs(), 'waiting with 1', 'the bet is kept'); await touch.screenshot({ path: 'shots/phone-slipbar.png' });
+  await touch.tap(second); assert.equal(await slipIs(), 'waiting with 2', 'a tap adds the next one'); assert.equal(await touch.getAttribute(second, 'aria-pressed'), 'true');
+  await touch.tap(second); assert.equal(await slipIs(), 'waiting with 1', 'and takes it out again'); await touch.tap(second);
+  await touch.tap('#slipbar button'); await touch.waitForTimeout(400); assert.equal(await touch.innerText('#go'), 'Place 2 bets for 20 STRK', 'the next one gets the same stake'); await touch.screenshot({ path: 'shots/phone-slip-two.png' });
+  await touch.tap('#dlg [data-a=shut]'); await touch.waitForTimeout(400); assert.equal(await slipIs(), 'waiting with 2', 'X keeps several bets'); await touch.reload(); await touch.waitForSelector('#slipbar:not([hidden])'); assert.equal(await slipIs(), 'waiting with 2', 'and so does loading the page again');
+  await touch.tap('#slipbar button'); await touch.waitForTimeout(400); await touch.tap('#dlg [data-a=empty]'); await touch.waitForTimeout(400); assert.equal(await slipIs(), 'gone'); await touch.close();
 
   step('adding money is all it takes to get an account');
   const inBrowser = page => page.evaluate(() => JSON.parse(localStorage.getItem('privict-accounts') || '[]')), party = async (page, words) => { await page.waitForSelector('.yay', { timeout: 90000 }); assert.match(await page.textContent('.yay'), words); await page.waitForSelector('.yay', { state: 'detached' }); };
@@ -210,6 +214,18 @@ try {
   const [adas] = await inBrowser(ada); assert.equal(adas.kept, 'passkey'); await ada.click('#wal'); await ada.click('#dlg [data-a=disconnect]'); assert.deepEqual(await inBrowser(ada), [], 'signing out leaves nothing behind');
   await ada.click('#wal'); await ada.click('#dlg [data-a=signin]'); await connected(ada); assert.equal((await inBrowser(ada))[0].address, adas.address); assert.match(await ada.innerText('#wal'), /10 STRK/);
 
+  step('ten bets in one slip');
+  const many = await bare(null, android), put10 = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11], tapOn = (page, id, s) => page.click(`#markets [data-a=bet][data-id="${id}"][data-s=${s}]:visible >> nth=0`);
+  await many.click('#sorts [data-id=fresh]'); for (const [i, id] of put10.entries()) { await tapOn(many, id, i % 2 ? 'no' : 'yes'); if (!i) { await many.click('#dlg .add'); await many.waitForFunction(() => !document.querySelector('#dlg').open); } }
+  await tapOn(many, 12, 'yes'); await done(many, 'Your slip is full'); assert.equal(await many.innerText('#slipbar i'), '10');
+  await many.click('#slipbar button'); await many.click('.each [data-id="1"]'); await many.click('.rows li:nth-child(3) [data-a=more]'); await said(many, '#go', 'Place 10 bets for 11 STRK'); await many.screenshot({ path: 'shots/phone-slip-ten.png' });
+  await many.click('#go'); await said(many, '#dlg', 'These bets cost 11 STRK, and up to 0.5 more goes to network fees'); await many.click('#dlg .main'); await party(many, /10 bets successful11 STRK in total/); await many.screenshot({ path: 'shots/phone-ticket-ten.png', fullPage: true });
+  const [lots] = await inBrowser(many), spread = await chain.positions(lots.address, 12); assert.deepEqual(put10.map(id => [spread[id - 1].yes, spread[id - 1].no].map(x => Number(x / STRK))), put10.map((_, i) => (i % 2 ? [0, 1] : [i === 2 ? 2 : 1, 0])), 'every bet landed on its own market');
+  assert.ok(await many.isHidden('#slipbar'), 'the slip is empty afterwards');
+  const used = await chain.rpc('starknet_getTransactionReceipt', { transaction_hash: (await many.getAttribute('#dlg a[href*="/tx/"]', 'href')).split('/').pop() }); console.log('   ten bets together:', JSON.stringify(used.execution_resources), 'fee', Number(BigInt(used.actual_fee.amount) * 10000n / STRK) / 10000, 'STRK');
+  // Room is kept for a tenth of a STRK for each bet. Wallets reserve 2.25 times what they expect to pay, so one bet may use up to about four million units.
+  assert.ok(Number(used.execution_resources.l2_gas) / 10 < 4e6, 'ten bets fit in the room kept for fees'); await many.close();
+
   step('a private bet');
   await go(phone, '/m/2'); await phone.click('#view .split [data-s=yes]'); await phone.click('#dlg [data-a=hide]');
   await said(phone, '#dlg', 'works with the latest Ready X or Xverse'); await phone.click('#dlg [data-a=shut] >> nth=0');
@@ -223,6 +239,10 @@ try {
   assert.equal((await chain.positions(friend.address, 12))[last - 1].no, 0n, 'the wallet itself has no bet');
   assert.equal((await chain.positions(shade.address, 12))[last - 1].no, 2n * STRK);
   await go(quiet, '/bets'); await said(quiet, '#bets', '2 STRK on NO (private)'); await quiet.screenshot({ path: 'shots/phone-private-bets.png' });
+  // Two at once, in one private transaction.
+  await go(quiet, '/'); await quiet.click('#sorts [data-id=fresh]'); await tapOn(quiet, 6, 'yes'); await quiet.click('#dlg .add'); await quiet.waitForFunction(() => !document.querySelector('#dlg').open); await tapOn(quiet, 7, 'no'); await quiet.click('#slipbar button');
+  await quiet.click('#dlg [data-a=hide]'); await quiet.waitForSelector('#dlg [data-a=hide][aria-checked=true]'); await quiet.click('.each [data-id="1"]'); await said(quiet, '#go', 'Place 2 private bets for 2 STRK'); await quiet.click('#go'); await said(quiet, '#dlg h2', '2 private bets successful'); await quiet.waitForSelector('.yay', { state: 'detached' });
+  assert.deepEqual([privateRequests.length, BigInt(privateRequests[1][0].amount), privateRequests[1][1].calls.length], [2, 2n * STRK, 3]); assert.deepEqual(await chain.positions(shade.address, 12).then(p => [p[5].yes, p[6].no]), [STRK, STRK]);
 
   step('market pages, links, search and help');
   await go(laptop, `/m/${M}`); await laptop.waitForSelector('#view .chart'); await said(laptop, '#view', 'started the pool'); assert.match(await laptop.innerText('#view'), /You have 2 STRK on NO[\s\S]*Source example\.org/); await said(laptop, '#view', rule(M)); await laptop.screenshot({ path: 'shots/laptop-market.png', fullPage: true });
@@ -247,7 +267,7 @@ try {
   let roles = await chain.roles();
   assert.ok(BigInt(roles.owner) === BigInt(boss.address) && BigInt(roles.pitchOwner) === BigInt(boss.address) && BigInt(roles.operator) === BigInt(owner.address) && BigInt(roles.arbiter) === BigInt(boss.address));
   const adminPage = async () => { await go(office, '/admin'); await said(office, '#view', 'People and accounts'); };
-  await adminPage(); await said(office, '#view', 'Test STRK given to new people today20 of 800');
+  await adminPage(); await said(office, '#view', 'Test STRK given to new people today45 of 800');
 
   step('pitch, votes and approval');
   await go(phone, '/pitch'); await phone.click('[data-a=newpitch] >> nth=0');
@@ -270,7 +290,7 @@ try {
 
   step('a group bet that settles itself');
   const G = 4;
-  await go(phone, `/m/${G}`); await phone.click('[data-a=friends]'); await phone.fill('#g-name', 'Sunday crew'); await phone.fill('#g-you', '  Alice   Adé '); await phone.selectOption('#g-st', '5'); await phone.click('#dlg form .main'); await said(phone, '#dlg .err', 'Choose YES or NO');
+  await go(phone, `/m/${G}`); await phone.click('[data-a=friends]'); await phone.fill('#g-name', 'Sunday crew'); await phone.fill('#g-you', '  Alice   Adé '); await phone.check('[name=g-st][value="5"]'); await phone.click('#dlg form .main'); await said(phone, '#dlg .err', 'Choose YES or NO');
   await phone.click('#g-pick [data-s=yes]'); await phone.screenshot({ path: 'shots/phone-group-form.png' }); await phone.click('#dlg form .main'); await done(phone, 'Group created');
   await phone.waitForSelector('#view .qr'); const invite = await phone.getAttribute('.share [data-a=copy]', 'data-id'); assert.match(invite, /^http:\/\/127\.0\.0\.1:8080\/g\/1-[A-Za-z0-9]{12}$/); await said(phone, '#view', 'Alice Adé (you)'); await phone.screenshot({ path: 'shots/phone-group.png', fullPage: true });
   await go(laptop, '/g/1'); await said(laptop, '#view', 'Only people with the invite link can join'); assert.doesNotMatch(await laptop.innerText('#view'), /Alice/, 'names need the invite link');
@@ -294,7 +314,7 @@ try {
 
   step('a group with its own question and a judge');
   await go(phone, '/groups'); await phone.click('[data-a=newgroup] >> nth=0'); await phone.click('[data-a=ownquestion]');
-  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.selectOption('#g-st', '2'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created. Now choose your judge.');
+  await phone.fill('#g-q', 'Will our team win on Sunday?'); await phone.fill('#g-name', 'Film night'); await phone.check('[name=g-st][value="2"]'); await phone.click('#g-pick [data-s=no]'); await phone.uncheck('#g-secret'); await phone.click('#dlg form .main'); await done(phone, 'Group created. Now choose your judge.');
   await phone.waitForSelector('#view .qr'); const [forJudge, forFriends] = await phone.$$eval('#view .acts [data-a=copy]', list => list.map(b => new URL(b.dataset.id).pathname)); assert.ok(forJudge.startsWith(forFriends + '-') && /^\/g\/2-\w{12}-\w{12}$/.test(forJudge)); await phone.screenshot({ path: 'shots/phone-choose-judge.png', fullPage: true });
   assert.match(await card(forJudge.slice(3)), /Alice Adé asked you to be the judge in Film night\. You don&#39;t bet, and it&#39;s free\./); assert.match(await card(forFriends.slice(3)), /You&#39;re invited to bet in Film night, started by Alice Adé\./);
   await go(laptop, forFriends); await said(laptop, '#view', 'There is no judge yet.'); await laptop.click('.join [data-s=yes]'); await laptop.click('.join .main'); await party(laptop, /You're in/); await laptop.click('#dlg .main');
@@ -418,7 +438,7 @@ try {
   assert.equal(await off(), before2 + 1); m = await market(last); assert.ok(m.status === 'cancelled' && m.paid === m.bets);
   assert.equal(await chain.balance(shade.address) - held, 2n * STRK, 'the private address got its stake back');
   await go(quiet, '/bets'); await quiet.click('#bets [data-a=sweep]'); await done(quiet, 'Moved to your private balance');
-  assert.deepEqual(privateRequests[1].map(a => a.type), ['transfer', 'shadow_account_invoke']); assert.ok(privateRequests[1][0].amount === 'OPEN' && BigInt(privateRequests[1][0].recipient) === BigInt(friend.address) && privateRequests[1][1].collect_policy.type === 'all');
+  const [out, sweep] = privateRequests.at(-1); assert.ok(out.type === 'transfer' && out.amount === 'OPEN' && BigInt(out.recipient) === BigInt(friend.address) && sweep.type === 'shadow_account_invoke' && sweep.collect_policy.type === 'all');
   await quiet.click('#wal'); await quiet.click('#dlg [data-a=disconnect]'); assert.equal(await quiet.evaluate(() => localStorage.getItem('privict-shadow')), '{}', 'disconnecting forgets the private address');
   const saved = questions.splice(0); await keep();
   assert.equal(await off(), before2 + 1, 'a Polymarket outage calls nothing off');

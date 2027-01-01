@@ -1,7 +1,7 @@
 // Every screen, as HTML. These only read the state. Buttons say what to do with data-a, and app.js does it.
 import { DAY, STRK, creatorPart, payout, posterPart, same, share, winnings } from './starknet.js';
 import { CATS, LOGO, face, ic, tile } from './icons.js';
-import { BLOCKED, DEPOSIT, S, ago, alerts, builtIn, byPool, canOpen, canRule, cleanCat, day, due, esc, exact, find, groupEnds, groupPaidAt, groupQ, hasCreator, hasJudge, hasStake, hiddenBet, hiddenDue, isArbiter, isOpen, isOver, link, mine, myMarkets, needsJudge, needsResult, now, pct, people, plural, pot, publicBet, record, savedPick, short, side, spendable, store, strk, until, usualName, wide } from './state.js';
+import { BLOCKED, DEPOSIT, FULL, S, ago, alerts, builtIn, byPool, canOpen, canRule, cleanCat, day, due, esc, exact, find, groupEnds, groupPaidAt, groupQ, hasCreator, hasJudge, hasStake, hiddenBet, hiddenDue, isArbiter, isOpen, isOver, link, mine, myMarkets, needsJudge, needsResult, now, pct, people, plural, pot, publicBet, quietly, record, savedPick, short, side, slipBets, slipTotal, spendable, store, strk, until, usualName, wide } from './state.js';
 import { canPasskey } from './account.js';
 import { button, closer, empty, iconButton } from './ui.js';
 import { hasPrivacy } from './wallets.js';
@@ -12,18 +12,18 @@ const poolText = m => (pot(m) ? `${strk(pot(m))} STRK` : '');
 const you = a => S.me && same(a, S.me);
 const who = a => (you(a) ? 'You' : S.chain && same(a, S.chain.config.house) ? 'Privict' : short(a));
 
-// ---- odds
+// ---- odds. Which sides are in the bet slip is marked afterwards, by drawSlip in app.js, so a tap doesn't draw whole lists again.
 /** The odds as a split: the purple side is as wide as YES is likely. */
 export function split(m) {
   const p = pct(m), half = (yes, v) => (isOpen(m)
-    ? `<button class="s-${yes ? 'y' : 'n'}" style="flex-grow:${v}" data-a="bet" data-id="${m.id}" data-s="${yes ? 'yes' : 'no'}" aria-label="Bet ${side(yes)}, ${v}%"><span>${side(yes)}</span><b>${v}%</b></button>`
+    ? `<button class="s-${yes ? 'y' : 'n'}" style="flex-grow:${v}" data-a="bet" data-id="${m.id}" data-s="${yes ? 'yes' : 'no'}" aria-pressed="false" aria-label="Bet ${side(yes)}, ${v}%"><span>${side(yes)}${ic('check')}</span><b>${v}%</b></button>`
     : `<div class="s-${yes ? 'y' : 'n'}" style="flex-grow:${v}"><span>${side(yes)}</span><b>${v}%</b></div>`);
   return `<div class="split">${half(true, p)}${half(false, 100 - p)}</div>`;
 }
 /** The same idea in one line. The two halves are equal to tap, and the color behind them shows the odds. */
 function oddsLine(m) {
-  const p = pct(m), on = yes => (wide.matches && S.slip?.id === m.id && S.slip.yes === yes ? ' on' : '');
-  return `<div class="odds" style="--p:${p}%">${button('bet', m.id, `<span>YES</span><b>${p}%</b>`, 'y' + on(true), `data-s="yes" aria-label="Bet YES, ${p}%"`)}${button('bet', m.id, `<b>${100 - p}%</b><span>NO</span>`, 'n' + on(false), `data-s="no" aria-label="Bet NO, ${100 - p}%"`)}</div>`;
+  const p = pct(m), half = (yes, text, v) => button('bet', m.id, text, yes ? 'y' : 'n', `data-s="${yes ? 'yes' : 'no'}" aria-pressed="false" aria-label="Bet ${side(yes)}, ${v}%"`);
+  return `<div class="odds" style="--p:${p}%">${half(true, `<span>YES</span><b>${p}%</b>`, p)}${half(false, `<b>${100 - p}%</b><span>NO</span>`, 100 - p)}</div>`;
 }
 const ended = m => ({ settled: `${side(m.outcome)} won`, cancelled: 'Called off', disputed: 'Being disputed', proposed: `Result posted: ${side(m.outcome)}` })[m.status] || (needsResult(m) ? 'Needs a result' : 'Waiting for the result');
 export function card(m) {
@@ -159,31 +159,65 @@ export function marketHTML(m) {
     ${chart(m, bets)}${rules(m)}<section><h2>What happens next</h2>${steps(m)}</section>${latest(m, bets)}
     ${isOpen(m) ? `<div class="invite">${ic('groups', 26)}<div><h3>Bet on this with friends</h3><p class="sm dim">Same stake each, picks stay sealed, and it settles by itself.</p></div>${button('friends', m.id, 'Start a group')}</div>` : ''}
     ${more.length ? `<section><h2>More in ${m.c}</h2><div class="cards">${more.map(card).join('')}</div></section>` : ''}</div>
-    ${isOpen(m) ? `<div class="betbar" id="betbar">${button('bet', m.id, `YES ${pct(m)}%`, 'y on', 'data-s="yes"')}${button('bet', m.id, `NO ${100 - pct(m)}%`, 'n on', 'data-s="no"')}</div>` : ''}`;
+    ${isOpen(m) ? `<div class="betbar" id="betbar">${[true, false].map(y => button('bet', m.id, `${ic('check')}${side(y)} ${y ? pct(m) : 100 - pct(m)}%`, `${y ? 'y' : 'n'} on`, `data-s="${y ? 'yes' : 'no'}" aria-pressed="false"`)).join('')}<button class="icon" id="betslip" data-a="slip" hidden></button></div>` : ''}`;
 }
 
 // ---- the bet slip
 export const CHIPS = [1, 5, 10, 25, 50], QUIET = [1, 2, 10];
+const stakeOf = b => BigInt(b.amount || 0) * STRK;
 export function quoteHTML() {
-  const { id, yes, amount } = S.slip, m = find(id), stake = BigInt(amount || 0) * STRK;
+  const [{ id, yes, ...b }] = slipBets(), m = find(id), stake = stakeOf(b);
   if (S.soon) return '<p class="note">Privict is being upgraded. Betting opens again in a few minutes.</p>';
   if (!stake) return '<p class="dim">Enter how much to stake.</p>';
   const get = payout(m, yes, stake), after = share(m, yes, stake), other = yes ? m.no : m.yes;
   if (!other) return `<p class="note">Nobody has backed ${side(!yes)} yet. If that doesn't change, you get your stake back if you're right, and lose it if you're wrong.</p>`;
   return `<div class="pay"><span>If ${side(yes)} wins you get about</span><b>${strk(get)} <small>STRK</small></b><em>${get > stake ? `+${strk(get - stake)}` : 'your stake back'}</em></div><p class="sm dim">Your bet moves ${side(yes)} to ${yes ? after : 100 - after}%. The payout changes until betting ends.</p>`;
 }
-export const slipLabel = () => { const { yes, amount } = S.slip; return S.soon ? 'Opens soon' : `Bet ${amount || 0} STRK on ${side(yes)}${S.hide && S.secret ? ' privately' : ''}`; };
-export function slipHTML() {
-  if (!S.slip) return `<h2>Bet slip</h2><p class="dim">${S.ready ? 'No open markets right now.' : 'Loading markets…'}</p>`;
-  const m = find(S.slip.id), p = pct(m), quiet = S.hide && !!S.secret, { yes, amount } = S.slip;
-  const pick = y => `<button type="button" class="${y ? 'y' : 'n'}${y === yes ? ' on' : ''}" data-a="side" data-id="" data-s="${y ? 'yes' : 'no'}" aria-pressed="${y === yes}">${side(y)} <b>${y ? p : 100 - p}%</b></button>`;
-  const money = quiet ? `<div class="chips three">${QUIET.map(n => button('stake', n, `${n} STRK`, n === amount ? 'on' : '', 'type="button"')).join('')}</div>`
-    : `<div class="amount"><button type="button" class="icon" data-a="less" data-id="" aria-label="Less">${ic('minus')}</button><label><input id="amt" inputmode="numeric" autocomplete="off" value="${amount || ''}" maxlength="5" aria-label="Stake in STRK"><span>STRK</span></label><button type="button" class="icon" data-a="more" data-id="" aria-label="More">${ic('plus')}</button></div><div class="chips">${CHIPS.map(n => button('stake', n, n, n === amount ? 'on' : '', `type="button" aria-label="${n} STRK"`)).join('')}</div>`;
-  const cloak = hasPrivacy() && !builtIn() ? `<button type="button" class="cloak" role="switch" aria-checked="${quiet}" data-a="hide" data-id="">${ic(quiet ? 'shut' : 'eye', 24)}<span><b>Bet privately</b><small>${quiet ? `Your wallet address won't show. This uses your private balance and costs ${S.privacyFee ? `${strk(S.privacyFee)} STRK` : 'a fee'} plus network costs, now and when you collect.` : 'Keep your wallet address off this bet.'}</small></span><i></i></button>` : '';
-  return `<form data-f="bet" class="slip"><div class="slip-h">${tile(m)}<h3 class="q">${esc(m.q)}</h3>${wide.matches ? '' : closer}</div>${m.creatorBet ? '<p class="sm note">The person who pitched this has bet on it.</p>' : ''}<div class="two pick">${pick(true)}${pick(false)}</div>${money}<div id="quote" aria-live="polite">${quoteHTML()}</div>${cloak}<button class="main full" id="go" ${S.soon ? 'disabled' : ''}>${slipLabel()}</button><p class="sm dim">${S.me && S.balance !== null && !quiet ? `You have ${strk(spendable())} STRK. ` : ''}Bets can't be taken back.</p></form>`;
+/** The same in one line, for a slip with several bets. */
+export function rowQuote(b) {
+  const m = find(b.id), stake = stakeOf(b);
+  return !stake ? 'Enter a stake.' : (b.yes ? m.no : m.yes) ? `If ${side(b.yes)} wins you get about <b>${strk(payout(m, b.yes, stake))} STRK</b>` : `Nobody is on ${side(!b.yes)} yet, so you'd just get your stake back`;
 }
-/** Shown after a bet, like the stub you would get at a counter. */
-export const ticketHTML = (m, yes, stake, hash, quiet) => `<div class="st">${closer}<h2>${quiet ? 'Private bet successful' : 'Bet successful'}</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span></div><h3 class="q">${esc(m.q)}</h3><dl><div><dt>Stake</dt><dd>${strk(stake)} STRK</dd></div><div><dt>Pays about</dt><dd>${strk(payout({ ...m, yes: m.yes - (yes ? stake : 0n), no: m.no - (yes ? 0n : stake) }, yes, stake))} STRK</dd></div><div><dt>Ends</dt><dd>${day(m.close)}</dd></div></dl></div><p class="sm dim">If ${side(yes)} wins, your winnings arrive by themselves${quiet ? ' at your private betting address' : ''}.</p><div class="two">${button('share', `/m/${m.id}`, `${ic('share')}Share`)}<button class="main" data-a="shut">Done</button></div><p class="sm"><a href="${esc(S.chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">See it on Starknet</a></p></div>`;
+/** What several bets pay together if every one of them is right. */
+export const allRight = () => { const list = slipBets(); return `<span>If ${list.length === 2 ? 'both' : `all ${list.length}`} are right</span><b>about ${strk(list.reduce((sum, b) => sum + payout(find(b.id), b.yes, stakeOf(b)), 0n))} STRK</b>`; };
+export function slipLabel() {
+  const list = slipBets(), [{ yes, amount }] = list;
+  return S.soon ? 'Opens soon' : list.length > 1 ? `Place ${list.length} ${quietly() ? 'private ' : ''}bets for ${strk(slipTotal())} STRK` : `Bet ${amount || 0} STRK on ${side(yes)}${quietly() ? ' privately' : ''}`;
+}
+const chips = (label = '') => { const list = slipBets(), n = list.every(b => b.amount === list[0].amount) ? list[0].amount : 0; return (quietly() ? QUIET : CHIPS).map(x => button('stake', x, quietly() && !label ? `${x} STRK` : x, x === n ? 'on' : '', `type="button" aria-label="${x} STRK${label}"`)).join(''); };
+const sides = b => { const p = pct(find(b.id)); return [true, false].map(y => `<button type="button" class="${y ? 'y' : 'n'}${y === b.yes ? ' on' : ''}" data-a="side" data-id="${b.id}" data-s="${y ? 'yes' : 'no'}" aria-pressed="${y === b.yes}">${side(y)} <b>${y ? p : 100 - p}%</b></button>`).join(''); };
+/** Where a stake is typed. Private ones come in set sizes, so those only step up and down. */
+const amountBox = (b, id, unit = '') => `<div class="amount"><button type="button" class="icon" data-a="less" data-id="${b.id}" aria-label="Less">${ic('minus')}</button><label><input id="${id}" data-bet="${b.id}" inputmode="numeric" autocomplete="off" value="${b.amount || ''}" maxlength="5" aria-label="Stake in STRK" ${quietly() ? 'readonly' : ''}>${unit}</label><button type="button" class="icon" data-a="more" data-id="${b.id}" aria-label="More">${ic('plus')}</button></div>`;
+const cloak = () => (hasPrivacy() && !builtIn() ? `<button type="button" class="cloak" role="switch" aria-checked="${quietly()}" data-a="hide" data-id="">${ic(quietly() ? 'shut' : 'eye', 24)}<span><b>Bet privately</b><small>${quietly() ? `Your wallet address won't show. This uses your private balance and costs ${S.privacyFee ? `${strk(S.privacyFee)} STRK` : 'a fee'} plus network costs, now and when you collect.` : `Keep your wallet address off ${slipBets().length > 1 ? 'these bets' : 'this bet'}.`}</small></span><i></i></button>` : '');
+/** How to add another bet. On phones the slip is in front of the markets, so there it has to make way first. */
+const addMore = () => (S.slip.length >= FULL ? '' : !wide.matches ? button('lower', '', `${ic('plus')}Add another bet`, 'more add', 'type="button"') : `<p class="sm dim">Pick YES or NO on ${S.slip.length ? 'more' : 'other'} markets to ${S.slip.length ? 'add them here' : `bet on several at once, up to ${FULL}`}.</p>`);
+const have = () => (S.me && S.balance !== null && !quietly() ? `You have ${strk(spendable())} STRK. ` : '');
+export function slipHTML() {
+  const list = slipBets(), [b] = list;
+  if (!b) return `<h2>Bet slip</h2><p class="dim">${S.ready ? 'No open markets right now.' : 'Loading markets…'}</p>`;
+  if (list.length > 1) return manyHTML(list);
+  const m = find(b.id), money = quietly() ? `<div class="chips three">${chips()}</div>` : `${amountBox(b, 'amt', '<span>STRK</span>')}<div class="chips">${chips()}</div>`;
+  return `<form data-f="bet" class="slip"><div class="slip-h">${tile(m)}<h3 class="q">${esc(m.q)}</h3>${!wide.matches ? closer : S.slip.length ? iconButton('drop', b.id, 'close', 'Take this bet out', 'type="button"') : ''}</div>${m.creatorBet ? '<p class="sm note">The person who pitched this has bet on it.</p>' : ''}<div class="two pick">${sides(b)}</div>${money}<div id="quote" aria-live="polite">${quoteHTML()}</div>${cloak()}<button class="main full" id="go" ${S.soon ? 'disabled' : ''}>${slipLabel()}</button>${addMore()}<p class="sm dim">${have()}Bets can't be taken back.</p></form>`;
+}
+/** A slip with several bets, each with its own side and stake. */
+function manyHTML(list) {
+  const row = b => { const m = find(b.id); return `<li><div class="row-h">${tile(m, 'small')}<h3 class="q">${esc(m.q)}</h3>${iconButton('drop', b.id, 'close', 'Take this bet out', 'type="button"')}</div><div class="row-b"><div class="pick">${sides(b)}</div>${amountBox(b, `amt-${b.id}`)}</div><p class="sm dim" id="quote-${b.id}">${rowQuote(b)}</p>${m.creatorBet ? '<p class="sm dim">The person who pitched this has bet on it.</p>' : ''}</li>`; };
+  return `<form data-f="bet" class="slip many"><div class="slip-t"><h2>Bet slip</h2><span class="count">${list.length}</span>${button('empty', '', 'Remove all', 'more', 'type="button"')}${wide.matches ? '' : closer}</div>
+    <div class="each"><span>Stake on each</span><div class="chips${quietly() ? ' three' : ''}">${chips(' on each bet')}</div></div><ul class="rows">${list.map(row).join('')}</ul>${addMore()}${cloak()}<p class="sm dim">${have()}Each bet wins or loses by itself. Bets can't be taken back.</p>
+    <div class="slip-f"><p id="total">${allRight()}</p><p class="err" role="alert"></p><button class="main full" id="go" ${S.soon ? 'disabled' : ''}>${slipLabel()}</button></div></form>`;
+}
+/** On phones, what is in the slip waits in a bar while somebody looks for more. */
+export const miniBarHTML = () => `${ic('bets', 26)}<i>${S.slip.length}</i><span class="vh">Open your bet slip</span>`;
+export const barHTML = () => { const n = S.slip.length; return n ? `<button data-a="slip" data-id=""><i>${n}</i><span><b>Bet slip</b><small>${n === 1 ? 'Tap YES or NO to add more' : `${strk(slipTotal())} STRK on ${n} bets`}</small></span>${ic('open', 22)}</button>` : ''; };
+/** What a bet pays, with its own stake already in the pool. */
+const paysNow = (m, yes, stake) => payout({ ...m, yes: m.yes - (yes ? stake : 0n), no: m.no - (yes ? 0n : stake) }, yes, stake);
+const seeIt = hash => `<p class="sm"><a href="${esc(S.chain.config.explorer)}/tx/${esc(hash)}" target="_blank" rel="noopener">See it on Starknet</a></p>`;
+/** Shown after betting, like the stub you would get at a counter. `list` holds [market, yes, stake] for each bet. */
+export function ticketHTML(list, hash, quiet) {
+  const [[m, yes, stake]] = list, n = list.length, total = list.reduce((sum, b) => sum + b[2], 0n), pay = list.reduce((sum, b) => sum + paysNow(...b), 0n), fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, where = quiet ? ' at your private betting address' : '';
+  if (n === 1) return `<div class="st">${closer}<h2>${quiet ? 'Private bet successful' : 'Bet successful'}</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag ${yes ? 'y' : 'n'}">${side(yes)}</span></div><h3 class="q">${esc(m.q)}</h3><dl>${fact('Stake', `${strk(stake)} STRK`)}${fact('Pays about', `${strk(pay)} STRK`)}${fact('Ends', day(m.close))}</dl></div><p class="sm dim">If ${side(yes)} wins, your winnings arrive by themselves${where}.</p><div class="two">${button('share', `/m/${m.id}`, `${ic('share')}Share`)}<button class="main" data-a="shut">Done</button></div>${seeIt(hash)}</div>`;
+  return `<div class="st">${closer}<h2>${n} ${quiet ? 'private ' : ''}bets successful</h2><div class="ticket"><div class="t-h">${LOGO}<span class="tag">${n} bets</span></div><ul>${list.map(([x, y, s]) => `<li><span class="tag">${side(y)}</span><b class="q">${esc(x.q)}</b><span>${strk(s)} STRK</span></li>`).join('')}</ul><dl>${fact('Stake', `${strk(total)} STRK`)}${fact('If all are right', `${strk(pay)} STRK`)}${fact('First ends', day(Math.min(...list.map(b => b[0].close))))}</dl></div><p class="sm dim">Whatever you win arrives by itself${where}.</p><div class="two"><a class="btn" href="/bets">See my bets</a><button class="main" data-a="shut">Done</button></div>${seeIt(hash)}</div>`;
+}
 
 // ---- my bets
 export function outcomeText(m) {
@@ -314,7 +348,7 @@ export const joinedHTML = (g, pick, hash) => `<div class="st">${closer}<h2>You'r
 const howto = (title, list) => `<div class="panel how"><h2>${title}</h2><ol>${list.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol></div>`;
 export function besideHTML() {
   // Phones show the slip in a sheet instead, and there must only be one.
-  if (['markets', 'market'].includes(S.page)) return wide.matches ? `<div class="panel">${slipHTML()}</div>` : '';
+  if (['markets', 'market'].includes(S.page)) return wide.matches ? `<div class="panel" data-rail="slip">${slipHTML()}</div>` : '';
   if (['pitch', 'onepitch'].includes(S.page)) return howto('How pitching works', [['Ask a question', 'It needs a date and a website that will show the answer.'], [`Get ${plural(S.target, 'vote')}`, 'Your own vote counts. Share the link to get the rest.'], ['It gets reviewed', 'Clear questions go live. The rest are turned down, with a reason.'], ['You earn 1% of the pool', 'Paid by itself when the market settles.']]);
   if (['groups', 'group'].includes(S.page)) return howto('How group bets work', [['Pick a market, or ask your own question', 'Everyone in the group stakes the same.'], ['Send the link', "Anyone who has it can join, up to 50 people. They don't need a wallet."], ['Picks stay sealed', 'Nobody in the group sees who picked what until betting ends.'], ['Winners split the pot', 'The market decides, or a judge you choose. Payouts are automatic, and there is no fee.']]);
   if (S.page === 'bets') return howto('Getting paid', [['The result is posted', 'Most post by themselves soon after the answer is known.'], ['24 hours to dispute it', 'If a result is wrong, you can challenge it.'], ['Winnings arrive', "They're sent to your account. There's nothing to collect."]]);

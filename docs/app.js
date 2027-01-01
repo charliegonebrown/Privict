@@ -5,13 +5,13 @@ import { searchQuery, suggest } from './match.js';
 import { forCode, forName, lock, nameProblem, tidy, unlock as unscramble } from './names.js';
 import { SOURCES, pitchProblem, site } from './pitch.js';
 import { AMOUNTS, LATER, accountSheet, canAdd, codeForm, codeSheet, connect, disconnect, enter, findWallets, injected, moneyHTML, moneySheet, needAccount, pay, plan, reason, receiveSheet, rememberApp, resume, rightNetwork, sendSheet, signIn, unlock, useWallet, walletList, way, ways } from './wallets.js';
-import { BLOCKED, DEPOSIT, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, find, groupQ, hasCreator, hasJudge, hiddenBet, hiddenDue, isArbiter, isOpen, link, myMarkets, needsJudge, now, onPhone, pct, publicBet, savedPick, seen, side, spendable, store, strk, tooLittle, until, usualName, waiting, wide } from './state.js';
-import { SORTS, accountHTML, alertsHTML, besideHTML, betsHTML, gavels, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, judgingHTML, leftListHTML, marketHTML, marketsHTML, nameField, nameSheet, pitchHTML, pitchesHTML, quoteHTML, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
-import { button, celebrate, closer, copy, dialog, empty, leave, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
+import { BLOCKED, DEPOSIT, FULL, S, $, alerts, builtIn, byPool, calm, canAdmin, cleanCat, due, esc, exact, feeRoom, find, groupQ, hasCreator, hasJudge, hiddenBet, hiddenDue, inSlip, isArbiter, isOpen, link, myMarkets, needsJudge, now, onPhone, pct, publicBet, quietly, savedPick, seen, side, slipBets, slipTotal, spendable, store, strk, tooLittle, until, usualName, waiting, wide } from './state.js';
+import { QUIET, SORTS, accountHTML, alertsHTML, allRight, barHTML, besideHTML, betsHTML, gavels, groupHTML, groupsHTML, heroes, inviteLink, invites, joinedHTML, judgingHTML, leftListHTML, marketHTML, marketsHTML, miniBarHTML, nameField, nameSheet, pitchHTML, pitchesHTML, quoteHTML, rowQuote, slipHTML, slipLabel, startHTML, ticketHTML, topMarkets } from './views.js';
+import { button, celebrate, choice, chosen, closer, copy, dialog, empty, leave, leaving, lower, lowered, open, paint, phone, raise, recast, share, sheet, shut, toast, working } from './ui.js';
 import { accountWallet, accounts, addMoney, canPasskey, codeOf, createAccount, isLive, keep as keepAccount, openCode, ownSalt, signer } from './account.js';
 
 const PAGES = { markets: ['/', 'Markets'], pitch: ['/pitch', 'Pitch'], groups: ['/groups', 'Groups'], bets: ['/bets', 'My bets'] };
-let admin = null, helpText = '', limit = 24, playing = !calm.matches, restUntil = 0, matches = [], picked = null;
+let admin = null, helpText = '', limit = 24, playing = !calm.matches, restUntil = 0, matches = [], picked = null, lastSlip = [];
 
 // ---- loading
 async function json(name) {
@@ -36,6 +36,8 @@ async function setup() {
   live = saved === c.market;
   if (saved && !live) { Object.assign(S, { markets: [], details: [], pitches: [], house: [] }); keep = {}; store.set(SAVED, ''); }
   S.chain = new Chain(c);
+  const last = store.read('privict-slip');
+  if (last?.market === c.market && now() - last.at < DAY && !S.slip.length) S.slip = (last.bets || []).filter(b => b.id > 0 && Number.isInteger(b.amount)).slice(0, FULL);
 }
 /** Between versions there are no markets to read, so show what is coming with betting switched off. */
 async function comingUp() {
@@ -174,8 +176,8 @@ async function findPicks() {
 S.load = load;
 
 // ---- transactions
-/** Asks the wallet to send calls, then waits for Starknet. Returns true if it worked. With `via`, the private address sends them. `doing` is what to say meanwhile. */
-async function send(calls, done, via = null, after = null, doing = 'Sending to Starknet') {
+/** Asks the wallet to send calls, then waits for Starknet. Returns true if it worked. With `via`, the private address sends them. `doing` is what to say meanwhile, and `failed` is what to add if it didn't work. */
+async function send(calls, done, via = null, after = null, doing = 'Sending to Starknet', failed = '') {
   if (S.busy) return false;
   if (S.soon) { sheet(...LATER); return false; }
   if (!(await needAccount())) return false;
@@ -192,7 +194,7 @@ async function send(calls, done, via = null, after = null, doing = 'Sending to S
     if (after) after(hash); else { shut(); toast(`${esc(done)} ${see}`); }
     return true;
   } catch (error) {
-    sheet("That didn't go through", `<p>${esc(reason(error))}</p>`);
+    sheet("That didn't go through", `<p>${esc(reason(error))}</p>${failed && `<p class="dim">${failed}</p>`}`);
     return false;
   } finally { S.busy = false; draw(); }
 }
@@ -205,14 +207,16 @@ async function sealPick(pick, inviteKey) {
 }
 
 // ---- paying
-const MOST = `You can add up to ${AMOUNTS.at(-1)} test STRK a day, so try a smaller stake.`;
+const MOST = `You can add up to ${AMOUNTS.at(-1)} test STRK a day, so stake a little less.`;
 /**
  * Runs `go` once this person can pay `need`. People without a wallet are asked how much to add, and adding it also
- * makes their account, so an invite link is all anyone needs. Returns what went wrong, if anything.
+ * makes their account, so an invite link is all anyone needs. `fees` is what the network needs beyond what is kept back
+ * for it anyway. Returns what went wrong, if anything.
  */
-async function withMoney(need, what, go) {
+async function withMoney(cost, what, go, fees = 0n) {
   if (S.soon || !S.chain) { sheet(...LATER); return ''; }
-  plan(need, what, go, () => told(withMoney(need, what, go)));
+  const need = cost + fees;
+  plan(need, what, go, () => told(withMoney(cost, what, go, fees)), fees);
   if (!S.me && !canAdd() && !(await findWallets()).length) return MOST;
   if (!(await needAccount(null, true))) return '';
   if (!tooLittle(need)) return go();
@@ -311,17 +315,10 @@ function draw() {
   $('home').hidden = !home; $('view').hidden = home;
   const notice = (S.soon ? '<div class="notice plain"><p><b>Privict is being upgraded.</b> <span class="dim">Betting opens again in a few minutes.</span></p></div>' : S.failed && S.markets.length ? `<div class="notice plain"><p class="sm">Starknet isn't answering, so this may be a few minutes old. Trying again.</p>${button('retry', '', 'Try now')}</div>` : '') + (['markets', 'bets'].includes(S.page) ? alertsHTML() : '');
   paint($('alerts'), notice); $('alerts').hidden = !notice;
-  // The market in an open slip can end while someone is looking around.
-  if (S.slip && sheetSlip() && !(find(S.slip.id) && isOpen(find(S.slip.id)))) { shut(); toast('Betting on this market has ended.'); }
-  if (!S.slip || !find(S.slip.id) || !isOpen(find(S.slip.id))) { const [first] = topMarkets().length ? topMarkets() : S.markets.filter(isOpen).sort(byPool); S.slip = first ? { id: first.id, yes: true, amount: S.slip?.amount || 5 } : null; }
-  if (m && isOpen(m) && S.slip.id !== m.id) S.slip = { ...S.slip, id: m.id, yes: true };
   if (home) drawHome();
   else if (!typing($('view'))) { if (paint($('view'), view())) watchSplit(); }
   paint($('acct'), accountHTML()); paint($('leftlist'), leftListHTML());
-  if (document.activeElement?.id !== 'amt' || dialog().open) paint($('beside'), besideHTML()); else quote();
-  $('beside').hidden = !$('beside').innerHTML;
-  // A slip that is already open on a phone keeps up too.
-  if (!wide.matches && dialog().open) { if (document.activeElement?.id === 'amt') quote(); else reslip(); }
+  drawSlip();
   $('contract').hidden = !S.chain || S.soon; if (S.chain) $('contract').firstChild.href = `${S.chain.config.explorer}/contract/${S.chain.config.market}`;
   const tg = /^https:\/\/t\.me\/\w+$/.test(S.chain?.config.telegram || '') ? S.chain.config.telegram : ''; $('tg').hidden = !tg; if (tg) $('tg').firstChild.href = tg;
 }
@@ -365,14 +362,73 @@ function nextCard() {
   slideTo(atEnd() ? 0 : Math.round(el.scrollLeft / step()) + 1);
 }
 
-// ---- the slip
-const quote = () => { const el = $('quote'); if (el) el.innerHTML = quoteHTML(); if ($('go')) $('go').textContent = slipLabel(); for (const b of document.querySelectorAll('.chips [data-a=stake]')) b.classList.toggle('on', Number(b.dataset.id) === S.slip.amount); };
-const openSlip = () => (wide.matches ? draw() : open(slipHTML(), 'live'));
-const sheetSlip = () => dialog().open && !!dialog().querySelector('.slip');
-const reslip = () => { if (wide.matches) draw(); else if (sheetSlip()) recast(slipHTML()); };
-/** Something is in front of the page. A lowered slip isn't. */
+// ---- the slip. It holds up to ten bets on different markets, and they are placed together.
+const sheetSlip = () => dialog().open && !leaving() && !!dialog().querySelector('.slip');
+const openSlip = () => { if (!wide.matches) open(slipHTML()); drawSlip(); };
+/** Something is in front of the page. */
 const covered = () => dialog().open && !lowered();
-const setStake = n => { S.slip.amount = Math.min(10000, Math.max(0, n)); };
+/** Somebody is typing a stake, so the slip around it can't be drawn again now. Only its numbers change. */
+const staking = () => !!document.activeElement?.dataset.bet;
+function quote() {
+  const list = slipBets(); if (!list.length) return;
+  const put = (id, html) => { if ($(id)) $(id).innerHTML = html; }, all = list.every(b => b.amount === list[0].amount) && list[0].amount;
+  if (list.length > 1) { for (const b of list) put(`quote-${b.id}`, rowQuote(b)); put('total', allRight()); } else put('quote', quoteHTML());
+  put('go', slipLabel()); for (const b of document.querySelectorAll('.slip [data-a=stake]')) b.classList.toggle('on', Number(b.dataset.id) === all);
+}
+/** What to stake on the next one. */
+const usual = () => (quietly() && !QUIET.includes(S.stake) ? 2 : S.stake);
+/** You earn from the markets you pitched. */
+const ownMarket = m => !!S.me && hasCreator(m) && same(m.creator, S.me);
+/** Everything on the page that depends on the slip, and nothing else, so that a tap shows at once on slow phones too. */
+function drawSlip() {
+  checkSlip(S.page === 'market' && find(S.id));
+  if (staking() && !dialog().open) quote(); else paint($('beside'), besideHTML());
+  $('beside').hidden = !$('beside').innerHTML;
+  // One that is already open on a phone keeps up too.
+  if (sheetSlip()) { if (staking()) quote(); else recast(slipHTML()); }
+  const none = !S.slip.length, mini = $('betslip');
+  paint($('slipbar'), barHTML()); $('slipbar').hidden = none || !S.markets.length || !['markets', 'market', 'bets'].includes(S.page);
+  if (mini) { paint(mini, miniBarHTML()); mini.hidden = none; }
+  for (const b of document.querySelectorAll('[data-a=bet]')) { const on = String(inSlip(b.dataset.id)?.yes === (b.dataset.s === 'yes')); if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on); }
+}
+/** Kept on this device for a day, in case the page has to load again. */
+const keepSlip = () => { if (S.chain && !S.soon) store.save('privict-slip', { market: S.chain.config.market, bets: S.slip, at: now() }); };
+const setSlip = list => { S.slip = list; keepSlip(); drawSlip(); };
+/** Takes out bets on markets that have ended, and finds something to suggest while there are none. `m` is the market on screen. */
+function checkSlip(m) {
+  const open = b => { const x = b && find(b.id); return !!x && isOpen(x); }, left = S.markets.length ? S.slip.filter(open) : S.slip, gone = S.slip.length - left.length;
+  if (gone) {
+    S.slip = left; keepSlip();
+    if (staking()) document.activeElement.blur(); // it has to be drawn again
+    if (!left.length && sheetSlip()) shut();
+    toast(gone + left.length === 1 ? 'Betting on this market has ended.' : `Betting on ${gone === 1 ? 'one' : gone} of your picks has ended, so it's out of your slip.`);
+  }
+  if (!open(S.draft)) { const [first] = topMarkets().length ? topMarkets() : S.markets.filter(isOpen).sort(byPool); S.draft = first ? { id: first.id, yes: true } : null; }
+  if (m && isOpen(m) && S.draft.id !== m.id) S.draft = { id: m.id, yes: true };
+  if (S.draft) S.draft.amount = usual();
+}
+/** Somebody tapped YES or NO on a market. The first tap opens the slip on phones. After that, taps add to it, or take away what they added. */
+function tapBet(id, yes) {
+  const had = inSlip(id), first = !S.slip.length;
+  if (had?.yes === yes) return setSlip(S.slip.filter(b => b !== had));
+  if (!had && S.slip.length >= FULL) return toast(`Your slip is full. Place these ${FULL} bets first, or take one out.`);
+  if (had) had.yes = yes; else S.slip.push({ id, yes, amount: usual() });
+  keepSlip();
+  if (first) openSlip(); else drawSlip();
+  if (!had) document.querySelector('#beside .rows li:last-child')?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+}
+/** Changes one bet in the slip, or all of them. Changing the one that was only suggested makes it somebody's own. */
+function changeBet(id, to) {
+  if (!S.slip.length) S.slip = [{ ...S.draft }];
+  for (const b of S.slip) if (id === null || b.id === Number(id)) Object.assign(b, to);
+  if (to.amount) S.stake = to.amount;
+  keepSlip(); drawSlip();
+}
+/** One up or down. Private stakes go through their set sizes. */
+function nudge(id, by) {
+  const { amount } = slipBets().find(b => b.id === Number(id));
+  changeBet(id, { amount: quietly() ? QUIET[Math.min(2, Math.max(0, QUIET.indexOf(amount) + by))] : Math.min(10000, Math.max(1, (amount || 0) + by)) });
+}
 
 // ---- dialogs with forms
 const foot = label => `<p class="err" role="alert"></p><button class="main full">${label}</button>`;
@@ -389,15 +445,16 @@ async function groupForm(marketId) {
   if (!marketId && !(judging ||= !!S.chain?.config.judges && await S.chain.judges([]).then(() => true, () => false))) { sheet('Try again in a few minutes', '<p>Your own questions are being set up right now. You can already start a group on any market.</p>'); return; }
   forMarket = marketId ? find(marketId) : null; S.pick = null;
   if (!S.named && S.chain?.config.names) S.named = await S.chain.names(1, []).then(() => true, () => false);
-  const own = `<label>Question<input id="g-q" maxlength="130" required placeholder="Will…?"></label>`, judge = `<div class="note sm"><p><b>You'll need a judge.</b> That's someone you all trust, who isn't betting. Next you get a link to send them, and they enter the result.</p></div><div class="two"><label>Betting ends in<select id="g-c">${[[3600, '1 hour'], [21600, '6 hours'], [DAY, '1 day'], [3 * DAY, '3 days'], [7 * DAY, '7 days'], [30 * DAY, '30 days']].map(x => `<option value="${x[0]}" ${x[0] === DAY ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label><label>Then judge within<select id="g-b">${[1, 3, 7, 30, 90].map(n => `<option value="${n}" ${n === 7 ? 'selected' : ''}>${n} ${n === 1 ? 'day' : 'days'}</option>`).join('')}</select></label></div>`;
-  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting ends ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label>${S.named ? nameField('g-you', usualName()) : ''}<label>Each person stakes<select id="g-st">${[1, 2, 5, 10, 25].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} STRK</option>`).join('')}</select></label>${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody in the group sees them until betting ends.</small></span></label>${foot('Create group')}</form>`);
+  const own = `<label>Question<input id="g-q" maxlength="130" required placeholder="Will…?"></label>`, judge = `<div class="note sm"><p><b>You'll need a judge.</b> That's someone you all trust, who isn't betting. Next you get a link to send them, and they enter the result.</p></div>${choice('g-c', 'Betting ends in', [[3600, 1, 'hour'], [21600, 6, 'hours'], [DAY, 1, 'day'], [3 * DAY, 3, 'days'], [7 * DAY, 7, 'days'], [30 * DAY, 30, 'days']].map(([t, n, unit]) => [t, `<b>${n}</b>${unit}`]), DAY, 'when')}${choice('g-b', 'The judge then has', [1, 3, 7, 30, 90].map(n => [n, `<b>${n}</b>${n === 1 ? 'day' : 'days'}`]), 7, 'when')}`;
+  open(`<form class="st" data-f="group">${closer}<h2>New group bet</h2>${forMarket ? `<div class="note"><b class="q">${esc(forMarket.q)}</b><small>Betting ends ${exact(forMarket.close)}. The market settles it for you.</small></div>` : own}<label>Group name<input id="g-name" maxlength="36" required placeholder="Sunday crew"></label>${S.named ? nameField('g-you', usualName()) : ''}${choice('g-st', 'Each person stakes, in STRK', [1, 2, 5, 10, 25].map(n => [n, n]), 2)}${pickField}${forMarket ? '' : judge}<label class="check"><input type="checkbox" id="g-secret" checked><span><b>Keep picks sealed</b><small>Nobody in the group sees them until betting ends.</small></span></label>${foot('Create group')}</form>`);
 }
 async function pitchForm() {
   matches = []; picked = null;
-  open(`<form class="st" data-f="pitch">${closer}<h2>New pitch</h2><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><p class="sm dim">Include a date, like "by January 31, 2027".</p><div id="p-m" class="st" aria-live="polite"></div><div class="two"><label>Category<select id="p-c">${CATS.map(c => `<option>${c}</option>`).join('')}</select></label><label>Ends in (days)<input id="p-d" type="number" min="8" max="170" value="14" required></label></div><label>Website that will show the answer<input id="p-s" maxlength="76" required list="p-sites" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="laliga.com"></label><datalist id="p-sites"></datalist><label id="p-lw">What to look for there<input id="p-l" maxlength="60" required placeholder="Match report, starting line-up"></label>${foot('Submit pitch')}<p class="sm dim">Voting lasts 7 days, and your own vote counts.</p></form>`);
+  open(`<form class="st" data-f="pitch">${closer}<h2>New pitch</h2><div class="field"><label>YES or NO question<input id="p-q" maxlength="130" required placeholder="Will…?"></label><p class="sm dim">Include a date, like "by January 31, 2027".</p><div id="p-m" class="st" aria-live="polite"></div></div>${choice('p-c', 'Category', CATS.map(c => [c, `${ic(c, 28)}${c}`]), CATS[0], 'cats')}<label class="line">Betting ends in<input id="p-d" type="number" inputmode="numeric" min="8" max="170" value="14" required>days</label><div class="field"><label>Website that will show the answer<input id="p-s" maxlength="76" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="laliga.com"></label><div id="p-sites" class="sites" role="group" aria-label="Websites people often use"></div></div><label id="p-lw">What to look for there<input id="p-l" maxlength="60" required placeholder="Match report, starting line-up"></label>${foot('Submit pitch')}<p class="sm dim">Voting lasts 7 days, and your own vote counts.</p></form>`);
   listSites();
 }
-const listSites = () => { $('p-sites').innerHTML = (SOURCES[$('p-c').value] || []).map(x => `<option value="${x}">`).join(''); };
+/** Good places to find the answer, to tap instead of typing. */
+const listSites = () => { $('p-sites').innerHTML = (SOURCES[chosen('p-c')] || []).map(x => button('site', x, x, x === $('p-s').value.trim() ? 'on' : '', 'type="button"')).join(''); };
 /** Looks for the same question on Polymarket, so the result can post automatically. */
 async function suggestPitch() {
   const text = $('p-q').value.trim();
@@ -417,7 +474,8 @@ const openPick = (id, pick, salt) => send(tx.openPick(S.chain.config, id, S.me, 
 
 // ---- actions
 const ACTIONS = {
-  shut: leave, lower: () => (lowered() ? raise() : lower()), cat: id => { S.cat = id; S.sort = 'popular'; limit = 24; $('feat').scrollLeft = 0; draw(); if ($('home').getBoundingClientRect().top < 0) scrollTo(0, 0); $('cats').querySelector(`[data-c="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
+  // The X on a slip with one bet drops it. Several are kept, and wait in the bar.
+  shut: () => { const drop = sheetSlip() && S.slip.length === 1; leave(); if (drop) setSlip([]); }, lower: () => (lowered() ? raise() : lower()), cat: id => { S.cat = id; S.sort = 'popular'; limit = 24; $('feat').scrollLeft = 0; draw(); if ($('home').getBoundingClientRect().top < 0) scrollTo(0, 0); $('cats').querySelector(`[data-c="${id}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm.matches ? 'auto' : 'smooth' }); },
   sort: id => { S.sort = id; limit = 24; draw(); if (id !== 'popular') scrollTo(0, 0); }, showmore: () => { limit += 24; draw(); },
   slide: n => { rest(); slideTo(Number(n)); }, play: () => { playing = !playing; restUntil = 0; dots(); },
   retry: () => { S.failed = false; draw(); load(); },
@@ -434,17 +492,21 @@ const ACTIONS = {
   pick: async i => { shut(); try { await useWallet(injected()[i], false); resume(); } catch (error) { toast(esc(reason(error))); } },
   disconnect: () => { disconnect(); shut(); draw(); },
   copy: value => copy(value), share: path => { const url = /^https?:/.test(path) ? path : link(path), m = path.startsWith('/m/') && find(path.slice(3)), p = path.startsWith('/p/') && S.pitches[path.slice(3) - 1], g = /\/g\//.test(path) && S.group, judge = /\/g\/\d+-\w+-\w+$/.test(path); return share(m ? m.q : p ? `Vote for my pitch: ${p.q}` : g ? `${judge ? 'Will you judge our bet?' : 'Join my bet:'} ${groupQ(g)}` : 'Privict', url); },
-  bet: (id, s) => { S.slip = { ...S.slip, id: Number(id), yes: s === 'yes', amount: S.slip?.amount || 5 }; openSlip(); },
-  side: (_, s) => { S.slip.yes = s === 'yes'; reslip(); }, stake: n => { setStake(Number(n)); reslip(); },
-  less: () => { setStake((S.slip.amount || 1) - 1 || 1); reslip(); }, more: () => { setStake((S.slip.amount || 0) + 1); reslip(); },
+  bet: (id, s) => tapBet(Number(id), s === 'yes'), slip: openSlip,
+  side: (id, s) => changeBet(id, { yes: s === 'yes' }), stake: n => changeBet(null, { amount: Number(n) }), less: id => nudge(id, -1), more: id => nudge(id, 1),
+  drop: id => { setSlip(S.slip.filter(b => b.id !== Number(id))); $('go')?.focus({ preventScroll: true }); },
+  empty: () => { const old = S.slip; if (sheetSlip()) leave(); setSlip([]); lastSlip = old; toast(`Your slip is empty now. ${button('refill', '', 'Put them back', 'link')}`); },
+  refill: () => { setSlip([...lastSlip.filter(b => !inSlip(b.id)), ...S.slip].slice(0, FULL)); toast('Your bets are back in the slip.'); },
   hide: async () => {
-    if (S.hide) { S.hide = false; return reslip(); }
-    const m = find(S.slip.id);
-    if (S.me && hasCreator(m) && same(m.creator, S.me)) return sheet('Bet publicly on this one', '<p>You pitched this market and earn from it, so people should see when you bet on it.</p>');
+    if (S.hide) { S.hide = false; return drawSlip(); }
+    if (slipBets().some(b => ownMarket(find(b.id)))) return sheet(slipBets().length > 1 ? 'Bet publicly on these' : 'Bet publicly on this one', `<p>You pitched ${slipBets().length > 1 ? 'one of these markets' : 'this market'} and earn from it, so people should see when you bet on it.</p>`);
     if (isArbiter()) return sheet('Bet publicly', '<p>You rule on disputes, so people should be able to see your bets.</p>');
+    const at = dialog().scrollTop;
     if (!(await unlock(openSlip))) return;
-    S.hide = true; S.slip.amount = [10, 2, 1].find(n => n <= S.slip.amount) || 1;
-    openSlip();
+    S.hide = true;
+    if (!S.slip.length) S.slip = [{ ...S.draft }];
+    for (const b of S.slip) b.amount = QUIET.filter(n => n <= b.amount).at(-1) || 1;
+    keepSlip(); openSlip(); dialog().scrollTop = at; // the wallet may have been in front for a moment
   },
   findhidden: async () => { if (await unlock()) { draw(); toast(myMarkets().some(m => hiddenBet(m).yes || hiddenBet(m).no) ? 'Your private bets are showing.' : 'No private bets on this account yet.'); } },
   friends: id => groupForm(Number(id)), newgroup: newGroup, ownquestion: () => groupForm(0), newpitch: pitchForm,
@@ -485,9 +547,10 @@ const ACTIONS = {
   gclaim: id => send(tx.group(S.chain.config, 'claim', [id]), 'Collected.'),
   openpick: id => { const p = savedPick(groupOf(id)?.me.sealed); if (p) return openPick(id, p[0], p[1]); open(`<form class="st" data-f="restore" data-id="${id}">${closer}<h2>Open your pick</h2><p>This pick was sealed on another device. Paste its backup code.</p><label>Backup code<input id="r-code" required autocomplete="off" placeholder="privict-…"></label>${foot('Open pick')}</form>`); },
   backup: id => { const p = savedPick(groupOf(id).me.sealed), code = `privict-${p[0]}-${p[1]}`; open(`<div class="st">${closer}<h2>Back up your pick</h2><p>You need this code to open your pick if you clear this browser or change phone. <b>Anyone who sees it knows your pick.</b></p><textarea readonly rows="4">${esc(code)}</textarea>${button('copy', esc(code), 'Copy code', 'main')}</div>`); },
+  site: name => { $('p-s').value = name; clearError($('p-s').form); listSites(); },
   usematch: (_, i) => {
     picked = matches[i]; $('p-q').value = picked.q; $('p-s').value = picked.s;
-    $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = true; $('p-lw').hidden = true;
+    $('p-d').value = Math.min(170, Math.max(8, Math.round((picked.close - now()) / DAY))); $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = $('p-lw').hidden = $('p-sites').hidden = true;
     $('p-m').innerHTML = `<p class="note">Matched. Betting would end ${exact(picked.close)}, and the result will come from Polymarket.</p>`;
   },
 };
@@ -499,16 +562,19 @@ const isAddress = v => /^0x[0-9a-f]{50,64}$/i.test(v);
 
 const FORMS = {
   async bet() {
-    const { id, yes, amount } = S.slip, stake = BigInt(amount || 0) * STRK, quiet = S.hide && !!S.secret;
-    if (!stake) return 'Enter how much to stake.';
+    const list = slipBets().map(b => [b.id, b.yes, BigInt(b.amount || 0) * STRK]), n = list.length, total = slipTotal(), quiet = quietly();
+    if (list.some(b => !b[2])) return n > 1 ? 'Enter a stake for every bet.' : 'Enter how much to stake.';
     const bet = async () => {
-      const m = find(id);
-      if (!isOpen(m)) return 'Betting on this market has ended.';
-      if (quiet && hasCreator(m) && same(m.creator, S.me)) { S.hide = false; reslip(); return ''; }
-      await send(tx.bet(S.chain.config, id, yes, stake), '', quiet ? { fund: stake } : null, hash => celebrate(ticketHTML(find(id), yes, stake, hash, quiet), 'Bet successful', `${strk(stake)} STRK on ${side(yes)}${quiet ? ', privately' : ''}`), 'Placing your bet');
+      // Signing in or adding money can take a while, and betting on one of them can end meanwhile. Drawing the slip takes it out and says so.
+      if (list.some(b => !isOpen(find(b[0])))) { if (n === 1) return 'Betting on this market has ended.'; if (dialog().open) shut(); openSlip(); return ''; }
+      if (quiet && list.some(b => ownMarket(find(b[0])))) { S.hide = false; drawSlip(); return ''; }
+      await send(tx.bets(S.chain.config, list), '', quiet ? { fund: total } : null, hash => {
+        setSlip(S.slip.filter(b => !list.some(x => x[0] === b.id)));
+        celebrate(ticketHTML(list.map(([id, ...b]) => [find(id), ...b]), hash, quiet), n > 1 ? `${n} bets successful` : 'Bet successful', `${strk(total)} STRK ${n > 1 ? 'in total' : `on ${side(list[0][1])}`}${quiet ? ', privately' : ''}`);
+      }, n > 1 ? `Placing your ${n} bets` : 'Placing your bet', n > 1 ? 'None of your bets were placed. They are still in your slip.' : '');
       return '';
     };
-    return quiet ? bet() : withMoney(stake, 'bet', bet);
+    return quiet ? bet() : withMoney(total, n > 1 ? 'bets' : 'bet', bet, feeRoom(n));
   },
   /** Adds money. Somebody without an account gets one first. The passkey has to be asked for right away, while the tap still counts. */
   async money() {
@@ -550,7 +616,7 @@ const FORMS = {
     return '';
   },
   async group() {
-    const name = $('g-name').value.trim(), stake = BigInt($('g-st').value) * STRK, secret = $('g-secret').checked, m = forMarket;
+    const name = $('g-name').value.trim(), stake = BigInt(chosen('g-st')) * STRK, secret = $('g-secret').checked, m = forMarket;
     const text = m ? m.q : $('g-q').value.trim();
     const called = tidy($('g-you')?.value || ''), odd = nameProblem(called);
     if (S.pick === null) return 'Choose YES or NO.';
@@ -559,7 +625,7 @@ const FORMS = {
     if (called) store.set('privict-name', called);
     if (BLOCKED.test(text)) return "Bets on people being hurt, or on their private lives, aren't allowed.";
     if (tooLong(text, 140) || tooLong(name, 40)) return 'Use a shorter question or name.';
-    const close = m ? m.close : now() + Number($('g-c').value), judgeBy = m ? 0 : close + Number($('g-b')?.value || 7) * DAY, code = newCode(), gavel = m ? '' : newCode(), pick = S.pick;
+    const close = m ? m.close : now() + Number(chosen('g-c')), judgeBy = m ? 0 : close + Number(chosen('g-b')) * DAY, code = newCode(), gavel = m ? '' : newCode(), pick = S.pick;
     return withMoney(stake, 'group', async () => {
       const { config } = S.chain, key = await linkKey('invite', code), sealed = secret ? await sealPick(pick, key.open) : null, ask = m ? [] : [tx.askJudge(config, key.open, (await linkKey('judge', gavel)).open)];
       const made = await send([...ask, ...tx.createGroup(config, { name, q: text, judge: config.judges, marketId: m?.id, stake, close, judgeBy, inviteKey: key.open, yes: pick, sealed }), ...await nameCall(key.open, code, called, { gavel })], m ? 'Group created. Send the link to your friends.' : 'Group created. Now choose your judge.', null, null, 'Creating your group');
@@ -620,7 +686,7 @@ const FORMS = {
     if (problem) return problem;
     if (tooLong(text, 140) || tooLong(source, 80)) return 'Use fewer words.';
     const same = duplicate(text); if (same) return 'This looks like an existing one: ' + same.q;
-    const topic = $('p-c').value, close = match ? match.close : now() + days * DAY, go = async () => { if (await send(tx.pitch(S.chain.config, text, source, topic, close), 'Your pitch is open for votes.', null, null, 'Sending your pitch')) visit(`/p/${S.pitches.length}`); };
+    const topic = chosen('p-c'), close = match ? match.close : now() + days * DAY, go = async () => { if (await send(tx.pitch(S.chain.config, text, source, topic, close), 'Your pitch is open for votes.', null, null, 'Sending your pitch')) visit(`/p/${S.pitches.length}`); };
     if (await needAccount(go)) await go();
   },
   async restore(form) {
@@ -634,7 +700,7 @@ const FORMS = {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'), d = dialog(), does = b?.dataset.a;
   // Touching a lowered sheet brings it back up.
-  if (lowered() && d.contains(e.target) && does !== 'shut' && does !== 'lower') { raise(); if (does !== 'side') return; }
+  if (lowered() && d.contains(e.target) && does !== 'shut' && does !== 'lower') { raise(); return; }
   if (b) { ACTIONS[does]?.(b.dataset.id, b.dataset.s); return; }
   if (e.target === d) {
     const r = d.getBoundingClientRect(), outside = e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right;
@@ -662,14 +728,15 @@ const clearError = form => { const err = form?.querySelector('.err'); if (err) e
 document.addEventListener('input', e => {
   const { id, value } = e.target;
   clearError(e.target.form);
-  if (id === 'amt') { const text = value.replace(/\D/g, ''); setStake(Number(text)); e.target.value = text && String(S.slip.amount); quote(); }
+  if (e.target.dataset.bet) { const text = value.replace(/\D/g, ''), amount = Math.min(10000, Number(text)); e.target.value = text && String(amount); changeBet(e.target.dataset.bet, { amount }); }
   if (id === 'q') { S.find = value; limit = 24; if (S.page !== 'markets') { history.pushState(null, '', '/'); route(); } draw(); }
   if (id === 'g-find') $('g-list').innerHTML = chooseMarket(value);
+  if (id === 'p-s') listSites();
   if (id === 'j-name') S.called = value; // kept, because the page around it is drawn again
   // Changing the wording undoes the match.
-  if (id === 'p-q' && picked && value.trim() !== picked.q) { picked = null; $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = false; $('p-lw').hidden = false; $('p-s').value = ''; $('p-m').innerHTML = ''; }
+  if (id === 'p-q' && picked && value.trim() !== picked.q) { picked = null; $('p-d').disabled = $('p-s').disabled = $('p-l').disabled = $('p-lw').hidden = $('p-sites').hidden = false; $('p-s').value = ''; $('p-m').innerHTML = ''; listSites(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'p-q') suggestPitch(); if (e.target.id === 'p-c') listSites(); });
+document.addEventListener('change', e => { if (e.target.id === 'p-q') suggestPitch(); if (e.target.name === 'p-c') listSites(); });
 dialog().addEventListener('cancel', e => { if (S.busy) e.preventDefault(); });
 dialog().addEventListener('click', e => { const app = e.target.closest?.('[data-app]'); if (app) rememberApp(app.dataset.app); });
 $('feat').addEventListener('scroll', dots, { passive: true });

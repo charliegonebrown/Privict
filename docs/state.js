@@ -12,7 +12,9 @@ export const S = {
   // Private betting: the address that bets for this person, its positions and any STRK left in it.
   secret: null, hide: false, privacyFee: null,
   // What is on screen
-  page: 'markets', id: 0, code: '', gavel: '', group: null, named: false, called: null, cat: 'All', sort: 'popular', find: '', mine: 'open', slip: null, playing: true,
+  page: 'markets', id: 0, code: '', gavel: '', group: null, named: false, called: null, cat: 'All', sort: 'popular', find: '', mine: 'open', playing: true,
+  // The bet slip: bets as { id, yes, amount }, the one to suggest while there are none, and the usual stake.
+  slip: [], draft: null, stake: 5,
 };
 
 export const $ = id => document.getElementById(id);
@@ -31,6 +33,9 @@ export const builtIn = () => !!S.wallet?.account;
 export const spendable = () => (S.balance === null || !builtIn() ? S.balance : S.balance > FEE_RESERVE ? S.balance - FEE_RESERVE : 0n);
 /** True if someone can't pay this much. */
 export const tooLittle = n => S.balance !== null && S.balance < BigInt(n) + (builtIn() ? FEE_RESERVE : FEE_ROOM);
+
+/** What several bets sent together need for network fees, beyond what is kept back anyway. Each can take up to a tenth of a STRK. */
+export const feeRoom = n => { const kept = S.me && !builtIn() ? FEE_ROOM : FEE_RESERVE, all = (BigInt(n) * STRK) / 10n; return all > kept ? all - kept : 0n; };
 
 /** Browser storage. It can be empty or refuse to work, so nothing depends on it. BigInts are saved as "12n". */
 export const store = {
@@ -79,6 +84,16 @@ export const hasCreator = m => !!m.creator && BigInt(m.creator) !== 0n;
 export const needsResult = m => m.openResults && m.status === 'open' && m.close <= now() && now() <= m.resolveBy;
 /** Where a market can be shared. */
 export const link = path => location.origin + path;
+
+// ---- the bet slip
+/** The most bets one slip takes. They are sent together, so either all of them go through or none. */
+export const FULL = 10;
+export const inSlip = id => S.slip.find(b => b.id === Number(id));
+/** What the slip shows: the bets somebody picked or, while there are none, one to start from. Nothing until the markets are here. */
+export const slipBets = () => (!S.markets.length ? [] : S.slip.length || !S.draft ? S.slip : [S.draft]);
+export const slipTotal = () => slipBets().reduce((sum, b) => sum + BigInt(b.amount || 0) * STRK, 0n);
+/** These bets come from the private address. */
+export const quietly = () => S.hide && !!S.secret;
 
 // ---- this person's bets
 const NONE = { yes: 0n, no: 0n, claimable: 0n, claimed: false };

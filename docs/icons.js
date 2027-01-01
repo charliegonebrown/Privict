@@ -62,7 +62,7 @@ const MARKS = {                                                      // on a 48 
 const LINES = {                                                      // on a 24 by 24 grid
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6L6 18', share: 'M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1', plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14', check: 'M5 12.500l4.500 4.500L19 7.500', copy: 'M9 9h10v11H9zM15 9V4H5v11h4', out: 'M13 5h6v6M19 5l-9 9M17 14v5H5V7h5', pause: 'M9 5v14M15 5v14',
-  play: 'M8 5l11 7-11 7z', up: 'M12 19V6M6 11.500L12 5.500l6 6', admin: 'M12 3l7.500 3v5.500c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V6z',
+  play: 'M8 5l11 7-11 7z', up: 'M12 19V6M6 11.500L12 5.500l6 6', admin: 'M12 3l7.500 3v5.500c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V6z', open: 'M5 15l7-7 7 7',
 };
 const mark = (name, size) => { const m = MARKS[name], two = Array.isArray(m); return `<svg class="mk" width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><path d="${two ? m[0] : m}"/><path d="${two ? m[1] : m}"${two ? '' : ' transform="matrix(-1 0 0 1 48 0)"'}/></svg>`; };
 export const ic = (name, size = 20) => MARKS[name] ? mark(name, size) : `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><path d="${LINES[name]}"/></svg>`;
